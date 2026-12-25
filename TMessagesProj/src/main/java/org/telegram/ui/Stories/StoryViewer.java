@@ -372,6 +372,12 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
             doOnAnimationReadyRunnables.clear();
             return;
         }
+        if (com.balgram.pure.data.ayu.AyuGhostManager.shouldAskBeforeStory()) {
+            com.balgram.pure.data.ayu.AyuGhostManager.showStoryConfirmDialog(context, () ->
+                open(account, context, storyItem, peerIds, position, storiesList, userStories, placeProvider, reversed)
+            );
+            return;
+        }
         if (openCloseAnimator != null) {
             openCloseAnimator.cancel();
             openCloseAnimator = null;

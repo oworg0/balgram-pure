@@ -51,6 +51,64 @@ object BalgramConfig {
     const val DISABLE_FLAG_MOBILE = 2
     const val DISABLE_FLAG_WIFI = 4
 
+    // --- AyuGram keys ---
+    // Ghost mode
+    const val KEY_AYU_GHOST_ENABLED = "ayu_ghost_enabled"
+    const val KEY_AYU_GHOST_DONT_READ_MESSAGES = "ayu_ghost_dont_read_messages"
+    const val KEY_AYU_GHOST_DONT_SEND_TYPING = "ayu_ghost_dont_send_typing"
+    const val KEY_AYU_GHOST_DONT_SEND_ONLINE = "ayu_ghost_dont_send_online"
+    const val KEY_AYU_GHOST_DONT_READ_STORIES = "ayu_ghost_dont_read_stories"
+    const val KEY_AYU_GHOST_ASK_BEFORE_STORY = "ayu_ghost_ask_before_story"
+    const val KEY_AYU_GHOST_MARK_READ_ON_INTERACT = "ayu_ghost_mark_read_on_interact"
+    const val KEY_AYU_GHOST_SEND_SILENT = "ayu_ghost_send_silent"
+    const val KEY_AYU_GHOST_SEND_SCHEDULED = "ayu_ghost_send_scheduled"
+
+    // Message history
+    const val KEY_AYU_SAVE_DELETED = "ayu_save_deleted"
+    const val KEY_AYU_SAVE_DELETED_PRIVATE = "ayu_save_deleted_private"
+    const val KEY_AYU_SAVE_DELETED_GROUPS = "ayu_save_deleted_groups"
+    const val KEY_AYU_SAVE_DELETED_CHANNELS = "ayu_save_deleted_channels"
+    const val KEY_AYU_SAVE_DELETED_BOT_MESSAGES = "ayu_save_deleted_bot_messages"
+    const val KEY_AYU_SAVE_DELETED_BOT_CHATS = "ayu_save_deleted_bot_chats"
+    const val KEY_AYU_DELETED_EXCLUDE_MODE = "ayu_deleted_exclude_mode"
+    const val KEY_AYU_DELETED_EXCEPTIONS = "ayu_deleted_exceptions"
+    const val KEY_AYU_SAVE_EDITED = "ayu_save_edited"
+    const val KEY_AYU_EDITED_EXCLUDE_MODE = "ayu_edited_exclude_mode"
+    const val KEY_AYU_EDITED_EXCEPTIONS = "ayu_edited_exceptions"
+    const val KEY_AYU_SAVE_IN_ARCHIVED = "ayu_save_in_archived"
+
+    // Media saving
+    const val KEY_AYU_SAVE_MEDIA_PRIVATE = "ayu_save_media_private"
+    const val KEY_AYU_SAVE_MEDIA_PUBLIC_CHANNELS = "ayu_save_media_public_channels"
+    const val KEY_AYU_SAVE_MEDIA_PRIVATE_CHANNELS = "ayu_save_media_private_channels"
+    const val KEY_AYU_SAVE_MEDIA_PUBLIC_GROUPS = "ayu_save_media_public_groups"
+    const val KEY_AYU_SAVE_MEDIA_PRIVATE_GROUPS = "ayu_save_media_private_groups"
+
+    // Deleted appearance
+    const val KEY_AYU_REPLY_DELETED_AS_QUOTE = "ayu_reply_deleted_as_quote"
+    const val KEY_AYU_DELETED_ALPHA = "ayu_deleted_alpha"
+    const val KEY_AYU_DELETED_ICON_INSTEAD_OF_TEXT = "ayu_deleted_icon_instead_of_text"
+    const val KEY_AYU_DELETED_MARK_COLOR = "ayu_deleted_mark_color"
+
+    // Activity
+    const val KEY_AYU_SAVE_LAST_SEEN = "ayu_save_last_seen"
+    const val KEY_AYU_SAVE_READ_DATE = "ayu_save_read_date"
+
+    // Protected chats
+    const val KEY_AYU_BYPASS_NO_FORWARDS = "ayu_bypass_no_forwards"
+
+    // Security
+    const val KEY_AYU_HIDE_PHONE_NUMBER = "ayu_hide_phone_number"
+    const val KEY_AYU_BOT_ACCOUNT = "ayu_bot_account"
+
+    // Exception modes
+    const val AYU_MODE_EXCLUDE = 0 // All except selected
+    const val AYU_MODE_INCLUDE = 1 // Only selected
+
+    const val DEFAULT_AYU_DELETED_ALPHA = 70 // percent (30..100)
+    const val DEFAULT_AYU_DELETED_MARK_COLOR = 0xFFFF5252.toInt()
+    const val DEFAULT_AYU_BOT_ACCOUNT = -1 // current active account
+
     fun interface Listener {
         fun onConfigChanged(key: String)
     }
@@ -312,4 +370,297 @@ object BalgramConfig {
     fun setTgWsMaxLogEntries(value: Int) {
         setInt(KEY_TGWS_MAX_LOG_ENTRIES, value.coerceIn(50, 5000))
     }
+
+    // --- Typed AyuGram getters/setters ---
+    @JvmStatic
+    fun isAyuGhostEnabled(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_GHOST_ENABLED, false) else false
+
+    @JvmStatic
+    fun setAyuGhostEnabled(value: Boolean) = setBoolean(KEY_AYU_GHOST_ENABLED, value)
+
+    @JvmStatic
+    fun isAyuGhostDontReadMessages(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_GHOST_DONT_READ_MESSAGES, true) else true
+
+    @JvmStatic
+    fun setAyuGhostDontReadMessages(value: Boolean) = setBoolean(KEY_AYU_GHOST_DONT_READ_MESSAGES, value)
+
+    @JvmStatic
+    fun isAyuGhostDontSendTyping(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_GHOST_DONT_SEND_TYPING, true) else true
+
+    @JvmStatic
+    fun setAyuGhostDontSendTyping(value: Boolean) = setBoolean(KEY_AYU_GHOST_DONT_SEND_TYPING, value)
+
+    @JvmStatic
+    fun isAyuGhostDontSendOnline(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_GHOST_DONT_SEND_ONLINE, true) else true
+
+    @JvmStatic
+    fun setAyuGhostDontSendOnline(value: Boolean) = setBoolean(KEY_AYU_GHOST_DONT_SEND_ONLINE, value)
+
+    @JvmStatic
+    fun isAyuGhostDontReadStories(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_GHOST_DONT_READ_STORIES, true) else true
+
+    @JvmStatic
+    fun setAyuGhostDontReadStories(value: Boolean) = setBoolean(KEY_AYU_GHOST_DONT_READ_STORIES, value)
+
+    @JvmStatic
+    fun isAyuGhostAskBeforeStory(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_GHOST_ASK_BEFORE_STORY, true) else true
+
+    @JvmStatic
+    fun setAyuGhostAskBeforeStory(value: Boolean) = setBoolean(KEY_AYU_GHOST_ASK_BEFORE_STORY, value)
+
+    @JvmStatic
+    fun isAyuGhostMarkReadOnInteract(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_GHOST_MARK_READ_ON_INTERACT, true) else true
+
+    @JvmStatic
+    fun setAyuGhostMarkReadOnInteract(value: Boolean) = setBoolean(KEY_AYU_GHOST_MARK_READ_ON_INTERACT, value)
+
+    @JvmStatic
+    fun isAyuGhostSendSilent(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_GHOST_SEND_SILENT, false) else false
+
+    @JvmStatic
+    fun setAyuGhostSendSilent(value: Boolean) = setBoolean(KEY_AYU_GHOST_SEND_SILENT, value)
+
+    @JvmStatic
+    fun isAyuGhostSendScheduled(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_GHOST_SEND_SCHEDULED, false) else false
+
+    @JvmStatic
+    fun setAyuGhostSendScheduled(value: Boolean) = setBoolean(KEY_AYU_GHOST_SEND_SCHEDULED, value)
+
+    // Message history
+    @JvmStatic
+    fun isAyuSaveDeleted(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_SAVE_DELETED, true) else true
+
+    @JvmStatic
+    fun setAyuSaveDeleted(value: Boolean) = setBoolean(KEY_AYU_SAVE_DELETED, value)
+
+    @JvmStatic
+    fun isAyuSaveDeletedPrivate(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_SAVE_DELETED_PRIVATE, true) else true
+
+    @JvmStatic
+    fun setAyuSaveDeletedPrivate(value: Boolean) = setBoolean(KEY_AYU_SAVE_DELETED_PRIVATE, value)
+
+    @JvmStatic
+    fun isAyuSaveDeletedGroups(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_SAVE_DELETED_GROUPS, true) else true
+
+    @JvmStatic
+    fun setAyuSaveDeletedGroups(value: Boolean) = setBoolean(KEY_AYU_SAVE_DELETED_GROUPS, value)
+
+    @JvmStatic
+    fun isAyuSaveDeletedChannels(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_SAVE_DELETED_CHANNELS, true) else true
+
+    @JvmStatic
+    fun setAyuSaveDeletedChannels(value: Boolean) = setBoolean(KEY_AYU_SAVE_DELETED_CHANNELS, value)
+
+    @JvmStatic
+    fun isAyuSaveDeletedBotMessages(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_SAVE_DELETED_BOT_MESSAGES, true) else true
+
+    @JvmStatic
+    fun setAyuSaveDeletedBotMessages(value: Boolean) = setBoolean(KEY_AYU_SAVE_DELETED_BOT_MESSAGES, value)
+
+    @JvmStatic
+    fun isAyuSaveDeletedBotChats(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_SAVE_DELETED_BOT_CHATS, true) else true
+
+    @JvmStatic
+    fun setAyuSaveDeletedBotChats(value: Boolean) = setBoolean(KEY_AYU_SAVE_DELETED_BOT_CHATS, value)
+
+    @JvmStatic
+    fun getAyuDeletedExcludeMode(): Int =
+        if (isInitialized()) getInt(KEY_AYU_DELETED_EXCLUDE_MODE, AYU_MODE_EXCLUDE) else AYU_MODE_EXCLUDE
+
+    @JvmStatic
+    fun setAyuDeletedExcludeMode(mode: Int) = setInt(KEY_AYU_DELETED_EXCLUDE_MODE, if (mode == AYU_MODE_INCLUDE) AYU_MODE_INCLUDE else AYU_MODE_EXCLUDE)
+
+    @JvmStatic
+    fun isAyuSaveEdited(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_SAVE_EDITED, true) else true
+
+    @JvmStatic
+    fun setAyuSaveEdited(value: Boolean) = setBoolean(KEY_AYU_SAVE_EDITED, value)
+
+    @JvmStatic
+    fun getAyuEditedExcludeMode(): Int =
+        if (isInitialized()) getInt(KEY_AYU_EDITED_EXCLUDE_MODE, AYU_MODE_EXCLUDE) else AYU_MODE_EXCLUDE
+
+    @JvmStatic
+    fun setAyuEditedExcludeMode(mode: Int) = setInt(KEY_AYU_EDITED_EXCLUDE_MODE, if (mode == AYU_MODE_INCLUDE) AYU_MODE_INCLUDE else AYU_MODE_EXCLUDE)
+
+    @JvmStatic
+    fun isAyuSaveInArchived(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_SAVE_IN_ARCHIVED, true) else true
+
+    @JvmStatic
+    fun setAyuSaveInArchived(value: Boolean) = setBoolean(KEY_AYU_SAVE_IN_ARCHIVED, value)
+
+    // Media saving
+    @JvmStatic
+    fun isAyuSaveMediaPrivate(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_SAVE_MEDIA_PRIVATE, true) else true
+
+    @JvmStatic
+    fun setAyuSaveMediaPrivate(value: Boolean) = setBoolean(KEY_AYU_SAVE_MEDIA_PRIVATE, value)
+
+    @JvmStatic
+    fun isAyuSaveMediaPublicChannels(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_SAVE_MEDIA_PUBLIC_CHANNELS, false) else false
+
+    @JvmStatic
+    fun setAyuSaveMediaPublicChannels(value: Boolean) = setBoolean(KEY_AYU_SAVE_MEDIA_PUBLIC_CHANNELS, value)
+
+    @JvmStatic
+    fun isAyuSaveMediaPrivateChannels(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_SAVE_MEDIA_PRIVATE_CHANNELS, true) else true
+
+    @JvmStatic
+    fun setAyuSaveMediaPrivateChannels(value: Boolean) = setBoolean(KEY_AYU_SAVE_MEDIA_PRIVATE_CHANNELS, value)
+
+    @JvmStatic
+    fun isAyuSaveMediaPublicGroups(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_SAVE_MEDIA_PUBLIC_GROUPS, false) else false
+
+    @JvmStatic
+    fun setAyuSaveMediaPublicGroups(value: Boolean) = setBoolean(KEY_AYU_SAVE_MEDIA_PUBLIC_GROUPS, value)
+
+    @JvmStatic
+    fun isAyuSaveMediaPrivateGroups(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_SAVE_MEDIA_PRIVATE_GROUPS, true) else true
+
+    @JvmStatic
+    fun setAyuSaveMediaPrivateGroups(value: Boolean) = setBoolean(KEY_AYU_SAVE_MEDIA_PRIVATE_GROUPS, value)
+
+    // Exception lists (cached in-memory for lock-free lookups)
+    @Volatile
+    private var deletedExceptionsCache: Set<Long>? = null
+
+    @Volatile
+    private var editedExceptionsCache: Set<Long>? = null
+
+    private fun parseDialogIdSet(raw: String): Set<Long> {
+        if (raw.isBlank()) return emptySet()
+        val result = HashSet<Long>()
+        raw.split(',').forEach { token ->
+            token.trim().toLongOrNull()?.let { result.add(it) }
+        }
+        return result
+    }
+
+    private fun serializeDialogIdSet(ids: Set<Long>): String {
+        return ids.joinToString(",")
+    }
+
+    @JvmStatic
+    fun getAyuDeletedExceptions(): Set<Long> {
+        if (!isInitialized()) return emptySet()
+        deletedExceptionsCache?.let { return it }
+        return parseDialogIdSet(getString(KEY_AYU_DELETED_EXCEPTIONS, "")).also {
+            deletedExceptionsCache = it
+        }
+    }
+
+    @JvmStatic
+    fun setAyuDeletedExceptions(ids: Set<Long>) {
+        deletedExceptionsCache = HashSet(ids)
+        setString(KEY_AYU_DELETED_EXCEPTIONS, serializeDialogIdSet(ids))
+    }
+
+    @JvmStatic
+    fun getAyuEditedExceptions(): Set<Long> {
+        if (!isInitialized()) return emptySet()
+        editedExceptionsCache?.let { return it }
+        return parseDialogIdSet(getString(KEY_AYU_EDITED_EXCEPTIONS, "")).also {
+            editedExceptionsCache = it
+        }
+    }
+
+    @JvmStatic
+    fun setAyuEditedExceptions(ids: Set<Long>) {
+        editedExceptionsCache = HashSet(ids)
+        setString(KEY_AYU_EDITED_EXCEPTIONS, serializeDialogIdSet(ids))
+    }
+
+    // Deleted appearance
+    @JvmStatic
+    fun isAyuReplyDeletedAsQuote(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_REPLY_DELETED_AS_QUOTE, true) else true
+
+    @JvmStatic
+    fun setAyuReplyDeletedAsQuote(value: Boolean) = setBoolean(KEY_AYU_REPLY_DELETED_AS_QUOTE, value)
+
+    @JvmStatic
+    fun getAyuDeletedAlphaPercent(): Int {
+        val raw = if (isInitialized()) getInt(KEY_AYU_DELETED_ALPHA, DEFAULT_AYU_DELETED_ALPHA) else DEFAULT_AYU_DELETED_ALPHA
+        return raw.coerceIn(30, 100)
+    }
+
+    @JvmStatic
+    fun setAyuDeletedAlphaPercent(percent: Int) = setInt(KEY_AYU_DELETED_ALPHA, percent.coerceIn(30, 100))
+
+    @JvmStatic
+    fun getAyuDeletedAlpha(): Float = getAyuDeletedAlphaPercent() / 100f
+
+    @JvmStatic
+    fun isAyuDeletedIconInsteadOfText(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_DELETED_ICON_INSTEAD_OF_TEXT, false) else false
+
+    @JvmStatic
+    fun setAyuDeletedIconInsteadOfText(value: Boolean) = setBoolean(KEY_AYU_DELETED_ICON_INSTEAD_OF_TEXT, value)
+
+    @JvmStatic
+    fun getAyuDeletedMarkColor(): Int =
+        if (isInitialized()) getInt(KEY_AYU_DELETED_MARK_COLOR, DEFAULT_AYU_DELETED_MARK_COLOR) else DEFAULT_AYU_DELETED_MARK_COLOR
+
+    @JvmStatic
+    fun setAyuDeletedMarkColor(color: Int) = setInt(KEY_AYU_DELETED_MARK_COLOR, color)
+
+    // Activity
+    @JvmStatic
+    fun isAyuSaveLastSeen(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_SAVE_LAST_SEEN, true) else true
+
+    @JvmStatic
+    fun setAyuSaveLastSeen(value: Boolean) = setBoolean(KEY_AYU_SAVE_LAST_SEEN, value)
+
+    @JvmStatic
+    fun isAyuSaveReadDate(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_SAVE_READ_DATE, true) else true
+
+    @JvmStatic
+    fun setAyuSaveReadDate(value: Boolean) = setBoolean(KEY_AYU_SAVE_READ_DATE, value)
+
+    // Protected chats
+    @JvmStatic
+    fun isAyuBypassNoForwards(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_BYPASS_NO_FORWARDS, false) else false
+
+    @JvmStatic
+    fun setAyuBypassNoForwards(value: Boolean) = setBoolean(KEY_AYU_BYPASS_NO_FORWARDS, value)
+
+    // Security
+    @JvmStatic
+    fun isAyuHidePhoneNumber(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_HIDE_PHONE_NUMBER, false) else false
+
+    @JvmStatic
+    fun setAyuHidePhoneNumber(value: Boolean) = setBoolean(KEY_AYU_HIDE_PHONE_NUMBER, value)
+
+    @JvmStatic
+    fun getAyuBotAccount(): Int =
+        if (isInitialized()) getInt(KEY_AYU_BOT_ACCOUNT, DEFAULT_AYU_BOT_ACCOUNT) else DEFAULT_AYU_BOT_ACCOUNT
+
+    @JvmStatic
+    fun setAyuBotAccount(account: Int) = setInt(KEY_AYU_BOT_ACCOUNT, account)
 }

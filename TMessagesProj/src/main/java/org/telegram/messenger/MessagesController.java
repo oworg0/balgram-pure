@@ -4635,7 +4635,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isChatNoForwards(TLRPC.Chat chat) {
-        if (chat == null) {
+        if (chat == null || com.balgram.pure.data.ayu.AyuMessageManager.isNoForwardsBypassed()) {
             return false;
         }
         if (chat.migrated_to != null) {
@@ -4660,7 +4660,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isUserNoForwards(TLRPC.UserFull userFull) {
-        if (userFull == null) {
+        if (userFull == null || com.balgram.pure.data.ayu.AyuMessageManager.isNoForwardsBypassed()) {
             return false;
         }
 
@@ -10080,6 +10080,7 @@ public class MessagesController extends BaseController implements NotificationCe
         }
         Timer.Task t1 = Timer.start(loaderLogger, "processLoadedMessages");
         if (mode == 0 && messagesRes.messages != null) {
+            com.balgram.pure.data.ayu.AyuMessageManager.mergeDeletedMessages(currentAccount, dialogId, messagesRes.messages, offset_date == 0 && max_id == 0);
             checkDialogRepliedMessages(dialogId, messagesRes.messages);
         }
 
@@ -17037,6 +17038,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     value = getMessagesStorage().getDialogReadMax(true, dialogId);
                 }
                 dialogs_read_outbox_max.put(dialogId, Math.max(value, update.max_id));
+                com.balgram.pure.data.ayu.AyuMessageManager.onReadHistoryOutbox(currentAccount, dialogId, update.max_id, date);
             } else if (baseUpdate instanceof TL_update.TL_updateDeleteMessages) {
                 TL_update.TL_updateDeleteMessages update = (TL_update.TL_updateDeleteMessages) baseUpdate;
                 if (deletedMessages == null) {
@@ -17227,6 +17229,8 @@ public class MessagesController extends BaseController implements NotificationCe
             } else if (baseUpdate instanceof TL_stories.TL_updateStory) {
                 getStoriesController().processUpdate((TL_stories.TL_updateStory) baseUpdate);
             } else if (baseUpdate instanceof TL_update.TL_updateUserStatus) {
+                TL_update.TL_updateUserStatus statusUpdate = (TL_update.TL_updateUserStatus) baseUpdate;
+                com.balgram.pure.data.ayu.AyuMessageManager.onUserStatusUpdate(currentAccount, statusUpdate.user_id, statusUpdate.status);
                 interfaceUpdateMask |= UPDATE_MASK_STATUS;
                 if (updatesOnMainThread == null) {
                     updatesOnMainThread = new ArrayList<>();
@@ -19214,6 +19218,7 @@ public class MessagesController extends BaseController implements NotificationCe
                             for (int a = 0, size2 = arrayList.size(); a < size2; a++) {
                                 MessageObject newMessage = arrayList.get(a);
                                 if (oldObject.getId() == newMessage.getId()) {
+                                    com.balgram.pure.data.ayu.AyuMessageManager.onMessageEdited(currentAccount, oldObject, newMessage);
                                     oldObjects.set(i, newMessage);
                                     if (newMessage.messageOwner.peer_id != null && newMessage.messageOwner.peer_id.channel_id == 0) {
                                         dialogMessagesByIds.put(newMessage.getId(), newMessage);

@@ -1299,6 +1299,8 @@ public class ChatActivity extends BaseFragment implements
 
     public final static int OPTION_VIEW_STATISTICS = 115;
     public final static int OPTION_WELCOME_REVERT = 116;
+    public final static int OPTION_AYU_EDIT_HISTORY = 9001;
+    public final static int OPTION_AYU_INFO = 9002;
     public final static int OPTION_SEND_MONEY = 117;
     public final static int OPTION_STOP_LIVE_LOCATION = 118;
     public final static int OPTION_GIFT_ONCHAIN_OFFER_DECLINE = 119;
@@ -2952,6 +2954,7 @@ public class ChatActivity extends BaseFragment implements
         if (chatMode == 0) {
             observersGroup.add(NotificationCenter.didLoadSponsoredMessages);
         }
+        com.balgram.pure.data.ayu.AyuMessageManager.preloadDialogDeleted(currentAccount, dialog_id);
         observersGroup
             .add(NotificationCenter.updatedChatRanks)
             .add(NotificationCenter.premiumFloodWaitReceived)
@@ -15583,6 +15586,12 @@ public class ChatActivity extends BaseFragment implements
     }
 
     public void showFieldPanelForReply(MessageObject messageObjectToReply) {
+        String ayuQuote = com.balgram.pure.data.ayu.AyuMessageManager.getDeletedQuoteText(currentAccount, dialog_id, messageObjectToReply);
+        if (ayuQuote != null && chatActivityEnterView != null) {
+            chatActivityEnterView.setFieldText(com.balgram.pure.data.ayu.AyuMessageManager.formatQuotedReplyDraft(ayuQuote));
+            chatActivityEnterView.openKeyboard();
+            return;
+        }
         showFieldPanel(true, messageObjectToReply, null, null, null, true, 0, null, false, 0, true);
     }
 
@@ -20806,7 +20815,7 @@ public class ChatActivity extends BaseFragment implements
                 final boolean premium = !spam && getMessagesController().isPremiumUser(currentUser);
                 final TLRPC.EmojiStatus emojiStatus = !spam && !titleEmojiStatusHidden ? currentUser.emoji_status : null;
                 if (!TextUtils.isEmpty(currentUser.phone)) {
-                    avatarContainer.setTitle(PhoneFormat.getInstance().format("+" + currentUser.phone), currentUser.scam, currentUser.fake, spam, currentUser.verified, premium, emojiStatus, animated);
+                    avatarContainer.setTitle(com.balgram.pure.data.ayu.AyuMessageManager.maskPhoneNumber(PhoneFormat.getInstance().format("+" + currentUser.phone)), currentUser.scam, currentUser.fake, spam, currentUser.verified, premium, emojiStatus, animated);
                 } else {
                     avatarContainer.setTitle(AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(UserObject.getUserName(currentUser))), currentUser.scam, currentUser.fake, spam, currentUser.verified, premium, emojiStatus, animated);
                 }
@@ -27849,6 +27858,14 @@ public class ChatActivity extends BaseFragment implements
                 repliesMessagesDict.remove(mid);
                 updateReplyMessageOwners(mid, null);
             }
+        if (obj != null && !sent && com.balgram.pure.data.ayu.AyuMessageManager.shouldSaveDeleted(currentAccount, dialog_id, obj.messageOwner)) {
+                ArrayList<TLRPC.Message> single = new ArrayList<>(1);
+                single.add(obj.messageOwner);
+                com.balgram.pure.data.ayu.AyuMessageManager.onMessagesDeleting(currentAccount, dialog_id, single);
+                obj.deleted = true;
+                updated = true;
+                continue;
+            }
             if (obj != null) {
                 if (obj.messageOwner.reply_to != null && !(obj.messageOwner.action instanceof TLRPC.TL_messageActionPinMessage)) {
                     int replyId = obj.getReplyAnyMsgId();
@@ -32513,7 +32530,7 @@ public class ChatActivity extends BaseFragment implements
             allowPin = false;
         }
         allowPin = allowPin && message.getId() > 0 && (message.messageOwner.action == null || message.messageOwner.action instanceof TLRPC.TL_messageActionEmpty) && !message.isExpiredStory() && message.type != MessageObject.TYPE_STORY_MENTION;
-        boolean noforwards = isPeerNoForwards() || message.messageOwner.noforwards || getDialogId() == UserObject.VERIFY;
+        boolean noforwards = !com.balgram.pure.data.ayu.AyuMessageManager.isNoForwardsBypassed() && (isPeerNoForwards() || message.messageOwner.noforwards || getDialogId() == UserObject.VERIFY);
         boolean noforwardsOrPaidMedia = noforwards || message.type == MessageObject.TYPE_PAID_MEDIA;
         boolean allowUnpin = message.getDialogId() != mergeDialogId && allowPin && (pinnedMessageObjects.containsKey(message.getId()) || groupedMessages != null && !groupedMessages.messages.isEmpty() && pinnedMessageObjects.containsKey(groupedMessages.messages.get(0).getId())) && !message.isExpiredStory();
         boolean allowEdit = message.canEditMessage(currentChat) && !chatActivityEnterView.hasAudioToSend() && message.getDialogId() != mergeDialogId && message.type != MessageObject.TYPE_STORY && message.type != MessageObject.TYPE_POLL;
@@ -35997,6 +36014,16 @@ public class ChatActivity extends BaseFragment implements
             }
             case OPTION_WELCOME_REVERT:
                 getMessagesController().revertWelcomeEphemeralMessage(selectedObject);
+                break;
+            case OPTION_AYU_EDIT_HISTORY:
+                if (selectedObject != null) {
+                    com.balgram.pure.ui.AyuDialogs.showEditHistoryDialog(getParentActivity(), currentAccount, dialog_id, selectedObject.getId());
+                }
+                break;
+            case OPTION_AYU_INFO:
+                if (selectedObject != null) {
+                    com.balgram.pure.ui.AyuDialogs.showMessageInfoDialog(getParentActivity(), currentAccount, dialog_id, selectedObject);
+                }
                 break;
             case OPTION_SUGGESTION_ADD_OFFER:
             case OPTION_SUGGESTION_EDIT_PRICE: {
@@ -47248,7 +47275,7 @@ public class ChatActivity extends BaseFragment implements
             allowPin = false;
         }
         allowPin = allowPin && message.getId() > 0 && (message.messageOwner.action == null || message.messageOwner.action instanceof TLRPC.TL_messageActionEmpty) && !message.isExpiredStory() && message.type != MessageObject.TYPE_STORY_MENTION;
-        boolean noforwards = isPeerNoForwards() || message.messageOwner.noforwards || getDialogId() == UserObject.VERIFY;
+        boolean noforwards = !com.balgram.pure.data.ayu.AyuMessageManager.isNoForwardsBypassed() && (isPeerNoForwards() || message.messageOwner.noforwards || getDialogId() == UserObject.VERIFY);
         boolean noforwardsOrPaidMedia = noforwards || message.type == MessageObject.TYPE_PAID_MEDIA;
         boolean allowUnpin = !isEphemeral && message.getDialogId() != mergeDialogId && allowPin && (pinnedMessageObjects.containsKey(message.getId()) || groupedMessages != null && !groupedMessages.messages.isEmpty() && pinnedMessageObjects.containsKey(groupedMessages.messages.get(0).getId())) && !message.isExpiredStory();
         boolean allowEdit = !isEphemeral && message.canEditMessage(currentChat) && !chatActivityEnterView.hasAudioToSend() && message.getDialogId() != mergeDialogId && message.type != MessageObject.TYPE_STORY && message.type != MessageObject.TYPE_POLL;
@@ -47881,6 +47908,21 @@ public class ChatActivity extends BaseFragment implements
             items.add(getString(R.string.WelcomeMessageRevert));
             options.add(OPTION_WELCOME_REVERT);
             icons.add(R.drawable.outline_revert_24);
+        }
+
+        if (selectedObject != null && selectedObject.getId() > 0) {
+            boolean hasEdits = com.balgram.pure.data.ayu.AyuMessageManager.hasEditHistory(currentAccount, dialog_id, selectedObject.getId());
+            boolean isDeletedMsg = com.balgram.pure.data.ayu.AyuMessageManager.isMessageDeleted(selectedObject);
+            if (hasEdits) {
+                items.add("История изменений");
+                options.add(OPTION_AYU_EDIT_HISTORY);
+                icons.add(R.drawable.msg_edit);
+            }
+            if (isDeletedMsg || hasEdits) {
+                items.add("О сообщении");
+                options.add(OPTION_AYU_INFO);
+                icons.add(R.drawable.msg_info);
+            }
         }
     }
 

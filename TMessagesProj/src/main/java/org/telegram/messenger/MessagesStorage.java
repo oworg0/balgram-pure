@@ -15547,6 +15547,7 @@ public class MessagesStorage extends BaseController {
                 ArrayList<Pair<Long, Integer>> idsToDelete = new ArrayList<>();
                 ArrayList<TopicsController.TopicUpdate> topicUpdatesInUi = null;
                 ArrayList<TLRPC.Message> deletedMessages = currentUser == dialogId || dialogId == 0 ? new ArrayList<>() : null;
+                ArrayList<TLRPC.Message> ayuDeletedMessages = com.balgram.pure.config.BalgramConfig.isAyuSaveDeleted() ? new ArrayList<>() : null;
 
                 if (dialogId != 0) {
                     cursor = database.queryFinalized(String.format(Locale.US, "SELECT uid, data, read_state, out, mention, mid FROM messages_v2 WHERE mid IN(%s) AND uid = %d", ids, dialogId));
@@ -15581,14 +15582,17 @@ public class MessagesStorage extends BaseController {
                                 }
                             }
                         }
-                        if (!DialogObject.isEncryptedDialog(did) && !deleteFiles && did != currentUser) {
+                        if (!DialogObject.isEncryptedDialog(did) && !deleteFiles && did != currentUser && ayuDeletedMessages == null) {
                             continue;
                         }
                         NativeByteBuffer data = cursor.byteBufferValue(1);
                         if (data != null) {
                             TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
                             message.readAttachPath(data, currentUser);
-                            if (deletedMessages != null) {
+                            if (ayuDeletedMessages != null) {
+                                ayuDeletedMessages.add(message);
+                            }
+                            if (deletedMessages != null && (DialogObject.isEncryptedDialog(did) || deleteFiles || did == currentUser)) {
                                 deletedMessages.add(message);
                             }
                             data.reuse();
@@ -15614,6 +15618,10 @@ public class MessagesStorage extends BaseController {
                 }
                 cursor.dispose();
                 cursor = null;
+
+                if (ayuDeletedMessages != null && !ayuDeletedMessages.isEmpty()) {
+                    com.balgram.pure.data.ayu.AyuMessageManager.onMessagesDeleting(currentAccount, dialogId, ayuDeletedMessages);
+                }
 
                 ArrayList<TopicKey> topicsToDelete = null;
 
@@ -16288,6 +16296,7 @@ public class MessagesStorage extends BaseController {
             ArrayList<Pair<Long, Integer>> idsToDelete = new ArrayList<>();
             long currentUser = getUserConfig().getClientUserId();
 
+            ArrayList<TLRPC.Message> ayuClearedMessages = com.balgram.pure.config.BalgramConfig.isAyuSaveDeleted() ? new ArrayList<>() : null;
             cursor = database.queryFinalized(String.format(Locale.US, "SELECT uid, data, read_state, out, mention FROM messages_v2 WHERE uid = %d AND mid <= %d", -channelId, mid));
 
             try {
@@ -16309,15 +16318,20 @@ public class MessagesStorage extends BaseController {
                             }
                         }
                     }
-                    if (!DialogObject.isEncryptedDialog(did) && !deleteFiles) {
+                    if (!DialogObject.isEncryptedDialog(did) && !deleteFiles && ayuClearedMessages == null) {
                         continue;
                     }
                     NativeByteBuffer data = cursor.byteBufferValue(1);
                     if (data != null) {
                         TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
                         message.readAttachPath(data, getUserConfig().clientUserId);
+                        if (ayuClearedMessages != null) {
+                            ayuClearedMessages.add(message);
+                        }
                         data.reuse();
-                        addFilesToDelete(message, filesToDelete, idsToDelete, namesToDelete, false);
+                        if (DialogObject.isEncryptedDialog(did) || deleteFiles) {
+                            addFilesToDelete(message, filesToDelete, idsToDelete, namesToDelete, false);
+                        }
                     }
                 }
             } catch (Exception e) {
@@ -16325,6 +16339,9 @@ public class MessagesStorage extends BaseController {
             }
             cursor.dispose();
             cursor = null;
+            if (ayuClearedMessages != null && !ayuClearedMessages.isEmpty()) {
+                com.balgram.pure.data.ayu.AyuMessageManager.onMessagesDeleting(currentAccount, -channelId, ayuClearedMessages);
+            }
 
             deleteFromDownloadQueue(idsToDelete, true);
             AndroidUtilities.runOnUIThread(() -> getFileLoader().cancelLoadFiles(namesToDelete));

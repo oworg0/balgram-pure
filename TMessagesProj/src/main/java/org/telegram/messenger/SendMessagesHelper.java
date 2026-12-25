@@ -4002,6 +4002,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         if (messageObject == null || parentFragment == null) {
             return;
         }
+        com.balgram.pure.data.ayu.AyuGhostManager.markReadOnInteract(currentAccount, messageObject.getDialogId(), messageObject.getId());
         TLRPC.TL_messages_sendReaction req = new TLRPC.TL_messages_sendReaction();
         if (messageObject.messageOwner.isThreadMessage && messageObject.messageOwner.fwd_from != null) {
             req.peer = getMessagesController().getInputPeer(messageObject.getFromChatId());
@@ -4465,6 +4466,10 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         HashMap<String, String> params = sendMessageParams.params;
         boolean notify = sendMessageParams.notify;
         int scheduleDate = sendMessageParams.scheduleDate;
+        if (com.balgram.pure.data.ayu.AyuGhostManager.shouldForceSilent()) {
+            notify = false;
+        }
+        scheduleDate = com.balgram.pure.data.ayu.AyuGhostManager.adjustScheduleDate(peer, scheduleDate, getConnectionsManager().getCurrentTime());
         int scheduleRepeatPeriod = sendMessageParams.scheduleRepeatPeriod;
         int ttl = sendMessageParams.ttl;
         Object parentObject = sendMessageParams.parentObject;
@@ -4499,6 +4504,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         if (peer == 0) {
             return;
         }
+        com.balgram.pure.data.ayu.AyuGhostManager.markReadOnInteract(currentAccount, peer, 0);
         if (richMessage != null && DialogObject.isEncryptedDialog(peer)) {
             return;
         }

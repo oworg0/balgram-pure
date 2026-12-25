@@ -344,6 +344,7 @@ public class ApplicationLoader extends Application {
             BalgramConfig.init(applicationContext);
             com.balgram.pure.config.BalgramConfig.init(applicationContext);
             TgWsProxyManager.init(applicationContext);
+            com.balgram.pure.data.ayu.AyuMessageManager.init(applicationContext);
         }
 
         NativeLoader.initNativeLibs(ApplicationLoader.applicationContext);

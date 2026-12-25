@@ -2973,6 +2973,12 @@ public class LocaleController {
             }
         }
         if (user == null || user.status == null || user.status.expires == 0 || UserObject.isDeleted(user) || user instanceof TLRPC.TL_userEmpty) {
+            if (user != null && !UserObject.isDeleted(user) && !(user instanceof TLRPC.TL_userEmpty)) {
+                String ayuStatus = com.balgram.pure.data.ayu.AyuMessageManager.formatHiddenUserStatus(currentAccount, user);
+                if (ayuStatus != null) {
+                    return ayuStatus;
+                }
+            }
             return getString("ALongTimeAgo", R.string.ALongTimeAgo);
         } else {
             int currentTime = ConnectionsManager.getInstance(currentAccount).getCurrentTime();
@@ -2985,11 +2991,14 @@ public class LocaleController {
                 if (user.status.expires == -1) {
                     return getString("Invisible", R.string.Invisible);
                 } else if (user.status.expires == -100 || user.status.expires == -1000) {
-                    return getString("Lately", R.string.Lately);
+                    String ayuStatus = com.balgram.pure.data.ayu.AyuMessageManager.formatHiddenUserStatus(currentAccount, user);
+                    return ayuStatus != null ? ayuStatus : getString("Lately", R.string.Lately);
                 } else if (user.status.expires == -101 || user.status.expires == -1001) {
-                    return getString("WithinAWeek", R.string.WithinAWeek);
+                    String ayuStatus = com.balgram.pure.data.ayu.AyuMessageManager.formatHiddenUserStatus(currentAccount, user);
+                    return ayuStatus != null ? ayuStatus : getString("WithinAWeek", R.string.WithinAWeek);
                 } else if (user.status.expires == -102 || user.status.expires == -1002) {
-                    return getString("WithinAMonth", R.string.WithinAMonth);
+                    String ayuStatus = com.balgram.pure.data.ayu.AyuMessageManager.formatHiddenUserStatus(currentAccount, user);
+                    return ayuStatus != null ? ayuStatus : getString("WithinAMonth", R.string.WithinAMonth);
                 } else {
                     return formatDateOnline(user.status.expires, madeShorter);
                 }

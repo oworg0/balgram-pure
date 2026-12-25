@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.network.TgWsProxyManager
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.R
@@ -31,6 +32,9 @@ class BalgramPureSettingsActivity : BaseFragment(), TgWsProxyManager.StatusListe
     private var networkHeaderRow = -1
     private var tgWsProxyRow = -1
     private var networkShadowRow = -1
+    private var dataHeaderRow = -1
+    private var ayuGramRow = -1
+    private var dataShadowRow = -1
     private var roadmapHeaderRow = -1
     private var roadmapInfoRow = -1
 
@@ -48,6 +52,9 @@ class BalgramPureSettingsActivity : BaseFragment(), TgWsProxyManager.StatusListe
     override fun onResume() {
         super.onResume()
         listAdapter?.notifyItemChanged(tgWsProxyRow)
+        if (ayuGramRow >= 0) {
+            listAdapter?.notifyItemChanged(ayuGramRow)
+        }
     }
 
     override fun onStatusChanged() {
@@ -61,6 +68,9 @@ class BalgramPureSettingsActivity : BaseFragment(), TgWsProxyManager.StatusListe
         networkHeaderRow = rowCount++
         tgWsProxyRow = rowCount++
         networkShadowRow = rowCount++
+        dataHeaderRow = rowCount++
+        ayuGramRow = rowCount++
+        dataShadowRow = rowCount++
         roadmapHeaderRow = rowCount++
         roadmapInfoRow = rowCount++
     }
@@ -87,8 +97,9 @@ class BalgramPureSettingsActivity : BaseFragment(), TgWsProxyManager.StatusListe
             isVerticalScrollBarEnabled = false
             adapter = listAdapter
             setOnItemClickListener { _, position ->
-                if (position == tgWsProxyRow) {
-                    presentFragment(TgWsProxySettingsActivity())
+                when (position) {
+                    tgWsProxyRow -> presentFragment(TgWsProxySettingsActivity())
+                    ayuGramRow -> presentFragment(AyuGramSettingsActivity())
                 }
             }
         }
@@ -105,14 +116,14 @@ class BalgramPureSettingsActivity : BaseFragment(), TgWsProxyManager.StatusListe
         override fun getItemCount(): Int = rowCount
 
         override fun isEnabled(holder: RecyclerView.ViewHolder): Boolean {
-            return holder.adapterPosition == tgWsProxyRow
+            return holder.adapterPosition == tgWsProxyRow || holder.adapterPosition == ayuGramRow
         }
 
         override fun getItemViewType(position: Int): Int {
             return when (position) {
-                networkHeaderRow, roadmapHeaderRow -> TYPE_HEADER
-                tgWsProxyRow -> TYPE_SETTINGS
-                networkShadowRow -> TYPE_SHADOW
+                networkHeaderRow, dataHeaderRow, roadmapHeaderRow -> TYPE_HEADER
+                tgWsProxyRow, ayuGramRow -> TYPE_SETTINGS
+                networkShadowRow, dataShadowRow -> TYPE_SHADOW
                 else -> TYPE_INFO
             }
         }
@@ -145,10 +156,15 @@ class BalgramPureSettingsActivity : BaseFragment(), TgWsProxyManager.StatusListe
                     TgWsProxyManager.getStatusSummary(),
                     false
                 )
+                dataHeaderRow -> (holder.itemView as HeaderCell).setText("Данные и приватность")
+                ayuGramRow -> {
+                    val status = if (BalgramConfig.isAyuGhostEnabled()) "Призрак вкл." else if (BalgramConfig.isAyuSaveDeleted()) "Сохранение вкл." else "Выкл."
+                    (holder.itemView as TextSettingsCell).setTextAndValue("AyuGram", status, false)
+                }
                 roadmapHeaderRow -> (holder.itemView as HeaderCell).setText("Модули balGram Pure")
                 roadmapInfoRow -> (holder.itemView as TextInfoPrivacyCell).setText(
-                    "Этап 1 (Сеть — TgWsProxy) активен.\n" +
-                        "Следующие этапы (данные/AyuGram, темы Minimal Pill, утилиты exteraGram, AI/STT/TTS) " +
+                    "Этап 1 (Сеть — TgWsProxy) и Этап 2.1 (AyuGram) активны.\n" +
+                        "Следующие этапы (закрепы, фильтры, GID, темы Minimal Pill, утилиты exteraGram, AI/STT/TTS) " +
                         "будут добавляться модульно без изменения стокового режима Classic."
                 )
             }
