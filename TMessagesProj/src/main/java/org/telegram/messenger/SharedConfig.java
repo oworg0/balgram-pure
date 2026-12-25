@@ -1531,6 +1531,7 @@ public class SharedConfig {
             if (enabled) {
                 ConnectionsManager.setProxySettings(false, null);
             }
+            com.balgram.pure.network.TgWsProxyManager.onTelegramProxyChanged();
         }
         proxyList.remove(proxyInfo);
         saveProxyList();

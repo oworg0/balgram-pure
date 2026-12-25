@@ -34,6 +34,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 
 import com.balgram.core.BalgramConfig;
+import com.balgram.pure.network.TgWsProxyManager;
 import com.balgram.pure.NoOpLocationProvider;
 import com.balgram.pure.NoOpMapsProvider;
 import com.balgram.pure.NoOpPushProvider;
@@ -341,6 +342,8 @@ public class ApplicationLoader extends Application {
         }
         if (applicationContext != null) {
             BalgramConfig.init(applicationContext);
+            com.balgram.pure.config.BalgramConfig.init(applicationContext);
+            TgWsProxyManager.init(applicationContext);
         }
 
         NativeLoader.initNativeLibs(ApplicationLoader.applicationContext);
@@ -384,6 +387,7 @@ public class ApplicationLoader extends Application {
 
         LauncherIconController.tryFixLauncherIconIfNeeded();
         ProxyRotationController.init();
+        TgWsProxyManager.onAppStart();
 
         //if (BuildConfig.DEBUG_PRIVATE_VERSION) {
         //    Choreographer60FpsContent.getInstance().addFrameCallback(debugEverySecondChecks, 1);
