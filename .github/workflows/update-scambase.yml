@@ -12,11 +12,14 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout main branch (scripts)
+      - name: Checkout balgram-pure
         uses: actions/checkout@v4
         with:
           ref: balgram-pure
           path: repo
+
+      - name: Save parser script to temp
+        run: cp repo/tools/update_scambase.py /tmp/update_scambase.py
 
       - name: Checkout or prepare scambase branch
         run: |
@@ -38,7 +41,7 @@ jobs:
       - name: Run parser
         run: |
           cd repo
-          python ../repo/tools/update_scambase.py 2>/dev/null || python <(git show balgram-pure:tools/update_scambase.py)
+          python /tmp/update_scambase.py
 
       - name: Commit and push if changed
         run: |
