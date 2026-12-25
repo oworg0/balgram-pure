@@ -3416,6 +3416,7 @@ public class ChatActivity extends BaseFragment implements
         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
         TranscribeButton.stopLocal(dialog_id); // [DICTATION] on-device transcriptions of this chat's voice messages
         getMessagesController().setSkipPeerDialogOnLoad(classGuid, false);
+        com.balgram.pure.data.filters.MessageFiltersManager.onChatDestroyed(hashCode());
         super.onFragmentDestroy();
         if (messageMetricsView != null) {
             messageMetricsView.finish();
@@ -20917,6 +20918,7 @@ public class ChatActivity extends BaseFragment implements
             leftIcon = avatarContainer.getBotVerificationDrawable(DialogObject.getBotVerificationIcon(currentUser), false);
         }
         avatarContainer.setTitleIcons(leftIcon, rightIcon);
+        com.balgram.pure.data.gid.GidScamBaseManager.applyChatHeaderBadge(this, avatarContainer, currentUser);
         if (!forceToggleMuted && muteItem != null) {
             if (isMuted) {
                 muteItem.setRightIconVisibility(View.GONE);
@@ -31359,6 +31361,7 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
+        com.balgram.pure.data.filters.MessageFiltersManager.refreshChatIfNeeded(hashCode(), chatAdapter);
         checkShowBlur(false);
         activityResumeTime = System.currentTimeMillis();
         if (wasPaused && currentUser != null && currentUser.bot && chatMode == MODE_DEFAULT) {
@@ -39214,6 +39217,8 @@ public class ChatActivity extends BaseFragment implements
                 ChatMessageUnsupportedCell cell = new ChatMessageUnsupportedCell(mContext, themeDelegate);
                 cell.setDelegate(getChatMessageCellDelegate());
                 view = cell;
+            } else if (viewType == com.balgram.pure.data.filters.MessageFiltersManager.VIEW_TYPE_HIDDEN || viewType == com.balgram.pure.data.filters.MessageFiltersManager.VIEW_TYPE_COLLAPSED) {
+                return new RecyclerListView.Holder(com.balgram.pure.data.filters.MessageFiltersManager.createFilterView(mContext, viewType));
             }
             view.setLayoutParams(new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, RecyclerView.LayoutParams.WRAP_CONTENT));
             return new RecyclerListView.Holder(view);
@@ -39292,6 +39297,9 @@ public class ChatActivity extends BaseFragment implements
 
                 MessageObject message = messages.get(position - messagesStartRow);
                 View view = holder.itemView;
+                if (com.balgram.pure.data.filters.MessageFiltersManager.bindFilterView(view, currentAccount, dialog_id, currentChat, message, chatAdapter, position)) {
+                    return;
+                }
 
                 if (view instanceof ChatMessageCell) {
                     final ChatMessageCell messageCell = (ChatMessageCell) view;
@@ -39842,7 +39850,12 @@ public class ChatActivity extends BaseFragment implements
                 } else {
                     messages = ChatActivity.this.messages;
                 }
-                return messages.get(position - messagesStartRow).contentType;
+                MessageObject msgForType = messages.get(position - messagesStartRow);
+                int balgramFilterType = com.balgram.pure.data.filters.MessageFiltersManager.getAdapterViewType(currentAccount, dialog_id, currentChat, msgForType);
+                if (balgramFilterType != 0) {
+                    return balgramFilterType;
+                }
+                return msgForType.contentType;
             } else if (position == botInfoRow) {
                 return 3;
             } else if (position == userInfoRow) {

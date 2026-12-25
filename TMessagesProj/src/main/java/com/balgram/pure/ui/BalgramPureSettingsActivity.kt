@@ -7,6 +7,9 @@ import android.widget.FrameLayout
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.data.filters.MessageFiltersManager
+import com.balgram.pure.data.gid.GidScamBaseManager
+import com.balgram.pure.data.pins.LocalPinsManager
 import com.balgram.pure.network.TgWsProxyManager
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.R
@@ -34,6 +37,9 @@ class BalgramPureSettingsActivity : BaseFragment(), TgWsProxyManager.StatusListe
     private var networkShadowRow = -1
     private var dataHeaderRow = -1
     private var ayuGramRow = -1
+    private var localPinsRow = -1
+    private var filtersRow = -1
+    private var gidRow = -1
     private var dataShadowRow = -1
     private var roadmapHeaderRow = -1
     private var roadmapInfoRow = -1
@@ -52,9 +58,10 @@ class BalgramPureSettingsActivity : BaseFragment(), TgWsProxyManager.StatusListe
     override fun onResume() {
         super.onResume()
         listAdapter?.notifyItemChanged(tgWsProxyRow)
-        if (ayuGramRow >= 0) {
-            listAdapter?.notifyItemChanged(ayuGramRow)
-        }
+        if (ayuGramRow >= 0) listAdapter?.notifyItemChanged(ayuGramRow)
+        if (localPinsRow >= 0) listAdapter?.notifyItemChanged(localPinsRow)
+        if (filtersRow >= 0) listAdapter?.notifyItemChanged(filtersRow)
+        if (gidRow >= 0) listAdapter?.notifyItemChanged(gidRow)
     }
 
     override fun onStatusChanged() {
@@ -70,6 +77,9 @@ class BalgramPureSettingsActivity : BaseFragment(), TgWsProxyManager.StatusListe
         networkShadowRow = rowCount++
         dataHeaderRow = rowCount++
         ayuGramRow = rowCount++
+        localPinsRow = rowCount++
+        filtersRow = rowCount++
+        gidRow = rowCount++
         dataShadowRow = rowCount++
         roadmapHeaderRow = rowCount++
         roadmapInfoRow = rowCount++
@@ -100,6 +110,9 @@ class BalgramPureSettingsActivity : BaseFragment(), TgWsProxyManager.StatusListe
                 when (position) {
                     tgWsProxyRow -> presentFragment(TgWsProxySettingsActivity())
                     ayuGramRow -> presentFragment(AyuGramSettingsActivity())
+                    localPinsRow -> presentFragment(LocalPinsSettingsActivity())
+                    filtersRow -> presentFragment(FiltersSettingsActivity())
+                    gidRow -> presentFragment(GidSettingsActivity())
                 }
             }
         }
@@ -116,13 +129,14 @@ class BalgramPureSettingsActivity : BaseFragment(), TgWsProxyManager.StatusListe
         override fun getItemCount(): Int = rowCount
 
         override fun isEnabled(holder: RecyclerView.ViewHolder): Boolean {
-            return holder.adapterPosition == tgWsProxyRow || holder.adapterPosition == ayuGramRow
+            val pos = holder.adapterPosition
+            return pos == tgWsProxyRow || pos == ayuGramRow || pos == localPinsRow || pos == filtersRow || pos == gidRow
         }
 
         override fun getItemViewType(position: Int): Int {
             return when (position) {
                 networkHeaderRow, dataHeaderRow, roadmapHeaderRow -> TYPE_HEADER
-                tgWsProxyRow, ayuGramRow -> TYPE_SETTINGS
+                tgWsProxyRow, ayuGramRow, localPinsRow, filtersRow, gidRow -> TYPE_SETTINGS
                 networkShadowRow, dataShadowRow -> TYPE_SHADOW
                 else -> TYPE_INFO
             }
@@ -159,12 +173,23 @@ class BalgramPureSettingsActivity : BaseFragment(), TgWsProxyManager.StatusListe
                 dataHeaderRow -> (holder.itemView as HeaderCell).setText("Данные и приватность")
                 ayuGramRow -> {
                     val status = if (BalgramConfig.isAyuGhostEnabled()) "Призрак вкл." else if (BalgramConfig.isAyuSaveDeleted()) "Сохранение вкл." else "Выкл."
-                    (holder.itemView as TextSettingsCell).setTextAndValue("AyuGram", status, false)
+                    (holder.itemView as TextSettingsCell).setTextAndValue("AyuGram", status, true)
+                }
+                localPinsRow -> {
+                    val count = LocalPinsManager.getPinnedCount(currentAccount)
+                    val value = if (!BalgramConfig.isLocalPinsEnabled()) "Выкл." else "$count шт."
+                    (holder.itemView as TextSettingsCell).setTextAndValue("Локальные закрепы", value, true)
+                }
+                filtersRow -> {
+                    (holder.itemView as TextSettingsCell).setTextAndValue("Фильтры сообщений", MessageFiltersManager.getStatusSummary(), true)
+                }
+                gidRow -> {
+                    (holder.itemView as TextSettingsCell).setTextAndValue("База GiD ScamBase", GidScamBaseManager.getStatusSummary(), false)
                 }
                 roadmapHeaderRow -> (holder.itemView as HeaderCell).setText("Модули balGram Pure")
                 roadmapInfoRow -> (holder.itemView as TextInfoPrivacyCell).setText(
-                    "Этап 1 (Сеть — TgWsProxy) и Этап 2.1 (AyuGram) активны.\n" +
-                        "Следующие этапы (закрепы, фильтры, GID, темы Minimal Pill, утилиты exteraGram, AI/STT/TTS) " +
+                    "Этап 1 (Сеть — TgWsProxy), Этап 2.1 (AyuGram) и Этап 2.2 (локальные закрепы, фильтры, GiD) активны.\n" +
+                        "Следующие этапы (темы Minimal Pill, утилиты exteraGram, AI/STT/TTS) " +
                         "будут добавляться модульно без изменения стокового режима Classic."
                 )
             }

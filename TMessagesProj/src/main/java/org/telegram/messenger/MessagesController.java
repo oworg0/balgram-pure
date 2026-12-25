@@ -1492,7 +1492,12 @@ public class MessagesController extends BaseController implements NotificationCe
             return -1;
         } else if (!(dialog1 instanceof TLRPC.TL_dialogFolder) && dialog2 instanceof TLRPC.TL_dialogFolder) {
             return 1;
-        } else if (!dialog1.pinned && dialog2.pinned) {
+        }
+        Integer localPinCmp = com.balgram.pure.data.pins.LocalPinsManager.compareDialogs(currentAccount, dialog1, dialog2);
+        if (localPinCmp != null) {
+            return localPinCmp;
+        }
+        if (!dialog1.pinned && dialog2.pinned) {
             return 1;
         } else if (dialog1.pinned && !dialog2.pinned) {
             return -1;

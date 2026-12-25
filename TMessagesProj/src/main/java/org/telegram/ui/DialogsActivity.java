@@ -8784,6 +8784,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             });
             previewMenu[0].addView(unpinItem);
         }
+        com.balgram.pure.data.pins.LocalPinsManager.addContextMenuItem(
+            getParentActivity(),
+            previewMenu[0],
+            currentAccount,
+            dialogId,
+            this::finishPreviewFragment,
+            () -> updateVisibleRows(MessagesController.UPDATE_MASK_REORDER | MessagesController.UPDATE_MASK_CHECK)
+        );
 
         if (!DialogObject.isUserDialog(dialogId) || !UserObject.isUserSelf(getMessagesController().getUser(dialogId))) {
             ActionBarMenuSubItem muteItem = new ActionBarMenuSubItem(getParentActivity(), false, false);

@@ -644,6 +644,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private boolean drawReorder;
     private boolean drawPinBackground;
     private boolean drawPin;
+    private boolean drawLocalPin;
     private boolean drawPinForced;
     private int pinTop;
     private int pinLeft;
@@ -2327,7 +2328,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             final TextPaint tp = getTimeTextPaint();
             timeWidth = (int) Math.ceil(tp.measureText(timeString));
             timeLayout = new StaticLayout(timeString, tp, timeWidth, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
-            timeWidth += dp(getIsPinned() ? 24 : 0);
+            timeWidth += dp((getIsPinned() || drawLocalPin) ? 24 : 0);
             if (!LocaleController.isRTL) {
                 timeLeft = getMeasuredWidth() - dp(15) - timeWidth;
             } else {
@@ -3384,6 +3385,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         } else {
                             drawPin = currentDialogFolderId == 0 && dialog.pinned;
                         }
+                        drawLocalPin = !drawPin && currentDialogFolderId == 0 && com.balgram.pure.data.pins.LocalPinsManager.isPinnedForBadge(currentAccount, dialog.id);
                         if (message != null) {
                             lastSendState = message.messageOwner.send_state;
                         }
@@ -3400,6 +3402,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 drawAvatarSelector = currentDialogId != 0 && currentDialogId == RightSlidingDialogContainer.fragmentDialogId;
             } else {
                 drawPin = false;
+                drawLocalPin = false;
             }
             if (forumTopic != null) {
                 unreadCount = forumTopic.unread_count;
@@ -3409,6 +3412,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             }
             if (dialogsType == DialogsActivity.DIALOGS_TYPE_ADD_USERS_TO) {
                 drawPin = false;
+                drawLocalPin = false;
             }
 
             if (tags != null) {
@@ -4230,16 +4234,16 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 canvas.translate(timeLeft, timeTop);
 
                 final TextPaint timeTextPaint = getTimeTextPaint();
-                if (getIsPinned()) {
+                if (getIsPinned() || drawLocalPin) {
                     canvas.translate(dp(20), 0);
 
                     final float y = timeLayout.getHeight() / 2f - dp(17 / 2f);
                     final float l = -dp(20);
                     final float r = timeLayout.getWidth() + dp(6);
 
-                    final Drawable pd = drawCount && !isCounterMuted() ?
-                        Theme.dialogs_pinnedDrawable2Accent:
-                        Theme.dialogs_pinnedDrawable2;
+                    final Drawable pd = getIsPinned()
+                        ? (drawCount && !isCounterMuted() ? Theme.dialogs_pinnedDrawable2Accent : Theme.dialogs_pinnedDrawable2)
+                        : com.balgram.pure.data.pins.LocalPinsManager.getLocalPinDrawable(timeTextPaint.getColor());
 
                     final int dy = (int) (y + (dp(17) - pd.getIntrinsicHeight()) / 2f);
                     final int dx = (int) l + dp(4);

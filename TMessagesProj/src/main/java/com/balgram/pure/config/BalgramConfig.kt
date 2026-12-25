@@ -109,6 +109,38 @@ object BalgramConfig {
     const val DEFAULT_AYU_DELETED_MARK_COLOR = 0xFFFF5252.toInt()
     const val DEFAULT_AYU_BOT_ACCOUNT = -1 // current active account
 
+    // --- Local Pins keys ---
+    const val KEY_LOCAL_PINS_ENABLED = "local_pins_enabled"
+    const val KEY_LOCAL_PINS_BEFORE_SERVER = "local_pins_before_server"
+    const val KEY_LOCAL_PINS_SHOW_ICON = "local_pins_show_icon"
+
+    // --- Post/Message Filters keys ---
+    const val KEY_FILTERS_ENABLED = "filters_enabled"
+    const val KEY_FILTERS_ACTION = "filters_action"
+    const val KEY_FILTERS_SCOPE = "filters_scope"
+    const val KEY_FILTERS_HIDE_LINKS = "filters_hide_links"
+    const val KEY_FILTERS_HIDE_FORWARDS = "filters_hide_forwards"
+    const val KEY_FILTERS_RULES_JSON = "filters_rules_json"
+
+    const val FILTERS_ACTION_HIDE = 0
+    const val FILTERS_ACTION_COLLAPSE = 1
+
+    const val FILTERS_SCOPE_CHANNELS = 0
+    const val FILTERS_SCOPE_GROUPS = 1
+    const val FILTERS_SCOPE_ALL = 2
+
+    // --- GiD ScamBase keys ---
+    const val KEY_GID_ENABLED = "gid_enabled"
+    const val KEY_GID_CACHE_COUNT = "gid_cache_count"
+    const val KEY_GID_LAST_UPDATED = "gid_last_updated"
+    const val KEY_GID_SOURCE_URL = "gid_source_url"
+    const val KEY_GID_AUTO_UPDATE = "gid_auto_update"
+    const val KEY_GID_LAST_CHECK = "gid_last_check"
+    const val KEY_GID_ETAG = "gid_etag"
+    const val KEY_GID_LAST_STATUS = "gid_last_status"
+
+    const val DEFAULT_GID_URL = "https://raw.githubusercontent.com/oworg0/balgram-pure/scambase/scambase.json"
+
     fun interface Listener {
         fun onConfigChanged(key: String)
     }
@@ -663,4 +695,136 @@ object BalgramConfig {
 
     @JvmStatic
     fun setAyuBotAccount(account: Int) = setInt(KEY_AYU_BOT_ACCOUNT, account)
+
+    // --- Typed Local Pins getters/setters ---
+    @JvmStatic
+    fun isLocalPinsEnabled(): Boolean =
+        if (isInitialized()) getBoolean(KEY_LOCAL_PINS_ENABLED, true) else true
+
+    @JvmStatic
+    fun setLocalPinsEnabled(value: Boolean) = setBoolean(KEY_LOCAL_PINS_ENABLED, value)
+
+    @JvmStatic
+    fun isLocalPinsBeforeServer(): Boolean =
+        if (isInitialized()) getBoolean(KEY_LOCAL_PINS_BEFORE_SERVER, false) else false
+
+    @JvmStatic
+    fun setLocalPinsBeforeServer(value: Boolean) = setBoolean(KEY_LOCAL_PINS_BEFORE_SERVER, value)
+
+    @JvmStatic
+    fun isLocalPinsShowIcon(): Boolean =
+        if (isInitialized()) getBoolean(KEY_LOCAL_PINS_SHOW_ICON, true) else true
+
+    @JvmStatic
+    fun setLocalPinsShowIcon(value: Boolean) = setBoolean(KEY_LOCAL_PINS_SHOW_ICON, value)
+
+    // --- Typed Message Filters getters/setters ---
+    @JvmStatic
+    fun isFiltersEnabled(): Boolean =
+        if (isInitialized()) getBoolean(KEY_FILTERS_ENABLED, false) else false
+
+    @JvmStatic
+    fun setFiltersEnabled(value: Boolean) = setBoolean(KEY_FILTERS_ENABLED, value)
+
+    @JvmStatic
+    fun getFiltersAction(): Int =
+        if (isInitialized()) getInt(KEY_FILTERS_ACTION, FILTERS_ACTION_COLLAPSE) else FILTERS_ACTION_COLLAPSE
+
+    @JvmStatic
+    fun setFiltersAction(action: Int) = setInt(KEY_FILTERS_ACTION, if (action == FILTERS_ACTION_HIDE) FILTERS_ACTION_HIDE else FILTERS_ACTION_COLLAPSE)
+
+    @JvmStatic
+    fun getFiltersScope(): Int {
+        val raw = if (isInitialized()) getInt(KEY_FILTERS_SCOPE, FILTERS_SCOPE_CHANNELS) else FILTERS_SCOPE_CHANNELS
+        return raw.coerceIn(FILTERS_SCOPE_CHANNELS, FILTERS_SCOPE_ALL)
+    }
+
+    @JvmStatic
+    fun setFiltersScope(scope: Int) = setInt(KEY_FILTERS_SCOPE, scope.coerceIn(FILTERS_SCOPE_CHANNELS, FILTERS_SCOPE_ALL))
+
+    @JvmStatic
+    fun isFiltersHideLinks(): Boolean =
+        if (isInitialized()) getBoolean(KEY_FILTERS_HIDE_LINKS, false) else false
+
+    @JvmStatic
+    fun setFiltersHideLinks(value: Boolean) = setBoolean(KEY_FILTERS_HIDE_LINKS, value)
+
+    @JvmStatic
+    fun isFiltersHideForwards(): Boolean =
+        if (isInitialized()) getBoolean(KEY_FILTERS_HIDE_FORWARDS, false) else false
+
+    @JvmStatic
+    fun setFiltersHideForwards(value: Boolean) = setBoolean(KEY_FILTERS_HIDE_FORWARDS, value)
+
+    @JvmStatic
+    fun getFiltersRulesJson(): String =
+        if (isInitialized()) getString(KEY_FILTERS_RULES_JSON, "[]") else "[]"
+
+    @JvmStatic
+    fun setFiltersRulesJson(json: String) = setString(KEY_FILTERS_RULES_JSON, json)
+
+    // --- Typed GiD ScamBase getters/setters ---
+    @JvmStatic
+    fun isGidEnabled(): Boolean =
+        if (isInitialized()) getBoolean(KEY_GID_ENABLED, true) else true
+
+    @JvmStatic
+    fun setGidEnabled(value: Boolean) = setBoolean(KEY_GID_ENABLED, value)
+
+    @JvmStatic
+    fun getGidCacheCount(): Int =
+        if (isInitialized()) getInt(KEY_GID_CACHE_COUNT, 0) else 0
+
+    @JvmStatic
+    fun setGidCacheCount(count: Int) = setInt(KEY_GID_CACHE_COUNT, count.coerceAtLeast(0))
+
+    @JvmStatic
+    fun getGidLastUpdated(): Long =
+        if (isInitialized()) getLong(KEY_GID_LAST_UPDATED, 0L) else 0L
+
+    @JvmStatic
+    fun setGidLastUpdated(timestampMillis: Long) = setLong(KEY_GID_LAST_UPDATED, timestampMillis)
+
+    @JvmStatic
+    fun getGidSourceUrl(): String {
+        val raw = if (isInitialized()) getString(KEY_GID_SOURCE_URL, "").trim() else ""
+        return raw.ifEmpty { DEFAULT_GID_URL }
+    }
+
+    @JvmStatic
+    fun isGidUsingDefaultUrl(): Boolean {
+        val raw = if (isInitialized()) getString(KEY_GID_SOURCE_URL, "").trim() else ""
+        return raw.isEmpty() || raw == DEFAULT_GID_URL
+    }
+
+    @JvmStatic
+    fun setGidSourceUrl(url: String) = setString(KEY_GID_SOURCE_URL, url.trim())
+
+    @JvmStatic
+    fun isGidAutoUpdateEnabled(): Boolean =
+        if (isInitialized()) getBoolean(KEY_GID_AUTO_UPDATE, true) else true
+
+    @JvmStatic
+    fun setGidAutoUpdateEnabled(value: Boolean) = setBoolean(KEY_GID_AUTO_UPDATE, value)
+
+    @JvmStatic
+    fun getGidLastCheck(): Long =
+        if (isInitialized()) getLong(KEY_GID_LAST_CHECK, 0L) else 0L
+
+    @JvmStatic
+    fun setGidLastCheck(timestampMillis: Long) = setLong(KEY_GID_LAST_CHECK, timestampMillis)
+
+    @JvmStatic
+    fun getGidEtag(): String =
+        if (isInitialized()) getString(KEY_GID_ETAG, "").trim() else ""
+
+    @JvmStatic
+    fun setGidEtag(etag: String?) = setString(KEY_GID_ETAG, etag?.trim() ?: "")
+
+    @JvmStatic
+    fun getGidLastStatus(): String =
+        if (isInitialized()) getString(KEY_GID_LAST_STATUS, "").trim() else ""
+
+    @JvmStatic
+    fun setGidLastStatus(status: String) = setString(KEY_GID_LAST_STATUS, status.trim())
 }
