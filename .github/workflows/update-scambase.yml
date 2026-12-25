@@ -19,7 +19,7 @@ jobs:
           path: repo
 
       - name: Save parser script to temp
-        run: cp repo/tools/update_scambase.py /tmp/update_scambase.py
+        run: cp repo/Tools/update_scambase.py /tmp/update_scambase.py
 
       - name: Checkout or prepare scambase branch
         run: |
