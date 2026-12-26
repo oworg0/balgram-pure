@@ -263,6 +263,7 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
 
     private final Rect tmpRect = new Rect();
     private final RectF tmpRectF = new RectF();
+    private final android.graphics.Paint pureInputPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
@@ -285,8 +286,22 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
         tmpRect.offset(0, blurTop + (int) bubbleInputTranlationY);
 
         blurredBackgroundDrawable.setBounds(tmpRect);
-        if (drawInputBackground)
-            blurredBackgroundDrawable.draw(canvas);
+        if (drawInputBackground) {
+            if (com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
+                int barTop = Math.max(0, tmpRect.top);
+                pureInputPaint.setColor(Theme.getColor(Theme.key_chat_messagePanelBackground));
+                canvas.drawRect(0, barTop, getMeasuredWidth(), getMeasuredHeight(), pureInputPaint);
+                pureInputPaint.setColor(Theme.getColor(Theme.key_divider));
+                canvas.drawRect(0, barTop, getMeasuredWidth(), barTop + Math.max(1, dp(1)), pureInputPaint);
+            } else if (com.balgram.pure.ui.theme.PureUiStyleHelper.isMinimalPill()) {
+                pureInputPaint.setColor(com.balgram.pure.ui.theme.PureUiStyleHelper.getChatInputBackgroundColor());
+                tmpRectF.set(tmpRect);
+                float r = Math.min(dp(24), tmpRectF.height() / 2f);
+                canvas.drawRoundRect(tmpRectF, r, r, pureInputPaint);
+            } else {
+                blurredBackgroundDrawable.draw(canvas);
+            }
+        }
         if (dictationDrawer != null && drawInputBackground) { // [DICTATION] glow above the island's glass, under its content
             dictationDrawer.draw(canvas, blurredBackgroundDrawable.getPaddedBounds());
         }

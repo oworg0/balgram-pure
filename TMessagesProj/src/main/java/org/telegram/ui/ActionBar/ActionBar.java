@@ -218,6 +218,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         this.chatAvatarContainer = chatAvatarContainer;
     }
 
+    public boolean isGlassMode() {
+        return glassMode;
+    }
+
     public void setupGlass(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundColorProvider colorProvider) {
         setupGlass(factory, colorProvider, false);
     }
@@ -1304,6 +1308,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     @Override
     public void setBackgroundColor(int color) {
         actionBarColor = color;
+        if (glassMode && !com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
+            super.setBackgroundColor(Color.TRANSPARENT);
+            return;
+        }
         if (!blurredBackground) {
             super.setBackgroundColor(actionBarColor);
         }
@@ -2536,7 +2544,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             glassDrawableBack.setBounds(0, t, s + p * 2, b);
             glassDrawableBack.draw(canvas);
         }
-        if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !isMenuPillInOverlay()) {
+        if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !isMenuPillInOverlay() && !com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
             glassDrawableMenu.setBounds(getWidth() - Math.max(s, menuWidth) - p * 2, t, getWidth(), b);
             glassDrawableMenu.setAlpha(hasForcedMenuWidth ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
             glassDrawableMenu.draw(canvas);

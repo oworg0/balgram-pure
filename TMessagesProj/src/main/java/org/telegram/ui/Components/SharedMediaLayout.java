@@ -11917,6 +11917,12 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
 
     /** Another glass under the tabs, e.g. of the colours of a profile's cards. */
     public void setTabsGlass(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundProvider colors) {
+        if (com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
+            if (scrollSlidingTextTabStrip != null) {
+                scrollSlidingTextTabStrip.setBlurredBackground(null);
+            }
+            return;
+        }
         if (scrollSlidingTextTabStrip == null || customTabs()) {
             return;
         }

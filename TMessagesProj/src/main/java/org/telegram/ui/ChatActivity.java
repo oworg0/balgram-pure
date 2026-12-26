@@ -4649,11 +4649,15 @@ public class ChatActivity extends BaseFragment implements
 
         contentView.setOccupyStatusBar(!inBubbleMode && !isInsideContainer && !inPreviewMode);
 
-        actionBar.setupGlass(
-            glassBackgroundDrawableFactory,
-            BlurredBackgroundProviderImpl.topPanelChatActivity(themeDelegate),
-            ChatObject.isForum(currentChat));
-        setupHeaderMenuOverlay(parentView);
+        if (!com.balgram.pure.ui.theme.PureUiStyleHelper.shouldDisableActionBarGlass()) {
+            actionBar.setupGlass(
+                glassBackgroundDrawableFactory,
+                BlurredBackgroundProviderImpl.topPanelChatActivity(themeDelegate),
+                ChatObject.isForum(currentChat));
+            setupHeaderMenuOverlay(parentView);
+        } else {
+            com.balgram.pure.ui.theme.PureUiStyleHelper.applyActionBarStyle(actionBar);
+        }
 
         if (chatMode == MODE_PINNED) {
             actionBar.setChatAvatarContainer(avatarContainer);
@@ -25375,6 +25379,9 @@ public class ChatActivity extends BaseFragment implements
             }
         } else if (id == NotificationCenter.didSetNewWallpapper) {
             if (fragmentView != null) {
+                if (com.balgram.pure.ui.theme.PureThemeManager.isOverrideActive()) {
+                    selectedBackgroundDelegateThemeColors();
+                }
                 updateBackground();
                 progressView2.invalidate();
                 if (emptyView != null) {
@@ -31361,6 +31368,9 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
+        if (com.balgram.pure.ui.theme.PureThemeManager.isOverrideActive() || !com.balgram.pure.ui.theme.PureUiStyleHelper.isClassic()) {
+            selectedBackgroundDelegateThemeColors();
+        }
         com.balgram.pure.data.filters.MessageFiltersManager.refreshChatIfNeeded(hashCode(), chatAdapter);
         checkShowBlur(false);
         activityResumeTime = System.currentTimeMillis();
@@ -44911,6 +44921,13 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public int getColor(int key) {
+            if (com.balgram.pure.ui.theme.PureThemeManager.isOverrideActive()) {
+                return com.balgram.pure.ui.theme.PureThemeManager.getColorOverride(key, getStockDelegateColor(key));
+            }
+            return getStockDelegateColor(key);
+        }
+
+        private int getStockDelegateColor(int key) {
             if (animatingColors != null) {
                 int index = animatingColors.indexOfKey(key);
                 if (index >= 0) {
@@ -44947,6 +44964,13 @@ public class ChatActivity extends BaseFragment implements
         }
 
         public int getCurrentColor(int key, boolean ignoreAnimation) {
+            if (com.balgram.pure.ui.theme.PureThemeManager.isOverrideActive()) {
+                return com.balgram.pure.ui.theme.PureThemeManager.getColorOverride(key, getStockDelegateCurrentColor(key, ignoreAnimation));
+            }
+            return getStockDelegateCurrentColor(key, ignoreAnimation);
+        }
+
+        private int getStockDelegateCurrentColor(int key, boolean ignoreAnimation) {
             if (chatTheme == null && backgroundDrawable == null) {
                 return Theme.getColor(key);
             }
@@ -45672,6 +45696,12 @@ public class ChatActivity extends BaseFragment implements
 
     private void updateBackground() {
         if (contentView == null || parentThemeDelegate != null) {
+            return;
+        }
+        com.balgram.pure.ui.theme.PureThemePalette purePalette = com.balgram.pure.ui.theme.PureThemeManager.getActivePalette();
+        if (purePalette != null) {
+            contentView.setBackgroundImage(new ColorDrawable(purePalette.getBackground()), false);
+            contentView.invalidateBackground();
             return;
         }
         if (themeDelegate.backgroundDrawable != null && contentView.getBackgroundImage() != null) {
@@ -48977,6 +49007,9 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void selectedBackgroundDelegateThemeColors() {
+        if (actionBar != null) {
+            com.balgram.pure.ui.theme.PureUiStyleHelper.applyActionBarStyle(actionBar);
+        }
         if (themeDelegate != null) {
             themeDelegate.updateCompactResources();
         }

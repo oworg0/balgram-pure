@@ -139,6 +139,42 @@ object BalgramConfig {
     const val KEY_GID_ETAG = "gid_etag"
     const val KEY_GID_LAST_STATUS = "gid_last_status"
 
+    // --- Stage 3: Appearance & Fonts keys ---
+    const val KEY_DESIGN_STYLE = "design_style"
+    const val KEY_PURE_THEME_MODE = "pure_theme_mode"
+    const val KEY_ACCENT_COLOR = "pure_accent_color"
+    const val KEY_FONT_MODE = "pure_font_mode"
+    const val KEY_CUSTOM_FONT_FAMILY = "pure_custom_font_family"
+
+    const val FONT_MODE_BUILTIN = "builtin"
+    const val FONT_MODE_SYSTEM = "system"
+    const val FONT_MODE_CUSTOM = "custom"
+
+    enum class DesignStyle(val key: String, val title: String, val subtitle: String) {
+        CLASSIC("classic", "Classic", "Стоковый внешний вид Telegram"),
+        OLD_CLASSIC("old_classic", "Old Classic", "Классическая геометрия, плотные строки и разделители"),
+        MINIMAL_PILL("minimal_pill", "Minimal Pill", "Пилюли, матовые поверхности и мягкие отступы");
+
+        companion object {
+            @JvmStatic
+            fun fromKey(key: String?): DesignStyle =
+                values().firstOrNull { it.key == key } ?: CLASSIC
+        }
+    }
+
+    enum class PureThemeMode(val key: String, val title: String, val subtitle: String) {
+        SYSTEM("system", "Системная / Стоковая", "Текущая тема Telegram без подмены палитры"),
+        BLACK("black", "Black (AMOLED)", "Глубокий чёрный фон и матовые тёмные поверхности"),
+        WHITE("white", "White", "Светлый минималистичный интерфейс и чистый контраст"),
+        EMERALD("emerald", "Emerald", "Тёмно-изумрудная палитра с акцентом #10B981");
+
+        companion object {
+            @JvmStatic
+            fun fromKey(key: String?): PureThemeMode =
+                values().firstOrNull { it.key == key } ?: SYSTEM
+        }
+    }
+
     const val DEFAULT_GID_URL = "https://raw.githubusercontent.com/oworg0/balgram-pure/scambase/scambase.json"
 
     fun interface Listener {
@@ -827,4 +863,58 @@ object BalgramConfig {
 
     @JvmStatic
     fun setGidLastStatus(status: String) = setString(KEY_GID_LAST_STATUS, status.trim())
+
+    // --- Typed Stage 3: Appearance & Fonts getters/setters ---
+    @JvmStatic
+    fun getDesignStyle(): DesignStyle {
+        val raw = if (isInitialized()) getString(KEY_DESIGN_STYLE, DesignStyle.CLASSIC.key) else DesignStyle.CLASSIC.key
+        return DesignStyle.fromKey(raw)
+    }
+
+    @JvmStatic
+    fun setDesignStyle(style: DesignStyle) = setString(KEY_DESIGN_STYLE, style.key)
+
+    @JvmStatic
+    fun getPureThemeMode(): PureThemeMode {
+        val raw = if (isInitialized()) getString(KEY_PURE_THEME_MODE, PureThemeMode.SYSTEM.key) else PureThemeMode.SYSTEM.key
+        return PureThemeMode.fromKey(raw)
+    }
+
+    @JvmStatic
+    fun setPureThemeMode(mode: PureThemeMode) = setString(KEY_PURE_THEME_MODE, mode.key)
+
+    @JvmStatic
+    fun getAccentColorOverride(): Int =
+        if (isInitialized()) getInt(KEY_ACCENT_COLOR, 0) else 0
+
+    @JvmStatic
+    fun setAccentColorOverride(color: Int) {
+        val normalized = if (color == 0) 0 else (color or 0xFF000000.toInt())
+        setInt(KEY_ACCENT_COLOR, normalized)
+    }
+
+    @JvmStatic
+    fun getFontMode(): String {
+        val raw = if (isInitialized()) getString(KEY_FONT_MODE, FONT_MODE_BUILTIN) else FONT_MODE_BUILTIN
+        return when (raw) {
+            FONT_MODE_SYSTEM, FONT_MODE_CUSTOM -> raw
+            else -> FONT_MODE_BUILTIN
+        }
+    }
+
+    @JvmStatic
+    fun setFontMode(mode: String) {
+        val sanitized = when (mode) {
+            FONT_MODE_SYSTEM, FONT_MODE_CUSTOM -> mode
+            else -> FONT_MODE_BUILTIN
+        }
+        setString(KEY_FONT_MODE, sanitized)
+    }
+
+    @JvmStatic
+    fun getCustomFontFamily(): String =
+        if (isInitialized()) getString(KEY_CUSTOM_FONT_FAMILY, "").trim() else ""
+
+    @JvmStatic
+    fun setCustomFontFamily(familyId: String) = setString(KEY_CUSTOM_FONT_FAMILY, familyId.trim())
 }

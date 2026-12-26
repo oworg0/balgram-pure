@@ -328,12 +328,19 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     public void onResume() {
         super.onResume();
         blur3_updateColors();
+        com.balgram.pure.ui.theme.ClassicDrawerHelper.syncLockState(fragmentView);
         checkContactsTabBadge();
         checkUnreadCount(true);
         checkOptionalTabs();
         checkReplacedFragments(false);
 
         showAccountChangeHint();
+    }
+
+    @Override
+    public void onBecomeFullyVisible() {
+        super.onBecomeFullyVisible();
+        com.balgram.pure.ui.theme.ClassicDrawerHelper.syncLockState(fragmentView);
     }
 
     private void checkContactsTabBadge() {
@@ -463,7 +470,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         updateLayout();
         checkUnreadCount(false);
-        return contentView;
+        com.balgram.pure.ui.theme.PureUiStyleHelper.applyMainTabsStyle(tabsView, tabsViewBackground, fadeView, tabsViewWrapper);
+        return com.balgram.pure.ui.theme.ClassicDrawerHelper.wrapIfNeeded(context, this, contentView);
     }
 
     private void checkUnreadCount(boolean animated) {
@@ -1441,8 +1449,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             fadeView.invalidate();
         }
         if (tabsView != null) {
+            com.balgram.pure.ui.theme.PureUiStyleHelper.applyMainTabsStyle(tabsView, tabsViewBackground, fadeView, tabsViewWrapper);
             tabsView.invalidate();
         }
+        com.balgram.pure.ui.theme.ClassicDrawerHelper.refreshDrawer();
         if (tabs != null) {
             for (GlassTabView tabView : tabs) {
                 tabView.updateColorsLottie();

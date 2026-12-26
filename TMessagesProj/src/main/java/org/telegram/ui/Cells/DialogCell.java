@@ -3880,6 +3880,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         }
 
         boolean needInvalidate = false;
+        com.balgram.pure.ui.theme.PureUiStyleHelper.drawDialogCardBackground(canvas, getMeasuredWidth(), getMeasuredHeight());
 
         if (drawArchive && (currentDialogFolderId != 0 || isTopic && forumTopic != null && forumTopic.id == 1) && archivedChatsDrawable != null && archivedChatsDrawable.outProgress == 0.0f && translationX == 0.0f) {
             canvas.save();
@@ -4904,7 +4905,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 left = dp(messagePaddingStart);
             }
 
-            if (rightFragmentOpenedProgress != 1) {
+            if (rightFragmentOpenedProgress != 1 && !com.balgram.pure.ui.theme.PureUiStyleHelper.shouldSkipDialogDivider()) {
                 int alpha = Theme.dividerPaint.getAlpha();
                 if (rightFragmentOpenedProgress != 0) {
                     Theme.dividerPaint.setAlpha((int) (alpha * (1f - rightFragmentOpenedProgress)));

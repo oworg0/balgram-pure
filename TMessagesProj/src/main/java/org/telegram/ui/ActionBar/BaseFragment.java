@@ -575,6 +575,7 @@ public abstract class BaseFragment {
         if (inPreviewMode || inBubbleMode || parentLayout != null && parentLayout.isLayersLayout()) {
             actionBar.setOccupyStatusBar(false);
         }
+        com.balgram.pure.ui.theme.PureUiStyleHelper.applyActionBarStyle(actionBar);
         return actionBar;
     }
 

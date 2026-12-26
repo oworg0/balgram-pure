@@ -1429,6 +1429,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                 lastFragment.onResume();
                 lastFragment.onBecomeFullyVisible();
                 lastFragment.prepareFragmentToSlide(false, false);
+                com.balgram.pure.ui.theme.ClassicDrawerHelper.syncLockState(lastFragment.fragmentView);
             }
 
             layoutToIgnore = containerView;
@@ -2583,6 +2584,9 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             bringChildToFront(sheetContainer);
         }
         onFragmentStackChanged("closeLastFragmentInternalRemoveOld");
+        if (!fragmentsStack.isEmpty()) {
+            com.balgram.pure.ui.theme.ClassicDrawerHelper.syncLockState(fragmentsStack.get(fragmentsStack.size() - 1).fragmentView);
+        }
     }
 
     @Override

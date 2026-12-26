@@ -6236,6 +6236,10 @@ public class Theme {
     }
 
     public static boolean isCurrentThemeDark() {
+        Boolean pureDark = com.balgram.pure.ui.theme.PureThemeManager.isDarkThemeOverride();
+        if (pureDark != null) {
+            return pureDark;
+        }
         return currentTheme.isDark();
     }
 
@@ -8326,6 +8330,9 @@ public class Theme {
     }
 
     public static boolean hasGradientService() {
+        if (com.balgram.pure.ui.theme.PureThemeManager.getActivePalette() != null) {
+            return false;
+        }
         return serviceBitmapShader != null;
     }
 
@@ -8510,7 +8517,7 @@ public class Theme {
         chat_actionBackgroundSelectedPaint.setColor(servicePressedColor);
         currentColor = serviceColor;
 
-        if (serviceBitmapShader != null && (currentColors.indexOfKey(key_chat_serviceBackground) < 0 || drawable instanceof MotionBackgroundDrawable || drawable instanceof BitmapDrawable)) {
+        if (serviceBitmapShader != null && com.balgram.pure.ui.theme.PureThemeManager.getActivePalette() == null && (currentColors.indexOfKey(key_chat_serviceBackground) < 0 || drawable instanceof MotionBackgroundDrawable || drawable instanceof BitmapDrawable)) {
             ColorMatrix colorMatrix = new ColorMatrix();
             if (drawable instanceof MotionBackgroundDrawable) {
                 float intensity = ((MotionBackgroundDrawable) drawable).getIntensity();
@@ -8749,16 +8756,16 @@ public class Theme {
             if (provider.isCompactMode()) {
                 final Integer compactColor = getCompactColor(key, provider);
                 if (compactColor != null) {
-                    return compactColor;
+                    return com.balgram.pure.ui.theme.PureThemeManager.getColorOverride(key, compactColor);
                 }
             }
-            return provider.getColor(key);
+            return com.balgram.pure.ui.theme.PureThemeManager.getColorOverride(key, provider.getColor(key));
         }
         return getColor(key);
     }
 
     public static int getCurrentColor(int key) {
-        return currentColors.get(key);
+        return com.balgram.pure.ui.theme.PureThemeManager.getColorOverride(key, currentColors.get(key));
     }
 
     public static int getColor(int key) {
@@ -8774,16 +8781,16 @@ public class Theme {
             // compact mode swaps some message colors for its own keys, see getCompactColor
             final Integer compactColor = getCompactColor(key, null);
             if (compactColor != null) {
-                return compactColor;
+                return com.balgram.pure.ui.theme.PureThemeManager.getColorOverride(key, compactColor);
             }
         }
         if (!ignoreAnimation && animatingColors != null) {
             int index = animatingColors.indexOfKey(key);
             if (index >= 0) {
-                return animatingColors.valueAt(index);
+                return com.balgram.pure.ui.theme.PureThemeManager.getColorOverride(key, animatingColors.valueAt(index));
             }
         }
-        return getColorFromTable(currentColors, key, isDefault);
+        return com.balgram.pure.ui.theme.PureThemeManager.getColorOverride(key, getColorFromTable(currentColors, key, isDefault));
     }
 
     /**
@@ -8791,7 +8798,7 @@ public class Theme {
      * and not published yet ({@link ThemeAccent#fillAccentColors}).
      */
     private static int getColorFromTable(SparseIntArray currentColors, int key, boolean[] isDefault) {
-        if (serviceBitmapShader != null && (key_chat_serviceText == key || key_chat_serviceLink == key || key_chat_serviceIcon == key
+        if (serviceBitmapShader != null && com.balgram.pure.ui.theme.PureThemeManager.getActivePalette() == null && (key_chat_serviceText == key || key_chat_serviceLink == key || key_chat_serviceIcon == key
                 || key_chat_stickerReplyLine == key || key_chat_stickerReplyNameText == key || key_chat_stickerReplyMessageText == key)) {
             return 0xffffffff;
         }

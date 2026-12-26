@@ -11,6 +11,9 @@ import com.balgram.pure.data.filters.MessageFiltersManager
 import com.balgram.pure.data.gid.GidScamBaseManager
 import com.balgram.pure.data.pins.LocalPinsManager
 import com.balgram.pure.network.TgWsProxyManager
+import com.balgram.pure.ui.fonts.FontsSettingsActivity
+import com.balgram.pure.ui.fonts.PureFontManager
+import com.balgram.pure.ui.theme.PureUiStyleHelper
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.R
 import org.telegram.ui.ActionBar.ActionBar
@@ -41,6 +44,10 @@ class BalgramPureSettingsActivity : BaseFragment(), TgWsProxyManager.StatusListe
     private var filtersRow = -1
     private var gidRow = -1
     private var dataShadowRow = -1
+    private var appearanceHeaderRow = -1
+    private var appearanceRow = -1
+    private var fontsRow = -1
+    private var appearanceShadowRow = -1
     private var roadmapHeaderRow = -1
     private var roadmapInfoRow = -1
 
@@ -57,11 +64,9 @@ class BalgramPureSettingsActivity : BaseFragment(), TgWsProxyManager.StatusListe
 
     override fun onResume() {
         super.onResume()
-        listAdapter?.notifyItemChanged(tgWsProxyRow)
-        if (ayuGramRow >= 0) listAdapter?.notifyItemChanged(ayuGramRow)
-        if (localPinsRow >= 0) listAdapter?.notifyItemChanged(localPinsRow)
-        if (filtersRow >= 0) listAdapter?.notifyItemChanged(filtersRow)
-        if (gidRow >= 0) listAdapter?.notifyItemChanged(gidRow)
+        listAdapter?.notifyDataSetChanged()
+        (fragmentView as? FrameLayout)?.setBackgroundColor(PureUiStyleHelper.getScreenBackgroundColor())
+        PureUiStyleHelper.applyActionBarStyle(actionBar)
     }
 
     override fun onStatusChanged() {
@@ -81,6 +86,10 @@ class BalgramPureSettingsActivity : BaseFragment(), TgWsProxyManager.StatusListe
         filtersRow = rowCount++
         gidRow = rowCount++
         dataShadowRow = rowCount++
+        appearanceHeaderRow = rowCount++
+        appearanceRow = rowCount++
+        fontsRow = rowCount++
+        appearanceShadowRow = rowCount++
         roadmapHeaderRow = rowCount++
         roadmapInfoRow = rowCount++
     }
@@ -98,7 +107,7 @@ class BalgramPureSettingsActivity : BaseFragment(), TgWsProxyManager.StatusListe
         })
 
         val frameLayout = FrameLayout(context)
-        frameLayout.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray))
+        frameLayout.setBackgroundColor(PureUiStyleHelper.getScreenBackgroundColor())
         fragmentView = frameLayout
 
         listAdapter = ListAdapter(context)
@@ -113,6 +122,8 @@ class BalgramPureSettingsActivity : BaseFragment(), TgWsProxyManager.StatusListe
                     localPinsRow -> presentFragment(LocalPinsSettingsActivity())
                     filtersRow -> presentFragment(FiltersSettingsActivity())
                     gidRow -> presentFragment(GidSettingsActivity())
+                    appearanceRow -> presentFragment(AppearanceSettingsActivity())
+                    fontsRow -> presentFragment(FontsSettingsActivity())
                 }
             }
         }
@@ -130,14 +141,14 @@ class BalgramPureSettingsActivity : BaseFragment(), TgWsProxyManager.StatusListe
 
         override fun isEnabled(holder: RecyclerView.ViewHolder): Boolean {
             val pos = holder.adapterPosition
-            return pos == tgWsProxyRow || pos == ayuGramRow || pos == localPinsRow || pos == filtersRow || pos == gidRow
+            return pos == tgWsProxyRow || pos == ayuGramRow || pos == localPinsRow || pos == filtersRow || pos == gidRow || pos == appearanceRow || pos == fontsRow
         }
 
         override fun getItemViewType(position: Int): Int {
             return when (position) {
-                networkHeaderRow, dataHeaderRow, roadmapHeaderRow -> TYPE_HEADER
-                tgWsProxyRow, ayuGramRow, localPinsRow, filtersRow, gidRow -> TYPE_SETTINGS
-                networkShadowRow, dataShadowRow -> TYPE_SHADOW
+                networkHeaderRow, dataHeaderRow, appearanceHeaderRow, roadmapHeaderRow -> TYPE_HEADER
+                tgWsProxyRow, ayuGramRow, localPinsRow, filtersRow, gidRow, appearanceRow, fontsRow -> TYPE_SETTINGS
+                networkShadowRow, dataShadowRow, appearanceShadowRow -> TYPE_SHADOW
                 else -> TYPE_INFO
             }
         }
@@ -163,33 +174,93 @@ class BalgramPureSettingsActivity : BaseFragment(), TgWsProxyManager.StatusListe
         }
 
         override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            val isPill = PureUiStyleHelper.isMinimalPill()
             when (position) {
-                networkHeaderRow -> (holder.itemView as HeaderCell).setText("Сеть")
-                tgWsProxyRow -> (holder.itemView as TextSettingsCell).setTextAndValue(
-                    "TgWsProxy",
-                    TgWsProxyManager.getStatusSummary(),
-                    false
-                )
-                dataHeaderRow -> (holder.itemView as HeaderCell).setText("Данные и приватность")
+                networkHeaderRow -> {
+                    (holder.itemView as HeaderCell).apply {
+                        setText("Сеть")
+                        setBackgroundColor(if (isPill) android.graphics.Color.TRANSPARENT else PureUiStyleHelper.getCardBackgroundColor())
+                        textView?.setTextColor(com.balgram.pure.ui.theme.PureThemeManager.getEffectiveAccentColor())
+                    }
+                }
+                tgWsProxyRow -> (holder.itemView as TextSettingsCell).apply {
+                    setTextAndValue("TgWsProxy", TgWsProxyManager.getStatusSummary(), false)
+                    background = PureUiStyleHelper.createSectionCardBackground(18f, isTop = true, isBottom = true)
+                    PureUiStyleHelper.applyCardItemMargins(this)
+                }
+                dataHeaderRow -> {
+                    (holder.itemView as HeaderCell).apply {
+                        setText("Данные и приватность")
+                        setBackgroundColor(if (isPill) android.graphics.Color.TRANSPARENT else PureUiStyleHelper.getCardBackgroundColor())
+                        textView?.setTextColor(com.balgram.pure.ui.theme.PureThemeManager.getEffectiveAccentColor())
+                    }
+                }
                 ayuGramRow -> {
                     val status = if (BalgramConfig.isAyuGhostEnabled()) "Призрак вкл." else if (BalgramConfig.isAyuSaveDeleted()) "Сохранение вкл." else "Выкл."
-                    (holder.itemView as TextSettingsCell).setTextAndValue("AyuGram", status, true)
+                    (holder.itemView as TextSettingsCell).apply {
+                        setTextAndValue("AyuGram", status, true)
+                        background = PureUiStyleHelper.createSectionCardBackground(18f, isTop = true, isBottom = false)
+                        PureUiStyleHelper.applyCardItemMargins(this)
+                    }
                 }
                 localPinsRow -> {
                     val count = LocalPinsManager.getPinnedCount(currentAccount)
                     val value = if (!BalgramConfig.isLocalPinsEnabled()) "Выкл." else "$count шт."
-                    (holder.itemView as TextSettingsCell).setTextAndValue("Локальные закрепы", value, true)
+                    (holder.itemView as TextSettingsCell).apply {
+                        setTextAndValue("Локальные закрепы", value, true)
+                        background = PureUiStyleHelper.createSectionCardBackground(18f, isTop = false, isBottom = false)
+                        PureUiStyleHelper.applyCardItemMargins(this)
+                    }
                 }
                 filtersRow -> {
-                    (holder.itemView as TextSettingsCell).setTextAndValue("Фильтры сообщений", MessageFiltersManager.getStatusSummary(), true)
+                    (holder.itemView as TextSettingsCell).apply {
+                        setTextAndValue("Фильтры сообщений", MessageFiltersManager.getStatusSummary(), true)
+                        background = PureUiStyleHelper.createSectionCardBackground(18f, isTop = false, isBottom = false)
+                        PureUiStyleHelper.applyCardItemMargins(this)
+                    }
                 }
                 gidRow -> {
-                    (holder.itemView as TextSettingsCell).setTextAndValue("База GiD ScamBase", GidScamBaseManager.getStatusSummary(), false)
+                    (holder.itemView as TextSettingsCell).apply {
+                        setTextAndValue("База GiD ScamBase", GidScamBaseManager.getStatusSummary(), false)
+                        background = PureUiStyleHelper.createSectionCardBackground(18f, isTop = false, isBottom = true)
+                        PureUiStyleHelper.applyCardItemMargins(this)
+                    }
                 }
-                roadmapHeaderRow -> (holder.itemView as HeaderCell).setText("Модули balGram Pure")
+                appearanceHeaderRow -> {
+                    (holder.itemView as HeaderCell).apply {
+                        setText("Оформление и шрифты")
+                        setBackgroundColor(if (isPill) android.graphics.Color.TRANSPARENT else PureUiStyleHelper.getCardBackgroundColor())
+                        textView?.setTextColor(com.balgram.pure.ui.theme.PureThemeManager.getEffectiveAccentColor())
+                    }
+                }
+                appearanceRow -> {
+                    val summary = "${BalgramConfig.getDesignStyle().title} • ${BalgramConfig.getPureThemeMode().title}"
+                    (holder.itemView as TextSettingsCell).apply {
+                        setTextAndValue("Оформление и темы", summary, true)
+                        background = PureUiStyleHelper.createSectionCardBackground(18f, isTop = true, isBottom = false)
+                        PureUiStyleHelper.applyCardItemMargins(this)
+                    }
+                }
+                fontsRow -> {
+                    (holder.itemView as TextSettingsCell).apply {
+                        setTextAndValue("Шрифты", PureFontManager.getActiveFontDisplayName(context), false)
+                        background = PureUiStyleHelper.createSectionCardBackground(18f, isTop = false, isBottom = true)
+                        PureUiStyleHelper.applyCardItemMargins(this)
+                    }
+                }
+                networkShadowRow, dataShadowRow, appearanceShadowRow -> {
+                    holder.itemView.setBackgroundColor(if (isPill) android.graphics.Color.TRANSPARENT else Theme.getColor(Theme.key_windowBackgroundGray))
+                }
+                roadmapHeaderRow -> {
+                    (holder.itemView as HeaderCell).apply {
+                        setText("Модули balGram Pure")
+                        setBackgroundColor(if (isPill) android.graphics.Color.TRANSPARENT else PureUiStyleHelper.getCardBackgroundColor())
+                        textView?.setTextColor(com.balgram.pure.ui.theme.PureThemeManager.getEffectiveAccentColor())
+                    }
+                }
                 roadmapInfoRow -> (holder.itemView as TextInfoPrivacyCell).setText(
-                    "Этап 1 (Сеть — TgWsProxy), Этап 2.1 (AyuGram) и Этап 2.2 (локальные закрепы, фильтры, GiD) активны.\n" +
-                        "Следующие этапы (темы Minimal Pill, утилиты exteraGram, AI/STT/TTS) " +
+                    "Этап 1 (Сеть — TgWsProxy), Этап 2.1 (AyuGram), Этап 2.2 (локальные закрепы, фильтры, GiD) и Этап 3 (дизайн, темы, шрифты) активны.\n" +
+                        "Следующие этапы (утилиты exteraGram, AI/STT/TTS) " +
                         "будут добавляться модульно без изменения стокового режима Classic."
                 )
             }

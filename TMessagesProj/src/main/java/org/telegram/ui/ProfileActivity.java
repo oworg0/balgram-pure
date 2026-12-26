@@ -4114,6 +4114,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 bottomButton[a].setStateListAnimator(null);
                 button2.addView(bottomButton[a], LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER));
                 bottomButtonContainer[a].addView(button2, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 60, Gravity.CENTER_HORIZONTAL));
+                if (com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
+                    com.balgram.pure.ui.theme.PureUiStyleHelper.styleProfileBottomButton(button2, bottomButton[a]);
+                }
                 bottomButtonsContainer.addView(bottomButtonContainer[a], LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL));
                 if (a == 1 || !getMessagesController().storiesEnabled()) {
                     setBottomButtonHidden(bottomButtonContainer[a], 1f);
@@ -8651,11 +8654,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             sharedMediaLayout.setTabsGlass(buttonsGlass.tabsFactory, tabsGlassColors);
         }
         if (newDesign && bottomButtonGlass != null) {
-            for (Button2 button2 : bottomButtonGlass) {
-                final BlurredBackgroundDrawable drawable = buttonsGlass.tabsFactory.create(button2, tabsGlassColors);
-                drawable.setPadding(dp(8));
-                drawable.setRadius(dp(22));
-                button2.setBackground(drawable);
+            for (int i = 0; i < bottomButtonGlass.length; i++) {
+                Button2 button2 = bottomButtonGlass[i];
+                if (com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
+                    com.balgram.pure.ui.theme.PureUiStyleHelper.styleProfileBottomButton(button2, bottomButton != null ? bottomButton[i] : null);
+                } else {
+                    final BlurredBackgroundDrawable drawable = buttonsGlass.tabsFactory.create(button2, tabsGlassColors);
+                    drawable.setPadding(dp(8));
+                    drawable.setRadius(dp(22));
+                    button2.setBackground(drawable);
+                }
             }
         }
         if (topView != null) {
@@ -8702,6 +8710,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             headerBlurDrawable.setOverlayColorSource(headerFadeColor);
         }
         headerBlurView.setBackground(headerBlurDrawable);
+        if (com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
+            headerFadeView.setVisibility(View.GONE);
+            headerBlurView.setVisibility(View.GONE);
+        }
         contentView.addView(headerBlurView, contentView.indexOfChild(avatarContainer2), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 0, Gravity.TOP));
         glassEngine.addScrolledView(listView);
         sharedMediaLayout.setPagesGlassEngine(glassEngine);

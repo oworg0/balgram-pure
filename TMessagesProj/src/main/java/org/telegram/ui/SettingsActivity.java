@@ -347,6 +347,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         actionBarFadeView = new View(context);
         actionBarFadeView.setBackground(getBaseSimpleGlass().createActionBarFadeDrawable(actionBarFadeView));
+        if (com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
+            actionBarFadeView.setVisibility(View.GONE);
+        }
         contentView.addView(actionBarFadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 0, Gravity.TOP));
         contentView.addView(simpleActionBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.FILL_HORIZONTAL | Gravity.TOP));
 
@@ -554,6 +557,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             navigationBar.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { Theme.multAlpha(navigationBarColor, 0.0f), navigationBarColor }));
         }
 
+        if (com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
+            com.balgram.pure.ui.theme.PureUiStyleHelper.applySettingsCameraButtonStyle(cameraButton, cameraBackground, cameraImageView);
+        }
         listView.invalidate();
     }
 
@@ -1320,6 +1326,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             subtitleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
             valueView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, resourcesProvider));
             iconBackground.setDrawBorder(hasBackground && (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()));
+            if (com.balgram.pure.ui.theme.PureUiStyleHelper.shouldDisableSettingCellIconBackground()) {
+                iconView.setColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider), PorterDuff.Mode.SRC_IN);
+            }
         }
         @Override
         public void addColorKeys(HashSet<Integer> colors) {
@@ -1336,12 +1345,19 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             CharSequence subtitle,
             CharSequence value
         ) {
-            hasBackground = iconColorTop != 0 || iconColorBottom != 0;
+            hasBackground = !com.balgram.pure.ui.theme.PureUiStyleHelper.shouldDisableSettingCellIconBackground() && (iconColorTop != 0 || iconColorBottom != 0);
             iconLayout.setVisibility(icon != 0 ? View.VISIBLE : View.GONE);
             titleView.setTranslationX(icon == 0 ? dp(2) : 0);
             subtitleView.setTranslationX(icon == 0 ? dp(2) : 0);
 
-            iconBackground.setColor(iconColorTop, iconColorBottom);
+            if (com.balgram.pure.ui.theme.PureUiStyleHelper.shouldDisableSettingCellIconBackground()) {
+                iconLayout.setBackground(null);
+                iconView.setColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider), PorterDuff.Mode.SRC_IN);
+            } else {
+                iconLayout.setBackground(iconBackground);
+                iconView.clearColorFilter();
+                iconBackground.setColor(iconColorTop, iconColorBottom);
+            }
             iconView.setImageResource(icon);
             titleView.setText(title);
             subtitleView.setVisibility((twoLines = !TextUtils.isEmpty(subtitle)) ? View.VISIBLE : View.GONE);

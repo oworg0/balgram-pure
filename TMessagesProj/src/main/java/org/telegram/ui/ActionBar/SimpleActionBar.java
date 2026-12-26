@@ -169,6 +169,15 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
     }
 
     private void createButtonsGlass() {
+        if (com.balgram.pure.ui.theme.PureUiStyleHelper.shouldDisableSimpleActionBarGlass()) {
+            glassBack = null;
+            glassMenu = null;
+            glassDone = null;
+            glassSearchClose = null;
+            glassTitle = null;
+            invalidate();
+            return;
+        }
         final BlurredBackgroundDrawableViewFactory factory = buttonsGlassFactory != null ? buttonsGlassFactory : glassFactory;
         if (factory == null) {
             return;

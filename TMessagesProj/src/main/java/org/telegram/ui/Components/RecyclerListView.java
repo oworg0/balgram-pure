@@ -3590,6 +3590,8 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             Utilities.Callback5<Canvas, RectF, Float, Float, Float> drawSectionBackground,
             boolean topPadding
     ) {
+        padding = com.balgram.pure.ui.theme.PureUiStyleHelper.adjustSectionPadding(padding);
+        roundRadius = com.balgram.pure.ui.theme.PureUiStyleHelper.adjustSectionRadius(roundRadius);
         ThemeBind.listSelectorColor(this, Theme.key_settings_listSelector, resourcesProvider);
         this.isSectionView = isSectionView;
         this.isViewTypeSection = isViewTypeSection;
