@@ -4,19 +4,29 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.os.Bundle
 import android.os.Environment
+import android.widget.Toast
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.network.TgWsProxyManager
+import com.balgram.pure.ui.BalgramPureSettingsActivity
+import com.balgram.pure.ui.theme.PureThemeManager
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ChatObject
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.MessageObject
 import org.telegram.messenger.MessagesController
+import org.telegram.messenger.MessagesStorage
+import org.telegram.messenger.R
 import org.telegram.messenger.SharedConfig
+import org.telegram.messenger.UserConfig
 import org.telegram.messenger.UserObject
 import org.telegram.tgnet.ConnectionsManager
 import org.telegram.tgnet.TLRPC
+import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.ChatActivity
+import org.telegram.ui.Components.ItemOptions
 import java.io.File
 import java.util.Calendar
 import java.util.Date
@@ -376,4 +386,203 @@ object BalgramTweaksHelper {
     @JvmStatic
     fun isFastCopyIdInProfile(): Boolean =
         BalgramConfig.isInitialized() && BalgramConfig.isFastCopyIdInProfile()
+
+    // --- Bottom dock (MainTabsActivity) ---
+
+    @JvmStatic
+    fun shouldShowDockContacts(): Boolean =
+        !BalgramConfig.isInitialized() || BalgramConfig.isDockShowContacts()
+
+    @JvmStatic
+    fun shouldShowDockSettings(): Boolean =
+        !BalgramConfig.isInitialized() || BalgramConfig.isDockShowSettings()
+
+    @JvmStatic
+    fun shouldShowDockProfile(): Boolean =
+        !BalgramConfig.isInitialized() || BalgramConfig.isDockShowProfile()
+
+    @JvmStatic
+    fun isDockIconOnly(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isDockIconOnly()
+
+    @JvmStatic
+    fun isDockCompact(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isDockCompact()
+
+    // --- Dialogs three-dots menu ---
+
+    @JvmStatic
+    fun populateDialogsOptionsMenu(io: ItemOptions, fragment: BaseFragment, currentAccount: Int) {
+        if (!BalgramConfig.isInitialized()) return
+        val addBalgram = BalgramConfig.isMenuAddBalgram()
+        val addTheme = BalgramConfig.isMenuAddThemeToggle()
+        val addProxy = BalgramConfig.isMenuAddProxyToggle()
+        val addGhost = BalgramConfig.isMenuAddGhostToggle()
+        val addSaved = BalgramConfig.isMenuAddSaved()
+        val addReadAll = BalgramConfig.isMenuAddReadAll()
+        if (!addBalgram && !addTheme && !addProxy && !addGhost && !addSaved && !addReadAll) return
+
+        val ctx = fragment.parentActivity ?: fragment.context ?: return
+        io.addGap()
+
+        if (addBalgram) {
+            io.add(R.drawable.balgram_logo_mark, "balGram Pure") {
+                fragment.presentFragment(BalgramPureSettingsActivity())
+            }
+        }
+        if (addTheme) {
+            val isDark = PureThemeManager.isDarkThemeOverride() ?: Theme.isCurrentThemeDark()
+            io.add(
+                if (isDark) R.drawable.ic_balgram_sun else R.drawable.ic_balgram_moon,
+                if (isDark) "Светлая тема" else "Тёмная тема"
+            ) {
+                val nextMode = if (isDark) BalgramConfig.PureThemeMode.WHITE else BalgramConfig.PureThemeMode.BLACK
+                BalgramConfig.setPureThemeMode(nextMode)
+                PureThemeManager.applyChanges(ctx, false)
+            }
+        }
+        if (addProxy) {
+            val enabled = BalgramConfig.isTgWsEnabled()
+            io.add(
+                R.drawable.settings_data,
+                if (enabled) "Выключить обход блокировок" else "Включить обход блокировок"
+            ) {
+                val next = !BalgramConfig.isTgWsEnabled()
+                BalgramConfig.setTgWsEnabled(next)
+                TgWsProxyManager.onSettingsChanged(true)
+                Toast.makeText(
+                    ctx,
+                    if (next) "Обход блокировок включён" else "Обход блокировок выключен",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+        if (addGhost) {
+            val enabled = BalgramConfig.isAyuGhostEnabled()
+            io.add(
+                R.drawable.msg_stories_stealth2,
+                if (enabled) "Выключить режим призрака" else "Включить режим призрака"
+            ) {
+                val next = !BalgramConfig.isAyuGhostEnabled()
+                BalgramConfig.setAyuGhostEnabled(next)
+                Toast.makeText(
+                    ctx,
+                    if (next) "Режим призрака включён" else "Режим призрака выключен",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+        if (addSaved) {
+            io.add(R.drawable.msg_saved, "Избранное") {
+                val selfId = UserConfig.getInstance(currentAccount).clientUserId
+                val args = Bundle().apply { putLong("user_id", selfId) }
+                fragment.presentFragment(ChatActivity(args))
+            }
+        }
+        if (addReadAll) {
+            io.add(R.drawable.msg_markread, "Прочитать все чаты") {
+                MessagesStorage.getInstance(currentAccount).readAllDialogs(-1)
+                Toast.makeText(ctx, "Все чаты отмечены прочитанными", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    // --- Chats & profiles ---
+
+    @JvmStatic
+    fun shouldHideEmptyGroupStickers(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideEmptyGroupStickers()
+
+    @JvmStatic
+    fun shouldHideSimilarChannels(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideSimilarChannels()
+
+    // --- Built-in Telegram AI ---
+
+    @JvmStatic
+    fun shouldHideAiEditor(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideAiEditor()
+
+    @JvmStatic
+    fun shouldHideAiSummary(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideAiSummary()
+
+    @JvmStatic
+    fun shouldHideAiIvSummary(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideAiIvSummary()
+
+    // --- Telegram Premium elements ---
+
+    @JvmStatic
+    fun shouldHideEmojiStatus(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideEmojiStatus()
+
+    @JvmStatic
+    fun shouldHideAnimatedAvatars(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideAnimatedAvatars()
+
+    @JvmStatic
+    fun shouldHideStarReactions(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideStarReactions()
+
+    @JvmStatic
+    fun shouldHideStickerEffects(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideStickerEffects()
+
+    @JvmStatic
+    fun shouldHideBoostCounter(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideBoostCounter()
+
+    // --- Telegram Settings items ---
+
+    @JvmStatic
+    fun shouldHideSettingsPremium(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideSettingsPremium()
+
+    @JvmStatic
+    fun shouldHideSettingsStarsWallet(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideSettingsStarsWallet()
+
+    @JvmStatic
+    fun shouldHideSettingsBusiness(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideSettingsBusiness()
+
+    @JvmStatic
+    fun shouldHideSettingsGift(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideSettingsGift()
+
+    @JvmStatic
+    fun shouldHideSettingsPower(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideSettingsPower()
+
+    @JvmStatic
+    fun shouldHideSettingsAskQuestion(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideSettingsAskQuestion()
+
+    @JvmStatic
+    fun shouldHideSettingsFaq(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideSettingsFaq()
+
+    @JvmStatic
+    fun shouldHideSettingsPrivacyPolicy(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideSettingsPrivacyPolicy()
+
+    @JvmStatic
+    fun shouldHideSettingsFeatures(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideSettingsFeatures()
+
+    @JvmStatic
+    fun getSettingsHideSignature(): Int {
+        var mask = 0
+        if (shouldHideSettingsPremium()) mask = mask or (1 shl 0)
+        if (shouldHideSettingsStarsWallet()) mask = mask or (1 shl 1)
+        if (shouldHideSettingsBusiness()) mask = mask or (1 shl 2)
+        if (shouldHideSettingsGift()) mask = mask or (1 shl 3)
+        if (shouldHideSettingsPower()) mask = mask or (1 shl 4)
+        if (shouldHideSettingsAskQuestion()) mask = mask or (1 shl 5)
+        if (shouldHideSettingsFaq()) mask = mask or (1 shl 6)
+        if (shouldHideSettingsPrivacyPolicy()) mask = mask or (1 shl 7)
+        if (shouldHideSettingsFeatures()) mask = mask or (1 shl 8)
+        return mask
+    }
 }

@@ -178,6 +178,9 @@ public class UserObject {
     }
 
     public static Long getEmojiStatusDocumentId(TLRPC.EmojiStatus emojiStatus) {
+        if (com.balgram.pure.utils.BalgramTweaksHelper.shouldHideEmojiStatus()) {
+            return null;
+        }
         if (emojiStatus == null) {
             return null;
         }

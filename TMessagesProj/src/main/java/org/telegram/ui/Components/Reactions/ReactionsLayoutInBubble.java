@@ -192,6 +192,7 @@ public class ReactionsLayoutInBubble {
                 boolean includeEmptyDislikeButton = forceLikeDislikeReactions;
 
                 final TLRPC.ChatFull chatInfo = MessagesController.getInstance(currentAccount).getChatFull(-messageObject.getDialogId());
+                final boolean pureHidePaid = com.balgram.pure.utils.BalgramTweaksHelper.shouldHideStarReactions();
                 if (!isSmall && !messageObject.messageOwner.reactions.results.isEmpty() && chatInfo != null && chatInfo.paid_reactions_available) {
                     boolean hasPaidReaction = false;
                     for (int i = 0; i < messageObject.messageOwner.reactions.results.size(); i++) {
@@ -209,7 +210,7 @@ public class ReactionsLayoutInBubble {
                             }
                         }
                     }
-                    if (!hasPaidReaction) {
+                    if (!pureHidePaid && !hasPaidReaction) {
                         includeEmptyStarButton = true;
                     }
                 }
@@ -238,6 +239,9 @@ public class ReactionsLayoutInBubble {
                         reactionCount.count = 0;
                     } else {
                         reactionCount = messageObject.messageOwner.reactions.results.get(i);
+                        if (pureHidePaid && reactionCount.reaction instanceof TLRPC.TL_reactionPaid) {
+                            continue;
+                        }
                     }
                     ReactionButton old = null;
                     for (int j = 0; j < oldButtons.size(); ++j) {

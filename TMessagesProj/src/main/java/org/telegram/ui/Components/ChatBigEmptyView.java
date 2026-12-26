@@ -62,7 +62,7 @@ public class ChatBigEmptyView extends LinearLayout {
             statusTextView.setMaxWidth(AndroidUtilities.dp(210));
             textViews.add(statusTextView);
             addView(statusTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP));
-        } else {
+        } else if (!com.balgram.pure.utils.BalgramTweaksHelper.shouldHideEmptyGroupStickers()) {
             RLottieImageView imageView = new RLottieImageView(context);
             imageView.setAutoRepeat(true);
             imageView.setAnimation(R.raw.utyan_saved_messages, 120, 120);

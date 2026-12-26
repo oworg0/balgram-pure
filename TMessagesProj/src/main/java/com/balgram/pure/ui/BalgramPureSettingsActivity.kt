@@ -285,12 +285,22 @@ class BalgramPureSettingsActivity : BaseFragment(),
         appearanceCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Интерфейс и элементы",
-                subtitle = "Скрытие и добавление элементов, чаты, папки",
+                title = "Список чатов и папки",
+                subtitle = "Шапка, строки, разделители, папки, аватарки",
                 iconRes = R.drawable.msg_discussion,
                 iconTint = 0xFF0EA5E9.toInt(),
                 showDivider = true
             ) { presentFragment(InterfaceTweaksActivity()) }
+        )
+        appearanceCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = "Элементы интерфейса",
+                subtitle = "Док-панель, меню, скрытие элементов, AI и Premium",
+                iconRes = R.drawable.msg_customize,
+                iconTint = 0xFF14B8A6.toInt(),
+                showDivider = true
+            ) { presentFragment(InterfaceElementsSettingsActivity()) }
         )
         appearanceCard.addView(
             BalgramSettingsUi.createNavRow(

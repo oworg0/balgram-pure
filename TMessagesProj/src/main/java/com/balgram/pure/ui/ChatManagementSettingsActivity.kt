@@ -97,14 +97,6 @@ class ChatManagementSettingsActivity : BaseFragment() {
         archiveCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Скрыть архив из списка",
-                checked = BalgramConfig.isHideArchive(),
-                showDivider = true
-            ) { BalgramConfig.setHideArchive(it) }
-        )
-        archiveCard.addView(
-            BalgramSettingsUi.createSwitchRow(
-                context = context,
                 title = "Открывать вытягиванием",
                 checked = BalgramConfig.isOpenArchiveOnPull(),
                 showDivider = true

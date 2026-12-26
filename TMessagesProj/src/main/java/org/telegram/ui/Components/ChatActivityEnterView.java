@@ -8702,6 +8702,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     // [AI-SEND-MENU] shared by the AI button (3+ lines) and the send long-press menu (any length)
     private boolean canOpenAiEditor() {
+        if (com.balgram.pure.utils.BalgramTweaksHelper.shouldHideAiEditor()) return false;
         if (parentFragment == null || parentFragment.isSecretChat() || isStories) return false;
         if (dictation != null && dictation.isActive()) return false;
         if (richDraftActive) return richDraftMessage != null;
@@ -8791,7 +8792,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     private boolean shownAiButton;
     private void showAiButton(boolean show_) {
-        final boolean show = (show_ || richDraftActive) && parentFragment != null && !parentFragment.isSecretChat() && (dictation == null || !dictation.isActive()); // [DICTATION] the styles island replaces it
+        final boolean show = !com.balgram.pure.utils.BalgramTweaksHelper.shouldHideAiEditor() && (show_ || richDraftActive) && parentFragment != null && !parentFragment.isSecretChat() && (dictation == null || !dictation.isActive()); // [DICTATION] the styles island replaces it
 
         if (shownAiButton == show) return;
         if (show) {

@@ -380,6 +380,7 @@ object PureUiStyleHelper {
     ) {
         if (tabsView == null) return
         val lp = tabsView.layoutParams as? ViewGroup.MarginLayoutParams
+        val dockCompact = BalgramConfig.isDockCompact()
         when (getDesignStyle()) {
             DesignStyle.CLASSIC -> {
                 tabsViewWrapper?.visibility = View.VISIBLE
@@ -387,17 +388,13 @@ object PureUiStyleHelper {
                 if (stockGlassDrawable != null) {
                     tabsView.background = stockGlassDrawable
                 }
-                tabsView.setPadding(
-                    AndroidUtilities.dp(8f),
-                    AndroidUtilities.dp(8f),
-                    AndroidUtilities.dp(8f),
-                    AndroidUtilities.dp(8f)
-                )
+                val pad = AndroidUtilities.dp(if (dockCompact) 6f else 8f)
+                tabsView.setPadding(pad, pad, pad, pad)
                 if (lp != null) {
                     lp.leftMargin = 0
                     lp.rightMargin = 0
                     lp.bottomMargin = 0
-                    lp.height = AndroidUtilities.dp(72f)
+                    lp.height = AndroidUtilities.dp(if (dockCompact) 58f else 72f)
                     tabsView.layoutParams = lp
                 }
                 fadeView?.visibility = View.VISIBLE
@@ -413,25 +410,22 @@ object PureUiStyleHelper {
                 tabsView.visibility = View.VISIBLE
                 val palette = PureThemeManager.getActivePalette()
                 val surface = palette?.surface ?: Theme.getColor(Theme.key_windowBackgroundWhite)
-                tabsView.background = PureDrawableFactory.createPill(surface, 31f)
+                val barHeightDp = if (dockCompact) 50f else 62f
+                tabsView.background = PureDrawableFactory.createPill(surface, barHeightDp / 2f)
                 tabsView.elevation = 0f
                 tabsView.clipToOutline = true
                 if (tabsView is ViewGroup) {
                     tabsView.clipChildren = true
                 }
-                tabsView.setPadding(
-                    AndroidUtilities.dp(8f),
-                    AndroidUtilities.dp(6f),
-                    AndroidUtilities.dp(8f),
-                    AndroidUtilities.dp(6f)
-                )
+                val padV = AndroidUtilities.dp(if (dockCompact) 4f else 6f)
+                tabsView.setPadding(AndroidUtilities.dp(8f), padV, AndroidUtilities.dp(8f), padV)
                 if (lp != null) {
                     val hMargin = AndroidUtilities.dp(14f)
                     lp.leftMargin = hMargin
                     lp.rightMargin = hMargin
-                    lp.bottomMargin = AndroidUtilities.dp(10f)
+                    lp.bottomMargin = AndroidUtilities.dp(if (dockCompact) 8f else 10f)
                     lp.width = ViewGroup.LayoutParams.MATCH_PARENT
-                    lp.height = AndroidUtilities.dp(62f)
+                    lp.height = AndroidUtilities.dp(barHeightDp)
                     tabsView.layoutParams = lp
                 }
                 fadeView?.visibility = View.GONE

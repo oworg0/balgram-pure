@@ -63,6 +63,7 @@ class ClassicDrawerView(
 ) : ScrollView(context) {
 
     private class MenuRowRefs(
+        val key: String,
         val root: LinearLayout,
         val icon: ImageView,
         val label: TextView,
@@ -89,6 +90,7 @@ class ClassicDrawerView(
     private var lastBoundPhotoId = 0L
     private var lastBoundName = ""
     private var lastBoundPhone = ""
+    private var lastDrawerVisSig = -1
     private var accountsDirty = true
 
     init {
@@ -103,6 +105,7 @@ class ClassicDrawerView(
 
         headerLayout = FrameLayout(context).apply {
             setOnClickListener {
+                if (!BalgramConfig.isDrawerShowAccountSwitch()) return@setOnClickListener
                 accountsExpanded = !accountsExpanded
                 if (accountsExpanded && accountsDirty) {
                     rebuildAccounts()
@@ -189,42 +192,49 @@ class ClassicDrawerView(
         refresh(force = true)
     }
 
+    private data class DrawerMenuSpec(
+        val key: String,
+        val iconRes: Int,
+        val title: String,
+        val action: () -> Unit
+    )
+
     private fun buildStaticMenuOnce() {
-        val items: List<Triple<Int, String, () -> Unit>> = listOf(
-            Triple(R.drawable.msg_openprofile, "Мой профиль") {
+        val items = listOf(
+            DrawerMenuSpec("profile", R.drawable.msg_openprofile, "Мой профиль") {
                 val selfId = UserConfig.getInstance(UserConfig.selectedAccount).clientUserId
                 val args = Bundle().apply { putLong("user_id", selfId) }
                 hostFragment.presentFragment(ProfileActivity(args))
             },
-            Triple(R.drawable.msg_groups, "Новая группа") {
+            DrawerMenuSpec("new_group", R.drawable.msg_groups, "Новая группа") {
                 hostFragment.presentFragment(GroupCreateActivity(Bundle()))
             },
-            Triple(R.drawable.msg_contacts, "Контакты") {
+            DrawerMenuSpec("contacts", R.drawable.msg_contacts, "Контакты") {
                 hostFragment.presentFragment(ContactsActivity(Bundle()))
             },
-            Triple(R.drawable.msg_calls, "Звонки") {
+            DrawerMenuSpec("calls", R.drawable.msg_calls, "Звонки") {
                 hostFragment.presentFragment(CallLogActivity())
             },
-            Triple(R.drawable.msg_saved, "Избранное") {
+            DrawerMenuSpec("saved", R.drawable.msg_saved, "Избранное") {
                 val selfId = UserConfig.getInstance(UserConfig.selectedAccount).clientUserId
                 val args = Bundle().apply { putLong("user_id", selfId) }
                 hostFragment.presentFragment(ChatActivity(args))
             },
-            Triple(R.drawable.msg_settings, "Настройки") {
+            DrawerMenuSpec("settings", R.drawable.msg_settings, "Настройки") {
                 hostFragment.presentFragment(SettingsActivity())
             },
-            Triple(R.drawable.msg_contact_add, "Пригласить друзей") {
+            DrawerMenuSpec("invite", R.drawable.msg_contact_add, "Пригласить друзей") {
                 hostFragment.presentFragment(InviteContactsActivity())
             },
-            Triple(R.drawable.msg_help, "Возможности Telegram") {
+            DrawerMenuSpec("features", R.drawable.msg_help, "Возможности Telegram") {
                 Browser.openUrl(context, "https://telegram.org/faq")
             }
         )
 
-        for ((iconRes, title, action) in items) {
-            val refs = createMenuItem(iconRes, title, isAccent = false) {
+        for (spec in items) {
+            val refs = createMenuItem(spec.key, spec.iconRes, spec.title, isAccent = false) {
                 onCloseDrawer(false)
-                action()
+                spec.action()
             }
             menuRows.add(refs)
             menuContainer.addView(refs.root, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
@@ -232,12 +242,63 @@ class ClassicDrawerView(
 
         menuContainer.addView(menuDivider, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1, 0f, 6f, 0f, 6f))
 
-        val pureRefs = createMenuItem(R.drawable.msg_palette, "balGram Pure", isAccent = true) {
+        val pureRefs = createMenuItem("balgram", R.drawable.msg_palette, "balGram Pure", isAccent = true) {
             onCloseDrawer(false)
             hostFragment.presentFragment(BalgramPureSettingsActivity())
         }
         menuRows.add(pureRefs)
         menuContainer.addView(pureRefs.root, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
+    }
+
+    private fun computeDrawerVisSig(): Int {
+        var mask = 0
+        if (BalgramConfig.isDrawerShowProfile()) mask = mask or (1 shl 0)
+        if (BalgramConfig.isDrawerShowNewGroup()) mask = mask or (1 shl 1)
+        if (BalgramConfig.isDrawerShowContacts()) mask = mask or (1 shl 2)
+        if (BalgramConfig.isDrawerShowCalls()) mask = mask or (1 shl 3)
+        if (BalgramConfig.isDrawerShowSaved()) mask = mask or (1 shl 4)
+        if (BalgramConfig.isDrawerShowSettings()) mask = mask or (1 shl 5)
+        if (BalgramConfig.isDrawerShowInvite()) mask = mask or (1 shl 6)
+        if (BalgramConfig.isDrawerShowFeatures()) mask = mask or (1 shl 7)
+        if (BalgramConfig.isDrawerShowBalgram()) mask = mask or (1 shl 8)
+        if (BalgramConfig.isDrawerShowThemeToggle()) mask = mask or (1 shl 9)
+        if (BalgramConfig.isDrawerShowAccountSwitch()) mask = mask or (1 shl 10)
+        return mask
+    }
+
+    private fun applyDrawerItemVisibility() {
+        var anyRegularVisible = false
+        var balgramVisible = false
+        for (i in 0 until menuRows.size) {
+            val refs = menuRows[i]
+            val visible = when (refs.key) {
+                "profile" -> BalgramConfig.isDrawerShowProfile()
+                "new_group" -> BalgramConfig.isDrawerShowNewGroup()
+                "contacts" -> BalgramConfig.isDrawerShowContacts()
+                "calls" -> BalgramConfig.isDrawerShowCalls()
+                "saved" -> BalgramConfig.isDrawerShowSaved()
+                "settings" -> BalgramConfig.isDrawerShowSettings()
+                "invite" -> BalgramConfig.isDrawerShowInvite()
+                "features" -> BalgramConfig.isDrawerShowFeatures()
+                "balgram" -> BalgramConfig.isDrawerShowBalgram()
+                else -> true
+            }
+            refs.root.visibility = if (visible) View.VISIBLE else View.GONE
+            if (refs.key == "balgram") {
+                balgramVisible = visible
+            } else if (visible) {
+                anyRegularVisible = true
+            }
+        }
+        menuDivider.visibility = if (anyRegularVisible && balgramVisible) View.VISIBLE else View.GONE
+        themeToggleView.visibility = if (BalgramConfig.isDrawerShowThemeToggle()) View.VISIBLE else View.GONE
+        val showAccSwitch = BalgramConfig.isDrawerShowAccountSwitch()
+        expandArrowView.visibility = if (showAccSwitch) View.VISIBLE else View.GONE
+        if (!showAccSwitch && accountsExpanded) {
+            accountsExpanded = false
+            accountsContainer.visibility = View.GONE
+            expandArrowView.rotation = 0f
+        }
     }
 
     fun setStatusBarInset(insetTop: Int) {
@@ -307,8 +368,13 @@ class ClassicDrawerView(
         sig = 31 * sig + userId.hashCode()
         sig = 31 * sig + photoId.hashCode()
 
-        if (!force && sig == lastThemeSignature) {
+        val visSig = computeDrawerVisSig()
+        if (!force && sig == lastThemeSignature && visSig == lastDrawerVisSig) {
             return
+        }
+        if (force || visSig != lastDrawerVisSig) {
+            lastDrawerVisSig = visSig
+            applyDrawerItemVisibility()
         }
         val themeChanged = (sig != lastThemeSignature)
         lastThemeSignature = sig
@@ -417,7 +483,7 @@ class ClassicDrawerView(
             accountsContainer.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
         }
 
-        val addRefs = createMenuItem(R.drawable.msg_add, "Добавить аккаунт", isAccent = false) {
+        val addRefs = createMenuItem("add_account", R.drawable.msg_add, "Добавить аккаунт", isAccent = false) {
             onCloseDrawer(false)
             hostFragment.presentFragment(LoginActivity())
         }
@@ -431,6 +497,7 @@ class ClassicDrawerView(
     }
 
     private fun createMenuItem(
+        key: String,
         iconRes: Int,
         title: String,
         isAccent: Boolean,
@@ -459,7 +526,7 @@ class ClassicDrawerView(
             })
             addView(label, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
-        return MenuRowRefs(root, icon, label, isAccent)
+        return MenuRowRefs(key, root, icon, label, isAccent)
     }
 }
 

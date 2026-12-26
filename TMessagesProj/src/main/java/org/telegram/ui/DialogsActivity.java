@@ -13843,6 +13843,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         }
 
+        com.balgram.pure.utils.BalgramTweaksHelper.populateDialogsOptionsMenu(io, this, currentAccount);
         io.show();
         io.setTranslationY(-dp(64));
     }

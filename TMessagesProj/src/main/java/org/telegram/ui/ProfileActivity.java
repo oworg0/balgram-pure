@@ -13099,7 +13099,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     editItemVisible = true;
                 }
 
-                if (userInfo != null && userInfo.phone_calls_available) {
+                if (userInfo != null && userInfo.phone_calls_available && !com.balgram.pure.utils.BalgramTweaksHelper.shouldHideChatCallButton()) {
                     callItemVisible = true;
                     videoCallItemVisible = userInfo.video_calls_available;
                 }
@@ -13210,7 +13210,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         otherItem.addSubItem(statistics, R.drawable.msg_stats, LocaleController.getString(R.string.Statistics));
                     }
                     ChatObject.Call call = getMessagesController().getGroupCall(chatId, false);
-                    callItemVisible = call != null;
+                    callItemVisible = call != null && !com.balgram.pure.utils.BalgramTweaksHelper.shouldHideChatCallButton();
                     voiceChatAction = call != null || voiceChatAction;
                 }
                 if (getMessagesController().getStoriesController().canPostStories(chat)) {
@@ -13281,7 +13281,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         voiceChatAction = true;
                     }
                     ChatObject.Call call = getMessagesController().getGroupCall(chatId, false);
-                    callItemVisible = call != null;
+                    callItemVisible = call != null && !com.balgram.pure.utils.BalgramTweaksHelper.shouldHideChatCallButton();
                     voiceChatAction = call != null || voiceChatAction;
                 }
                 if (ChatObject.canChangeChatInfo(chat)) {

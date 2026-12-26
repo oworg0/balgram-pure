@@ -22151,6 +22151,7 @@ public class MessagesController extends BaseController implements NotificationCe
         }
 
         public static boolean hasRecommendations(int currentAccount, long dialogId) {
+            if (com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSimilarChannels()) return false;
             return hasRecommendations(MessagesController.getInstance(currentAccount).getChannelRecommendations(dialogId));
         }
     }
@@ -22164,6 +22165,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public ChannelRecommendations getChannelRecommendations(long dialogId) {
+        if (com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSimilarChannels()) {
+            return null;
+        }
         if (cachedChannelRecommendations == null) {
             cachedChannelRecommendations = new HashMap<>();
         }

@@ -183,7 +183,6 @@ class ChatsSettingsActivity : BaseFragment() {
         if (BalgramConfig.isPollResultsBeforeVote()) c++
         if (BalgramConfig.isHideKeyboardOnScroll()) c++
         if (BalgramConfig.isQuickAdminActions()) c++
-        if (BalgramConfig.isHideGreetingSticker()) c++
         if (BalgramConfig.isCommaAfterMention()) c++
         if (BalgramConfig.isHideSendAsButton()) c++
         return c
@@ -617,7 +616,7 @@ class ChatsSettingsActivity : BaseFragment() {
         val (behaviorGroup, behaviorCounterTv) = BalgramSettingsUi.createCollapsibleRow(
             context = context,
             title = "Поведение в чате",
-            counterText = "${countChatBehaviorOptions()}/6",
+            counterText = "${countChatBehaviorOptions()}/5",
             expandedInitial = chatBehaviorExpanded,
             showDivider = false,
             onToggle = { chatBehaviorExpanded = it }
@@ -630,7 +629,7 @@ class ChatsSettingsActivity : BaseFragment() {
                     showDivider = true
                 ) {
                     BalgramConfig.setPollResultsBeforeVote(it)
-                    behaviorCounterRef?.text = "${countChatBehaviorOptions()}/6"
+                    behaviorCounterRef?.text = "${countChatBehaviorOptions()}/5"
                 }
             )
             body.addView(
@@ -641,7 +640,7 @@ class ChatsSettingsActivity : BaseFragment() {
                     showDivider = true
                 ) {
                     BalgramConfig.setHideKeyboardOnScroll(it)
-                    behaviorCounterRef?.text = "${countChatBehaviorOptions()}/6"
+                    behaviorCounterRef?.text = "${countChatBehaviorOptions()}/5"
                 }
             )
             body.addView(
@@ -652,18 +651,7 @@ class ChatsSettingsActivity : BaseFragment() {
                     showDivider = true
                 ) {
                     BalgramConfig.setQuickAdminActions(it)
-                    behaviorCounterRef?.text = "${countChatBehaviorOptions()}/6"
-                }
-            )
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Скрыть приветственный стикер",
-                    checked = BalgramConfig.isHideGreetingSticker(),
-                    showDivider = true
-                ) {
-                    BalgramConfig.setHideGreetingSticker(it)
-                    behaviorCounterRef?.text = "${countChatBehaviorOptions()}/6"
+                    behaviorCounterRef?.text = "${countChatBehaviorOptions()}/5"
                 }
             )
             body.addView(
@@ -674,7 +662,7 @@ class ChatsSettingsActivity : BaseFragment() {
                     showDivider = true
                 ) {
                     BalgramConfig.setCommaAfterMention(it)
-                    behaviorCounterRef?.text = "${countChatBehaviorOptions()}/6"
+                    behaviorCounterRef?.text = "${countChatBehaviorOptions()}/5"
                 }
             )
             body.addView(
@@ -685,7 +673,7 @@ class ChatsSettingsActivity : BaseFragment() {
                     showDivider = false
                 ) {
                     BalgramConfig.setHideSendAsButton(it)
-                    behaviorCounterRef?.text = "${countChatBehaviorOptions()}/6"
+                    behaviorCounterRef?.text = "${countChatBehaviorOptions()}/5"
                 }
             )
         }

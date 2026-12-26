@@ -617,6 +617,9 @@ public class EmojiAnimationsOverlay implements NotificationCenter.NotificationCe
 
     public boolean createDrawingObject(String emoji, int viewId, TLRPC.Document viewDocument, @Nullable MessageObject messageObject, int animation, boolean sendTap, boolean sendSeen, float imageW, float imageH, boolean isOutOwner) {
         boolean isPremiumSticker = messageObject != null && messageObject.isPremiumSticker();
+        if (isPremiumSticker && com.balgram.pure.utils.BalgramTweaksHelper.shouldHideStickerEffects()) {
+            return false;
+        }
         boolean isMessageEffect = messageObject != null && messageObject.getEffect() != null;
         if (isMessageEffect || isPremiumSticker || supportedEmoji.contains(emoji)) {
             ArrayList<TLRPC.Document> arrayList = emojiInteractionsStickersMap.get(emoji);

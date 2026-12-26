@@ -27,17 +27,15 @@ import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.R
 import org.telegram.ui.ActionBar.ActionBar
 import org.telegram.ui.ActionBar.BaseFragment
-import org.telegram.ui.Components.LayoutHelper
 
 /**
- * "Интерфейс и элементы" settings screen:
- * First 2 sections expanded by default:
- * - Элементы интерфейса (Скрытие элементов / Добавление элементов)
- * - Список чатов и компактность
- * Followed by:
- * - Верхняя панель и заголовок
- * - Вкладки папок
- * - Аватарки и оформление (Скругление секций lives exclusively in Анимации и производительность)
+ * "Список чатов и папки" settings screen.
+ * Strictly follows the unified open-section card layout from BalgramSettingsUi
+ * and contains only settings tied directly to the top live chat list preview:
+ * 1. Верхняя панель и заголовок
+ * 2. Список чатов (+ Линия после закреплённых + Разделители чатов)
+ * 3. Вкладки папок
+ * 4. Аватарки
  */
 class InterfaceTweaksActivity : BaseFragment() {
 
@@ -47,44 +45,9 @@ class InterfaceTweaksActivity : BaseFragment() {
     private var previewAvatar1: TextView? = null
     private var previewAvatar2: TextView? = null
     private var previewAvatarValueText: TextView? = null
-    private var previewOuterCard: LinearLayout? = null
     private var previewHeaderContainer: FrameLayout? = null
     private var previewHeaderTitle: TextView? = null
     private var previewHeaderDivider: View? = null
-
-    private var elementsExpanded = true
-    private var chatListExpanded = true
-    private var headerExpanded = false
-    private var foldersExpanded = false
-    private var avatarExpanded = false
-
-    private fun countHideActive(): Int {
-        var c = 0
-        if (BalgramConfig.isHideStoriesPanel()) c++
-        if (BalgramConfig.isHideSearchBar()) c++
-        if (BalgramConfig.isHideFabButton()) c++
-        if (BalgramConfig.isHideMainCameraButton()) c++
-        if (BalgramConfig.isHideAllChatsTab()) c++
-        if (BalgramConfig.isHideSettingsPromoHelp()) c++
-        if (BalgramConfig.isHideGiftButton()) c++
-        if (BalgramConfig.isHideChatCallButton()) c++
-        return c
-    }
-
-    private fun countAddActive(): Int {
-        var c = 0
-        if (BalgramConfig.isAddQuickBalgramButton()) c++
-        if (BalgramConfig.isAddScrollToFirstButton()) c++
-        if (BalgramConfig.getShowIdAndDcMode() != BalgramConfig.ID_DC_OFF) c++
-        if (BalgramConfig.isAddThemeToggleButton()) c++
-        return c
-    }
-
-    private fun idDcLabel(mode: Int): String = when (mode) {
-        BalgramConfig.ID_DC_TELEGRAM_API -> "Telegram API"
-        BalgramConfig.ID_DC_BOT_API -> "Bot API"
-        else -> "Выкл."
-    }
 
     override fun onResume() {
         super.onResume()
@@ -94,7 +57,7 @@ class InterfaceTweaksActivity : BaseFragment() {
     override fun createView(context: Context): View {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back)
         actionBar.setAllowOverlayTitle(true)
-        actionBar.setTitle("Интерфейс и элементы")
+        actionBar.setTitle("Список чатов и папки")
         actionBar.setActionBarMenuOnItemClick(object : ActionBar.ActionBarMenuOnItemClick() {
             override fun onItemClick(id: Int) {
                 if (id == -1) finishFragment()
@@ -126,505 +89,202 @@ class InterfaceTweaksActivity : BaseFragment() {
 
         val accent = BalgramSettingsUi.accentColor()
 
-        // Live chat row preview
+        // Live chat list preview
         container.addView(BalgramSettingsUi.createSectionHeader(context, "Предпросмотр списка", topDp = 10f))
         BalgramSettingsUi.addCardWithEdges(container, buildChatRowPreview(context), bottomDp = 2f)
 
-        // Accordion 1 (expanded): Элементы интерфейса (Скрытие / Добавление)
-        val elementsCard = BalgramSettingsUi.createCollapsibleCard(
-            context = context,
-            title = "Элементы интерфейса",
-            subtitle = "Скрыто: ${countHideActive()}/8 · Добавлено: ${countAddActive()}/4",
-            expandedInitial = elementsExpanded,
-            onToggle = { elementsExpanded = it }
-        ) { body ->
-            body.addView(TextView(context).apply {
-                text = "Скрытие элементов"
-                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f)
-                typeface = AndroidUtilities.bold()
-                setTextColor(accent)
-                setPadding(
-                    AndroidUtilities.dp(16f),
-                    AndroidUtilities.dp(11f),
-                    AndroidUtilities.dp(16f),
-                    AndroidUtilities.dp(4f)
-                )
-            })
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
+        // 1. Верхняя панель и заголовок
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Верхняя панель и заголовок"))
+        val headerCard = BalgramSettingsUi.createCard(context)
+        val currentHeader = BalgramConfig.getDialogsHeaderTitle()
+        DialogsHeaderTitle.values().forEachIndexed { idx, option ->
+            headerCard.addView(
+                BalgramSettingsUi.createRadioRow(
                     context = context,
-                    title = "Скрыть панель историй (Stories)",
-                    subtitle = "В списке чатов",
-                    checked = BalgramConfig.isHideStoriesPanel(),
+                    title = option.title,
+                    selected = option == currentHeader,
+                    accent = accent,
                     showDivider = true
                 ) {
-                    BalgramConfig.setHideStoriesPanel(it)
-                    PureGraphicsHelper.notifyUiReload(false)
-                }
-            )
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Скрыть строку поиска",
-                    subtitle = "Оставляет поиск по иконке лупы",
-                    checked = BalgramConfig.isHideSearchBar(),
-                    showDivider = true
-                ) {
-                    BalgramConfig.setHideSearchBar(it)
-                    PureGraphicsHelper.notifyUiReload(false)
-                }
-            )
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Скрыть плавающую кнопку (FAB)",
-                    checked = BalgramConfig.isHideFabButton(),
-                    showDivider = true
-                ) {
-                    BalgramConfig.setHideFabButton(it)
-                    PureGraphicsHelper.notifyUiReload(false)
-                }
-            )
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Скрыть кнопку камеры",
-                    subtitle = "На главном экране",
-                    checked = BalgramConfig.isHideMainCameraButton(),
-                    showDivider = true
-                ) {
-                    BalgramConfig.setHideMainCameraButton(it)
-                    PureGraphicsHelper.notifyUiReload(false)
-                }
-            )
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Скрыть вкладку «Все чаты»",
-                    subtitle = "При наличии папок",
-                    checked = BalgramConfig.isHideAllChatsTab(),
-                    showDivider = true
-                ) {
-                    BalgramConfig.setHideAllChatsTab(it)
-                    PureGraphicsHelper.notifyUiReload(false)
-                }
-            )
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Скрыть помощь и промо в настройках",
-                    subtitle = "Premium, Бизнес, Подарок, Помощь, FAQ, Возможности",
-                    checked = BalgramConfig.isHideSettingsPromoHelp(),
-                    showDivider = true
-                ) {
-                    BalgramConfig.setHideSettingsPromoHelp(it)
-                    PureGraphicsHelper.notifyUiReload(false)
-                }
-            )
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Скрыть кнопку «Подарок»",
-                    subtitle = "В поле ввода чата и в профилях",
-                    checked = BalgramConfig.isHideGiftButton(),
-                    showDivider = true
-                ) {
-                    BalgramConfig.setHideGiftButton(it)
-                    PureGraphicsHelper.notifyUiReload(false)
-                }
-            )
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Скрыть кнопку звонка в шапке чата",
-                    subtitle = "Защита от случайных нажатий",
-                    checked = BalgramConfig.isHideChatCallButton(),
-                    showDivider = false
-                ) {
-                    BalgramConfig.setHideChatCallButton(it)
-                    PureGraphicsHelper.notifyUiReload(false)
-                }
-            )
-
-            body.addView(BalgramSettingsUi.createDivider(context, 0f))
-            body.addView(View(context).apply {
-                setBackgroundColor(PureThemePalette.withAlpha(BalgramSettingsUi.screenBackgroundColor(), 0xB8))
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(8f)))
-            body.addView(BalgramSettingsUi.createDivider(context, 0f))
-
-            body.addView(TextView(context).apply {
-                text = "Добавление элементов"
-                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f)
-                typeface = AndroidUtilities.bold()
-                setTextColor(accent)
-                setPadding(
-                    AndroidUtilities.dp(16f),
-                    AndroidUtilities.dp(11f),
-                    AndroidUtilities.dp(16f),
-                    AndroidUtilities.dp(4f)
-                )
-            })
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Быстрый переход в balGram Pure",
-                    subtitle = "Иконка в шапке списка чатов",
-                    checked = BalgramConfig.isAddQuickBalgramButton(),
-                    showDivider = true
-                ) {
-                    BalgramConfig.setAddQuickBalgramButton(it)
-                    PureGraphicsHelper.notifyUiReload(false)
-                }
-            )
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Кнопка «К первому сообщению»",
-                    subtitle = "В меню шапки чата",
-                    checked = BalgramConfig.isAddScrollToFirstButton(),
-                    showDivider = true
-                ) {
-                    BalgramConfig.setAddScrollToFirstButton(it)
-                    PureGraphicsHelper.notifyUiReload(false)
-                }
-            )
-            val idDcMode = BalgramConfig.getShowIdAndDcMode()
-            val idDcOn = idDcMode != BalgramConfig.ID_DC_OFF
-            lateinit var idDcExtras: LinearLayout
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Показ ID и DC в профиле",
-                    checked = idDcOn,
-                    showDivider = true
-                ) { on ->
-                    BalgramConfig.setShowIdAndDcMode(
-                        if (on) BalgramConfig.ID_DC_TELEGRAM_API else BalgramConfig.ID_DC_OFF
-                    )
-                    BalgramSettingsUi.setSectionEnabled(idDcExtras, on)
-                    PureGraphicsHelper.notifyUiReload(false)
-                }
-            )
-            idDcExtras = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-            idDcExtras.addView(
-                BalgramSettingsUi.createNavRow(
-                    context = context,
-                    title = "Формат ID и DC",
-                    value = idDcLabel(idDcMode),
-                    valueColor = accent,
-                    showDivider = true
-                ) {
-                    val labels = arrayOf("Telegram API", "Bot API")
-                    val cur = if (BalgramConfig.getShowIdAndDcMode() == BalgramConfig.ID_DC_BOT_API) 1 else 0
-                    BalgramSettingsUi.showSingleChoiceDialog(context, "Формат ID и DC", labels, cur) { which ->
-                        BalgramConfig.setShowIdAndDcMode(
-                            if (which == 1) BalgramConfig.ID_DC_BOT_API else BalgramConfig.ID_DC_TELEGRAM_API
-                        )
-                        rebuildUi(context)
+                    if (BalgramConfig.getDialogsHeaderTitle() != option) {
+                        BalgramConfig.setDialogsHeaderTitle(option)
+                        notifyAndRebuild(context)
                     }
                 }
             )
-            idDcExtras.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Быстрое копирование ID",
-                    subtitle = "Копировать только ID нажатием по строке в профиле",
-                    checked = BalgramConfig.isFastCopyIdInProfile(),
-                    showDivider = true
-                ) {
-                    BalgramConfig.setFastCopyIdInProfile(it)
-                }
-            )
-            BalgramSettingsUi.setSectionEnabled(idDcExtras, idDcOn)
-            body.addView(idDcExtras)
-
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Кнопка переключения темы",
-                    subtitle = "В шапке списка чатов (и в боковом меню)",
-                    checked = BalgramConfig.isAddThemeToggleButton(),
-                    showDivider = false
-                ) {
-                    BalgramConfig.setAddThemeToggleButton(it)
-                    PureGraphicsHelper.notifyUiReload(false)
-                }
-            )
         }
-        BalgramSettingsUi.addCardWithEdges(container, elementsCard, topDp = 12f)
-
-        // Accordion 2 (expanded): Список чатов и компактность
-        val chatListSummary = buildString {
-            append(if (BalgramConfig.isCompactChatList()) "Компактный" else "Обычный")
-            append(" · ")
-            append(BalgramConfig.getDialogDividerStyle().title)
-        }
-        val listCard = BalgramSettingsUi.createCollapsibleCard(
-            context = context,
-            title = "Список чатов и компактность",
-            subtitle = chatListSummary,
-            expandedInitial = chatListExpanded,
-            onToggle = { chatListExpanded = it }
-        ) { body ->
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Компактный список чатов",
-                    checked = BalgramConfig.isCompactChatList(),
-                    showDivider = true
-                ) {
-                    BalgramConfig.setCompactChatList(it)
-                    notifyAndRebuild(context)
-                }
-            )
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Мини-аватарки в группах",
-                    checked = BalgramConfig.isMiniSenderAvatars(),
-                    showDivider = true
-                ) { BalgramConfig.setMiniSenderAvatars(it) }
-            )
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Минималистичные бейджи",
-                    subtitle = "Verified, Bot, Scam, Fake, GiD",
-                    checked = BalgramConfig.isMinimalBadgesEnabled(),
-                    showDivider = false
-                ) {
-                    BalgramConfig.setMinimalBadgesEnabled(it)
-                    notifyAndRebuild(context)
-                }
-            )
-
-            // Distinct visual separation for standalone "Линия после закреплённых" switch
-            body.addView(BalgramSettingsUi.createDivider(context, 0f))
-            body.addView(View(context).apply {
-                setBackgroundColor(PureThemePalette.withAlpha(BalgramSettingsUi.screenBackgroundColor(), 0xB8))
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(8f)))
-            body.addView(BalgramSettingsUi.createDivider(context, 0f))
-
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Линия после закреплённых",
-                    subtitle = "Отделяет закреплённые чаты от остальных",
-                    checked = BalgramConfig.isPinnedChatsSeparatorEnabled(),
-                    showDivider = false
-                ) {
-                    BalgramConfig.setPinnedChatsSeparatorEnabled(it)
-                    notifyAndRebuild(context)
-                }
-            )
-
-            // Dedicated subsection header separating radio group from the toggle above
-            body.addView(BalgramSettingsUi.createDivider(context, 0f))
-            body.addView(View(context).apply {
-                setBackgroundColor(PureThemePalette.withAlpha(BalgramSettingsUi.screenBackgroundColor(), 0xB8))
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(8f)))
-            body.addView(BalgramSettingsUi.createDivider(context, 0f))
-
-            body.addView(TextView(context).apply {
-                text = "Разделители чатов"
-                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f)
-                typeface = AndroidUtilities.bold()
-                setTextColor(accent)
-                setPadding(
-                    AndroidUtilities.dp(16f),
-                    AndroidUtilities.dp(11f),
-                    AndroidUtilities.dp(16f),
-                    AndroidUtilities.dp(4f)
-                )
-            })
-            val currentDivider = BalgramConfig.getDialogDividerStyle()
-            DialogDividerStyle.values().forEachIndexed { idx, style ->
-                body.addView(
-                    BalgramSettingsUi.createRadioRow(
-                        context = context,
-                        title = style.title,
-                        subtitle = if (style == DialogDividerStyle.SPACING) "Карточки с отступом" else null,
-                        selected = style == currentDivider,
-                        accent = accent,
-                        showDivider = idx < DialogDividerStyle.values().lastIndex
-                    ) {
-                        if (BalgramConfig.getDialogDividerStyle() != style) {
-                            BalgramConfig.setDialogDividerStyle(style)
-                            notifyAndRebuild(context)
-                        }
-                    }
-                )
-            }
-        }
-        BalgramSettingsUi.addCardWithEdges(container, listCard, topDp = 10f)
-
-        // Accordion 3: Верхняя панель и заголовок
-        val headerCard = BalgramSettingsUi.createCollapsibleCard(
-            context = context,
-            title = "Верхняя панель и заголовок",
-            subtitle = BalgramConfig.getDialogsHeaderTitle().title,
-            expandedInitial = headerExpanded,
-            onToggle = { headerExpanded = it }
-        ) { body ->
-            val currentHeader = BalgramConfig.getDialogsHeaderTitle()
-            DialogsHeaderTitle.values().forEachIndexed { idx, option ->
-                body.addView(
-                    BalgramSettingsUi.createRadioRow(
-                        context = context,
-                        title = option.title,
-                        selected = option == currentHeader,
-                        accent = accent,
-                        showDivider = true
-                    ) {
-                        if (BalgramConfig.getDialogsHeaderTitle() != option) {
-                            BalgramConfig.setDialogsHeaderTitle(option)
-                            notifyAndRebuild(context)
-                        }
-                    }
-                )
-            }
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Заголовок по центру",
-                    checked = BalgramConfig.isCenterTitle(),
-                    showDivider = true
-                ) {
-                    BalgramConfig.setCenterTitle(it)
-                    refreshHeaderPreviewOnly()
-                    PureGraphicsHelper.notifyUiReload(false)
-                }
-            )
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Размытие шапки и блик",
-                    checked = BalgramConfig.isGlassStrokeHeaderBlur(),
-                    showDivider = false
-                ) {
-                    BalgramConfig.setGlassStrokeHeaderBlur(it)
-                    refreshHeaderPreviewOnly()
-                    PureGraphicsHelper.notifyUiReload(false)
-                }
-            )
-        }
-        BalgramSettingsUi.addCardWithEdges(container, headerCard, topDp = 10f)
-
-        // Accordion 4: Вкладки папок
-        val curFolderStyle = BalgramConfig.getFolderTitlesStyle()
-        val folderSummary = when (curFolderStyle) {
-            BalgramConfig.FOLDER_TITLES_TEXT_ONLY -> "Только текст"
-            BalgramConfig.FOLDER_TITLES_ICON_ONLY -> "Только иконки"
-            else -> "Иконки и текст"
-        }
-        val foldersCard = BalgramSettingsUi.createCollapsibleCard(
-            context = context,
-            title = "Вкладки папок",
-            subtitle = folderSummary,
-            expandedInitial = foldersExpanded,
-            onToggle = { foldersExpanded = it }
-        ) { body ->
-            body.addView(buildFoldersPreview(context))
-            body.addView(BalgramSettingsUi.createDivider(context, 0f))
-
-            val folderStyleRow = LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(AndroidUtilities.dp(16f), AndroidUtilities.dp(12f), AndroidUtilities.dp(16f), AndroidUtilities.dp(12f))
-            }
-            listOf(
-                BalgramConfig.FOLDER_TITLES_ICON_AND_TEXT to "Всё",
-                BalgramConfig.FOLDER_TITLES_TEXT_ONLY to "Текст",
-                BalgramConfig.FOLDER_TITLES_ICON_ONLY to "Иконки"
-            ).forEachIndexed { idx, (styleId, label) ->
-                folderStyleRow.addView(
-                    BalgramSettingsUi.createQuickChip(
-                        context = context,
-                        label = label,
-                        active = curFolderStyle == styleId,
-                        activeAccent = accent
-                    ) {
-                        BalgramConfig.setFolderTitlesStyle(styleId)
-                        rebuildUi(context)
-                    },
-                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                        if (idx > 0) leftMargin = AndroidUtilities.dp(8f)
-                    }
-                )
-            }
-            body.addView(folderStyleRow)
-            body.addView(BalgramSettingsUi.createDivider(context, 16f))
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Скрыть вкладку «Все чаты»",
-                    subtitle = "При наличии папок",
-                    checked = BalgramConfig.isHideAllChatsTab(),
-                    showDivider = true
-                ) {
-                    BalgramConfig.setHideAllChatsTab(it)
-                    notifyAndRebuild(context, fullRebuild = false)
-                }
-            )
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Счётчики непрочитанных",
-                    checked = BalgramConfig.isShowFolderCounters(),
-                    showDivider = false
-                ) {
-                    BalgramConfig.setShowFolderCounters(it)
-                    rebuildUi(context)
-                }
-            )
-        }
-        BalgramSettingsUi.addCardWithEdges(container, foldersCard, topDp = 10f)
-
-        // Accordion 5: Аватарки и чаты (скругление секций перенесено в «Анимации и производительность»)
-        val avatarPct = BalgramConfig.getAvatarRadiusPercent()
-        val avatarCard = BalgramSettingsUi.createCollapsibleCard(
-            context = context,
-            title = "Аватарки и оформление",
-            subtitle = "Аватарки: ${formatAvatarRadiusLabel(avatarPct)}",
-            expandedInitial = avatarExpanded,
-            onToggle = { avatarExpanded = it }
-        ) { body ->
-            val (avatarRow, avatarValueView) = BalgramSettingsUi.createSliderRow(
+        headerCard.addView(
+            BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Скругление аватарок",
-                valueText = formatAvatarRadiusLabel(avatarPct),
-                min = 0,
-                max = 100,
-                current = avatarPct,
-                accent = accent,
-                onStopTracking = { PureGraphicsHelper.notifyUiReload(false) }
-            ) { v ->
-                previewAvatarValueText?.text = formatAvatarRadiusLabel(v)
-                BalgramConfig.setAvatarRadiusPercent(v)
-                refreshAvatarPreviewOnly(v)
+                title = "Заголовок по центру",
+                checked = BalgramConfig.isCenterTitle(),
+                showDivider = true
+            ) {
+                BalgramConfig.setCenterTitle(it)
+                refreshHeaderPreviewOnly()
+                PureGraphicsHelper.notifyUiReload(false)
             }
-            previewAvatarValueText = avatarValueView
-            body.addView(avatarRow)
-            body.addView(BalgramSettingsUi.createDivider(context, 16f))
+        )
+        headerCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Размытие шапки и блик",
+                checked = BalgramConfig.isGlassStrokeHeaderBlur(),
+                showDivider = false
+            ) {
+                BalgramConfig.setGlassStrokeHeaderBlur(it)
+                refreshHeaderPreviewOnly()
+                PureGraphicsHelper.notifyUiReload(false)
+            }
+        )
+        BalgramSettingsUi.addCardWithEdges(container, headerCard)
 
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
+        // 2. Список чатов
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Список чатов"))
+        val listCard = BalgramSettingsUi.createCard(context)
+        listCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Компактный список",
+                checked = BalgramConfig.isCompactChatList(),
+                showDivider = true
+            ) {
+                BalgramConfig.setCompactChatList(it)
+                notifyAndRebuild(context)
+            }
+        )
+        listCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Мини-аватарки в группах",
+                checked = BalgramConfig.isMiniSenderAvatars(),
+                showDivider = true
+            ) {
+                BalgramConfig.setMiniSenderAvatars(it)
+                PureGraphicsHelper.notifyUiReload(false)
+            }
+        )
+        listCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Минималистичные бейджи возле ника",
+                subtitle = "Verified, Bot, Scam, Fake, GiD",
+                checked = BalgramConfig.isMinimalBadgesEnabled(),
+                showDivider = false
+            ) {
+                BalgramConfig.setMinimalBadgesEnabled(it)
+                notifyAndRebuild(context)
+            }
+        )
+        BalgramSettingsUi.addCardWithEdges(container, listCard)
+
+        // Standalone row for pinned separator
+        val pinnedCard = BalgramSettingsUi.createCard(context)
+        pinnedCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Линия после закреплённых",
+                subtitle = "Отделяет закреплённые чаты от остальных",
+                checked = BalgramConfig.isPinnedChatsSeparatorEnabled(),
+                showDivider = false
+            ) {
+                BalgramConfig.setPinnedChatsSeparatorEnabled(it)
+                notifyAndRebuild(context)
+            }
+        )
+        BalgramSettingsUi.addCardWithEdges(container, pinnedCard, topDp = 10f)
+
+        // Dividers radio group
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Разделители чатов", topDp = 14f))
+        val dividerCard = BalgramSettingsUi.createCard(context)
+        val currentDivider = BalgramConfig.getDialogDividerStyle()
+        DialogDividerStyle.values().forEachIndexed { idx, style ->
+            dividerCard.addView(
+                BalgramSettingsUi.createRadioRow(
                     context = context,
-                    title = "Системные эмодзи",
-                    checked = BalgramConfig.isSystemEmoji(),
-                    showDivider = true
-                ) { BalgramConfig.setSystemEmoji(it) }
-            )
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Разные темы в чатах",
-                    checked = BalgramConfig.isPerChatThemes(),
-                    showDivider = false
-                ) { BalgramConfig.setPerChatThemes(it) }
+                    title = style.title,
+                    subtitle = if (style == DialogDividerStyle.SPACING) "Карточки с отступом" else null,
+                    selected = style == currentDivider,
+                    accent = accent,
+                    showDivider = idx < DialogDividerStyle.values().lastIndex
+                ) {
+                    if (BalgramConfig.getDialogDividerStyle() != style) {
+                        BalgramConfig.setDialogDividerStyle(style)
+                        notifyAndRebuild(context)
+                    }
+                }
             )
         }
-        BalgramSettingsUi.addCardWithEdges(container, avatarCard, topDp = 10f)
+        BalgramSettingsUi.addCardWithEdges(container, dividerCard)
+
+        // 3. Вкладки папок
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Вкладки папок"))
+        val foldersCard = BalgramSettingsUi.createCard(context)
+        foldersCard.addView(buildFoldersPreview(context))
+        foldersCard.addView(BalgramSettingsUi.createDivider(context, 0f))
+
+        val curFolderStyle = BalgramConfig.getFolderTitlesStyle()
+        val folderStyleRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(AndroidUtilities.dp(16f), AndroidUtilities.dp(12f), AndroidUtilities.dp(16f), AndroidUtilities.dp(12f))
+        }
+        listOf(
+            BalgramConfig.FOLDER_TITLES_ICON_AND_TEXT to "Иконки и текст",
+            BalgramConfig.FOLDER_TITLES_TEXT_ONLY to "Текст",
+            BalgramConfig.FOLDER_TITLES_ICON_ONLY to "Иконки"
+        ).forEachIndexed { idx, (styleId, label) ->
+            folderStyleRow.addView(
+                BalgramSettingsUi.createQuickChip(
+                    context = context,
+                    label = label,
+                    active = curFolderStyle == styleId,
+                    activeAccent = accent
+                ) {
+                    BalgramConfig.setFolderTitlesStyle(styleId)
+                    notifyAndRebuild(context)
+                },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (idx > 0) leftMargin = AndroidUtilities.dp(8f)
+                }
+            )
+        }
+        foldersCard.addView(folderStyleRow)
+        foldersCard.addView(BalgramSettingsUi.createDivider(context, 16f))
+        foldersCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Счётчик уведомлений",
+                checked = BalgramConfig.isShowFolderCounters(),
+                showDivider = false
+            ) {
+                BalgramConfig.setShowFolderCounters(it)
+                notifyAndRebuild(context)
+            }
+        )
+        BalgramSettingsUi.addCardWithEdges(container, foldersCard)
+
+        // 4. Аватарки
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Аватарки"))
+        val avatarCard = BalgramSettingsUi.createCard(context)
+        val avatarPct = BalgramConfig.getAvatarRadiusPercent()
+        val (avatarRow, avatarValueView) = BalgramSettingsUi.createSliderRow(
+            context = context,
+            title = "Скругление аватарок",
+            valueText = formatAvatarRadiusLabel(avatarPct),
+            min = 0,
+            max = 100,
+            current = avatarPct,
+            accent = accent,
+            onStopTracking = { PureGraphicsHelper.notifyUiReload(false) }
+        ) { v ->
+            previewAvatarValueText?.text = formatAvatarRadiusLabel(v)
+            BalgramConfig.setAvatarRadiusPercent(v)
+            refreshAvatarPreviewOnly(v)
+        }
+        previewAvatarValueText = avatarValueView
+        avatarCard.addView(avatarRow)
+        BalgramSettingsUi.addCardWithEdges(container, avatarCard)
 
         // Apply button
         val m = BalgramSettingsUi.sideMarginPx()
@@ -675,10 +335,8 @@ class InterfaceTweaksActivity : BaseFragment() {
                 clipToOutline = true
             }
         }
-        previewOuterCard = outer
 
-        // Compact live mini-header (ActionBar) reflecting "Верхняя панель и заголовок"
-        val miniHeader = buildMiniHeaderPreview(context, divStyle == DialogDividerStyle.SPACING, secRadius)
+        val miniHeader = buildMiniHeaderPreview(context, divStyle == DialogDividerStyle.SPACING)
         outer.addView(miniHeader)
         val headerDivider = BalgramSettingsUi.createDivider(context, 0f)
         previewHeaderDivider = headerDivider
@@ -951,6 +609,7 @@ class InterfaceTweaksActivity : BaseFragment() {
                     typeface = AndroidUtilities.bold()
                     setTextColor(fg)
                     maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                     if (style == BalgramConfig.FOLDER_TITLES_ICON_AND_TEXT) leftMargin = AndroidUtilities.dp(5f)
                 })
@@ -980,8 +639,7 @@ class InterfaceTweaksActivity : BaseFragment() {
 
     private fun buildMiniHeaderPreview(
         context: Context,
-        spacingMode: Boolean,
-        secRadius: Float
+        spacingMode: Boolean
     ): FrameLayout {
         val textPrimary = BalgramSettingsUi.textPrimary()
         val textSecondary = BalgramSettingsUi.textSecondary()
@@ -997,7 +655,6 @@ class InterfaceTweaksActivity : BaseFragment() {
         }
         previewHeaderContainer = header
 
-        // Clean 3-line menu icon
         val menuIcon = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -1047,8 +704,7 @@ class InterfaceTweaksActivity : BaseFragment() {
         val titleTv = previewHeaderTitle ?: return
         val divider = previewHeaderDivider
 
-        val titleText = PureGraphicsHelper.resolveDialogsHeaderTitle(currentAccount) ?: "Telegram"
-        titleTv.text = titleText
+        titleTv.text = PureGraphicsHelper.resolveDialogsHeaderTitle(currentAccount) ?: "Telegram"
 
         val centered = BalgramConfig.isCenterTitle()
         val lp = titleTv.layoutParams as? FrameLayout.LayoutParams

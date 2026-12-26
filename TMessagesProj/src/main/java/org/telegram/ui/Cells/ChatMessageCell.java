@@ -16123,7 +16123,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 }
             }
 
-            int boosts = currentMessageObject.messageOwner.from_boosts_applied;
+            int boosts = com.balgram.pure.utils.BalgramTweaksHelper.shouldHideBoostCounter() ? 0 : currentMessageObject.messageOwner.from_boosts_applied;
             if (boosts > 0) {
                 if (adminString == null) {
                     adminString = new SpannableStringBuilder();

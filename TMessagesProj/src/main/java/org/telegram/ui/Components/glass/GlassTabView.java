@@ -147,6 +147,28 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         }
     }
 
+    public void applyPureDockOptions(boolean iconOnly, boolean compact) {
+        textView.setVisibility(iconOnly ? GONE : VISIBLE);
+        if (iconOnly) {
+            final int imgSize = compact ? 22 : 24;
+            imageView.setLayoutParams(LayoutHelper.createFrame(imgSize, imgSize, Gravity.CENTER));
+            if (backupImageView != null) {
+                final int avSize = compact ? 20 : 22;
+                backupImageView.setLayoutParams(LayoutHelper.createFrame(avSize, avSize, Gravity.CENTER));
+            }
+        } else {
+            final int imgSize = compact ? 22 : 24;
+            imageView.setLayoutParams(LayoutHelper.createFrame(imgSize, imgSize, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, compact ? 2 : 4, 0, 0));
+            if (backupImageView != null) {
+                final int avSize = compact ? 20 : 22;
+                backupImageView.setLayoutParams(LayoutHelper.createFrame(avSize, avSize, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, compact ? 3 : 5, 0, 0));
+            }
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, compact ? 10.5f : 12f);
+            textView.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, compact ? 23.5f : 28.33f, 0, 0));
+        }
+        requestLayout();
+    }
+
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
         final float viewWidth = hasVisualWidth ? visualWidth : getWidth();

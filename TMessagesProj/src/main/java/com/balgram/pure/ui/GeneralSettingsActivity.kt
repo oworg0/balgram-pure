@@ -78,12 +78,6 @@ class GeneralSettingsActivity : BaseFragment() {
         else -> "Выкл."
     }
 
-    private fun idDcLabel(mode: Int): String = when (mode) {
-        BalgramConfig.ID_DC_TELEGRAM_API -> "Telegram API"
-        BalgramConfig.ID_DC_BOT_API -> "Bot API"
-        else -> "Выкл."
-    }
-
     private fun langTitle(code: String): String =
         languages.firstOrNull { it.first == code }?.second ?: code.uppercase()
 
@@ -296,15 +290,6 @@ class GeneralSettingsActivity : BaseFragment() {
         profileCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Показывать ID и DC",
-                value = idDcLabel(BalgramConfig.getShowIdAndDcMode()),
-                valueColor = accent,
-                showDivider = true
-            ) { showIdDcModeDialog(context) }
-        )
-        profileCard.addView(
-            BalgramSettingsUi.createNavRow(
-                context = context,
                 title = "Превью своего профиля",
                 showDivider = true
             ) { ProfileToolsHelper.openSelfProfilePreview(this@GeneralSettingsActivity) }
@@ -504,15 +489,6 @@ class GeneralSettingsActivity : BaseFragment() {
         val current = tabs.indexOf(BalgramConfig.getDefaultProfileTab()).coerceAtLeast(0)
         BalgramSettingsUi.showSingleChoiceDialog(context, "Вкладка по умолчанию", labels, current) { which ->
             BalgramConfig.setDefaultProfileTab(tabs[which])
-            rebuildUi(context)
-        }
-    }
-
-    private fun showIdDcModeDialog(context: Context) {
-        val labels = arrayOf("Выкл.", "Telegram API", "Bot API")
-        val current = BalgramConfig.getShowIdAndDcMode()
-        BalgramSettingsUi.showSingleChoiceDialog(context, "Показывать ID и DC", labels, current) { which ->
-            BalgramConfig.setShowIdAndDcMode(which)
             rebuildUi(context)
         }
     }

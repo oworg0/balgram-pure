@@ -279,6 +279,12 @@ public class StickerEmptyView extends FrameLayout implements NotificationCenter.
     }
 
     private void setSticker() {
+        if (com.balgram.pure.utils.BalgramTweaksHelper.shouldHideEmptyGroupStickers()) {
+            stickerView.setVisibility(GONE);
+            stickerView.getImageReceiver().clearImage();
+            return;
+        }
+        stickerView.setVisibility(VISIBLE);
         if (stickerType == STICKER_TYPE_NO_CONTACTS || stickerType == STICKER_TYPE_SEARCH) {
             stickerView.setImageDrawable(new RLottieDrawable(R.raw.utyan_empty, dp(130), dp(130)));
             return;

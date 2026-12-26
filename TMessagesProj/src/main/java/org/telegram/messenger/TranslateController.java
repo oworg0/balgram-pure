@@ -137,6 +137,7 @@ public class TranslateController extends BaseController {
     }
 
     public static boolean isSummarizable(MessageObject messageObject) {
+        if (com.balgram.pure.utils.BalgramTweaksHelper.shouldHideAiSummary()) return false;
         return (
             messageObject != null &&
             messageObject.messageOwner != null &&

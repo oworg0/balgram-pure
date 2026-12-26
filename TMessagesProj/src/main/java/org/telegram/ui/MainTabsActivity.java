@@ -471,6 +471,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         updateLayout();
         checkUnreadCount(false);
         com.balgram.pure.ui.theme.PureUiStyleHelper.applyMainTabsStyle(tabsView, tabsViewBackground, fadeView, tabsViewWrapper);
+        applyPureDockToTabs();
         return com.balgram.pure.ui.theme.ClassicDrawerHelper.wrapIfNeeded(context, this, contentView);
     }
 
@@ -1180,12 +1181,26 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
     }
 
+    private void applyPureDockToTabs() {
+        if (tabs == null) return;
+        final boolean iconOnly = com.balgram.pure.utils.BalgramTweaksHelper.isDockIconOnly();
+        final boolean compact = com.balgram.pure.utils.BalgramTweaksHelper.isDockCompact();
+        for (GlassTabView tabView : tabs) {
+            if (tabView != null) tabView.applyPureDockOptions(iconOnly, compact);
+        }
+        if (tabsViewBackground != null) {
+            final float hDp = compact ? (com.balgram.pure.ui.theme.PureUiStyleHelper.isMinimalPill() ? 50f : 58f) : DialogsActivity.MAIN_TABS_HEIGHT;
+            tabsViewBackground.setRadius(dp(hDp / 2f));
+        }
+    }
+
     private void checkUi_optionalTabsVisible(boolean animated) {
         if (tabsView != null) {
             tabsView.setViewVisible(tabs[INDEX_NEWS], newsTabShown, animated);
-            tabsView.setViewVisible(tabs[INDEX_CONTACTS], !newsTabShown, animated);
-            tabsView.setViewVisible(tabs[INDEX_SETTINGS], !callsTabShown, animated);
+            tabsView.setViewVisible(tabs[INDEX_CONTACTS], !newsTabShown && com.balgram.pure.utils.BalgramTweaksHelper.shouldShowDockContacts(), animated);
+            tabsView.setViewVisible(tabs[INDEX_SETTINGS], !callsTabShown && com.balgram.pure.utils.BalgramTweaksHelper.shouldShowDockSettings(), animated);
             tabsView.setViewVisible(tabs[INDEX_CALLS], callsTabShown, animated);
+            tabsView.setViewVisible(tabs[INDEX_PROFILE], com.balgram.pure.utils.BalgramTweaksHelper.shouldShowDockProfile(), animated);
         }
     }
 
@@ -1453,6 +1468,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
         if (tabsView != null) {
             com.balgram.pure.ui.theme.PureUiStyleHelper.applyMainTabsStyle(tabsView, tabsViewBackground, fadeView, tabsViewWrapper);
+            applyPureDockToTabs();
+            checkUi_optionalTabsVisible(false);
             tabsView.invalidate();
         }
         com.balgram.pure.ui.theme.ClassicDrawerHelper.refreshDrawer();

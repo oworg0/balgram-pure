@@ -196,6 +196,55 @@ object BalgramConfig {
     const val KEY_FAST_COPY_ID_IN_PROFILE = "pure_fast_copy_id_in_profile"
     const val KEY_DIALOGS_HEADER_TITLE = "pure_dialogs_header_title"
 
+    // --- Interface Elements keys (Dock, Drawer, Dialogs Menu, AI, Premium, TG Settings) ---
+    const val KEY_DOCK_SHOW_CONTACTS = "pure_dock_show_contacts"
+    const val KEY_DOCK_SHOW_SETTINGS = "pure_dock_show_settings"
+    const val KEY_DOCK_SHOW_PROFILE = "pure_dock_show_profile"
+    const val KEY_DOCK_ICON_ONLY = "pure_dock_icon_only"
+    const val KEY_DOCK_COMPACT = "pure_dock_compact"
+
+    const val KEY_DRAWER_SHOW_PROFILE = "pure_drawer_show_profile"
+    const val KEY_DRAWER_SHOW_NEW_GROUP = "pure_drawer_show_new_group"
+    const val KEY_DRAWER_SHOW_CONTACTS = "pure_drawer_show_contacts"
+    const val KEY_DRAWER_SHOW_CALLS = "pure_drawer_show_calls"
+    const val KEY_DRAWER_SHOW_SAVED = "pure_drawer_show_saved"
+    const val KEY_DRAWER_SHOW_SETTINGS = "pure_drawer_show_settings"
+    const val KEY_DRAWER_SHOW_INVITE = "pure_drawer_show_invite"
+    const val KEY_DRAWER_SHOW_FEATURES = "pure_drawer_show_features"
+    const val KEY_DRAWER_SHOW_BALGRAM = "pure_drawer_show_balgram"
+    const val KEY_DRAWER_SHOW_THEME_TOGGLE = "pure_drawer_show_theme_toggle"
+    const val KEY_DRAWER_SHOW_ACCOUNT_SWITCH = "pure_drawer_show_account_switch"
+
+    const val KEY_MENU_ADD_BALGRAM = "pure_menu_add_balgram"
+    const val KEY_MENU_ADD_THEME_TOGGLE = "pure_menu_add_theme_toggle"
+    const val KEY_MENU_ADD_PROXY_TOGGLE = "pure_menu_add_proxy_toggle"
+    const val KEY_MENU_ADD_GHOST_TOGGLE = "pure_menu_add_ghost_toggle"
+    const val KEY_MENU_ADD_SAVED = "pure_menu_add_saved"
+    const val KEY_MENU_ADD_READ_ALL = "pure_menu_add_read_all"
+
+    const val KEY_HIDE_EMPTY_GROUP_STICKERS = "pure_hide_empty_group_stickers"
+    const val KEY_HIDE_SIMILAR_CHANNELS = "pure_hide_similar_channels"
+
+    const val KEY_HIDE_AI_EDITOR = "pure_hide_ai_editor"
+    const val KEY_HIDE_AI_SUMMARY = "pure_hide_ai_summary"
+    const val KEY_HIDE_AI_IV_SUMMARY = "pure_hide_ai_iv_summary"
+
+    const val KEY_HIDE_EMOJI_STATUS = "pure_hide_emoji_status"
+    const val KEY_HIDE_ANIMATED_AVATARS = "pure_hide_animated_avatars"
+    const val KEY_HIDE_STAR_REACTIONS = "pure_hide_star_reactions"
+    const val KEY_HIDE_STICKER_EFFECTS = "pure_hide_sticker_effects"
+    const val KEY_HIDE_BOOST_COUNTER = "pure_hide_boost_counter"
+
+    const val KEY_HIDE_SETTINGS_PREMIUM = "pure_hide_settings_premium"
+    const val KEY_HIDE_SETTINGS_STARS_WALLET = "pure_hide_settings_stars_wallet"
+    const val KEY_HIDE_SETTINGS_BUSINESS = "pure_hide_settings_business"
+    const val KEY_HIDE_SETTINGS_GIFT = "pure_hide_settings_gift"
+    const val KEY_HIDE_SETTINGS_POWER = "pure_hide_settings_power"
+    const val KEY_HIDE_SETTINGS_ASK_QUESTION = "pure_hide_settings_ask_question"
+    const val KEY_HIDE_SETTINGS_FAQ = "pure_hide_settings_faq"
+    const val KEY_HIDE_SETTINGS_PRIVACY_POLICY = "pure_hide_settings_privacy_policy"
+    const val KEY_HIDE_SETTINGS_FEATURES = "pure_hide_settings_features"
+
     // --- Badges keys ---
     const val KEY_BADGES_REGISTRY_URL = "pure_badges_registry_url"
     const val KEY_BADGES_LAST_UPDATED = "pure_badges_last_updated"
@@ -1667,6 +1716,299 @@ object BalgramConfig {
 
     @JvmStatic
     fun setFastCopyIdInProfile(value: Boolean) = setBoolean(KEY_FAST_COPY_ID_IN_PROFILE, value)
+
+    // --- Typed Interface Elements: Bottom Dock ---
+    @JvmStatic
+    fun isDockShowContacts(): Boolean =
+        if (isInitialized()) getBoolean(KEY_DOCK_SHOW_CONTACTS, true) else true
+
+    @JvmStatic
+    fun setDockShowContacts(value: Boolean) = setBoolean(KEY_DOCK_SHOW_CONTACTS, value)
+
+    @JvmStatic
+    fun isDockShowSettings(): Boolean =
+        if (isInitialized()) getBoolean(KEY_DOCK_SHOW_SETTINGS, true) else true
+
+    @JvmStatic
+    fun setDockShowSettings(value: Boolean) = setBoolean(KEY_DOCK_SHOW_SETTINGS, value)
+
+    @JvmStatic
+    fun isDockShowProfile(): Boolean =
+        if (isInitialized()) getBoolean(KEY_DOCK_SHOW_PROFILE, true) else true
+
+    @JvmStatic
+    fun setDockShowProfile(value: Boolean) = setBoolean(KEY_DOCK_SHOW_PROFILE, value)
+
+    @JvmStatic
+    fun isDockIconOnly(): Boolean =
+        if (isInitialized()) getBoolean(KEY_DOCK_ICON_ONLY, false) else false
+
+    @JvmStatic
+    fun setDockIconOnly(value: Boolean) = setBoolean(KEY_DOCK_ICON_ONLY, value)
+
+    @JvmStatic
+    fun isDockCompact(): Boolean =
+        if (isInitialized()) getBoolean(KEY_DOCK_COMPACT, false) else false
+
+    @JvmStatic
+    fun setDockCompact(value: Boolean) = setBoolean(KEY_DOCK_COMPACT, value)
+
+    // --- Typed Interface Elements: Classic Side Drawer ---
+    @JvmStatic
+    fun isDrawerShowProfile(): Boolean =
+        if (isInitialized()) getBoolean(KEY_DRAWER_SHOW_PROFILE, true) else true
+
+    @JvmStatic
+    fun setDrawerShowProfile(value: Boolean) = setBoolean(KEY_DRAWER_SHOW_PROFILE, value)
+
+    @JvmStatic
+    fun isDrawerShowNewGroup(): Boolean =
+        if (isInitialized()) getBoolean(KEY_DRAWER_SHOW_NEW_GROUP, true) else true
+
+    @JvmStatic
+    fun setDrawerShowNewGroup(value: Boolean) = setBoolean(KEY_DRAWER_SHOW_NEW_GROUP, value)
+
+    @JvmStatic
+    fun isDrawerShowContacts(): Boolean =
+        if (isInitialized()) getBoolean(KEY_DRAWER_SHOW_CONTACTS, true) else true
+
+    @JvmStatic
+    fun setDrawerShowContacts(value: Boolean) = setBoolean(KEY_DRAWER_SHOW_CONTACTS, value)
+
+    @JvmStatic
+    fun isDrawerShowCalls(): Boolean =
+        if (isInitialized()) getBoolean(KEY_DRAWER_SHOW_CALLS, true) else true
+
+    @JvmStatic
+    fun setDrawerShowCalls(value: Boolean) = setBoolean(KEY_DRAWER_SHOW_CALLS, value)
+
+    @JvmStatic
+    fun isDrawerShowSaved(): Boolean =
+        if (isInitialized()) getBoolean(KEY_DRAWER_SHOW_SAVED, true) else true
+
+    @JvmStatic
+    fun setDrawerShowSaved(value: Boolean) = setBoolean(KEY_DRAWER_SHOW_SAVED, value)
+
+    @JvmStatic
+    fun isDrawerShowSettings(): Boolean =
+        if (isInitialized()) getBoolean(KEY_DRAWER_SHOW_SETTINGS, true) else true
+
+    @JvmStatic
+    fun setDrawerShowSettings(value: Boolean) = setBoolean(KEY_DRAWER_SHOW_SETTINGS, value)
+
+    @JvmStatic
+    fun isDrawerShowInvite(): Boolean =
+        if (isInitialized()) getBoolean(KEY_DRAWER_SHOW_INVITE, true) else true
+
+    @JvmStatic
+    fun setDrawerShowInvite(value: Boolean) = setBoolean(KEY_DRAWER_SHOW_INVITE, value)
+
+    @JvmStatic
+    fun isDrawerShowFeatures(): Boolean =
+        if (isInitialized()) getBoolean(KEY_DRAWER_SHOW_FEATURES, true) else true
+
+    @JvmStatic
+    fun setDrawerShowFeatures(value: Boolean) = setBoolean(KEY_DRAWER_SHOW_FEATURES, value)
+
+    @JvmStatic
+    fun isDrawerShowBalgram(): Boolean =
+        if (isInitialized()) getBoolean(KEY_DRAWER_SHOW_BALGRAM, true) else true
+
+    @JvmStatic
+    fun setDrawerShowBalgram(value: Boolean) = setBoolean(KEY_DRAWER_SHOW_BALGRAM, value)
+
+    @JvmStatic
+    fun isDrawerShowThemeToggle(): Boolean =
+        if (isInitialized()) getBoolean(KEY_DRAWER_SHOW_THEME_TOGGLE, true) else true
+
+    @JvmStatic
+    fun setDrawerShowThemeToggle(value: Boolean) = setBoolean(KEY_DRAWER_SHOW_THEME_TOGGLE, value)
+
+    @JvmStatic
+    fun isDrawerShowAccountSwitch(): Boolean =
+        if (isInitialized()) getBoolean(KEY_DRAWER_SHOW_ACCOUNT_SWITCH, true) else true
+
+    @JvmStatic
+    fun setDrawerShowAccountSwitch(value: Boolean) = setBoolean(KEY_DRAWER_SHOW_ACCOUNT_SWITCH, value)
+
+    // --- Typed Interface Elements: Dialogs Three-Dots Menu ---
+    @JvmStatic
+    fun isMenuAddBalgram(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MENU_ADD_BALGRAM, false) else false
+
+    @JvmStatic
+    fun setMenuAddBalgram(value: Boolean) = setBoolean(KEY_MENU_ADD_BALGRAM, value)
+
+    @JvmStatic
+    fun isMenuAddThemeToggle(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MENU_ADD_THEME_TOGGLE, false) else false
+
+    @JvmStatic
+    fun setMenuAddThemeToggle(value: Boolean) = setBoolean(KEY_MENU_ADD_THEME_TOGGLE, value)
+
+    @JvmStatic
+    fun isMenuAddProxyToggle(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MENU_ADD_PROXY_TOGGLE, false) else false
+
+    @JvmStatic
+    fun setMenuAddProxyToggle(value: Boolean) = setBoolean(KEY_MENU_ADD_PROXY_TOGGLE, value)
+
+    @JvmStatic
+    fun isMenuAddGhostToggle(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MENU_ADD_GHOST_TOGGLE, false) else false
+
+    @JvmStatic
+    fun setMenuAddGhostToggle(value: Boolean) = setBoolean(KEY_MENU_ADD_GHOST_TOGGLE, value)
+
+    @JvmStatic
+    fun isMenuAddSaved(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MENU_ADD_SAVED, false) else false
+
+    @JvmStatic
+    fun setMenuAddSaved(value: Boolean) = setBoolean(KEY_MENU_ADD_SAVED, value)
+
+    @JvmStatic
+    fun isMenuAddReadAll(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MENU_ADD_READ_ALL, false) else false
+
+    @JvmStatic
+    fun setMenuAddReadAll(value: Boolean) = setBoolean(KEY_MENU_ADD_READ_ALL, value)
+
+    // --- Typed Interface Elements: Chats & Profiles ---
+    @JvmStatic
+    fun isHideEmptyGroupStickers(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_EMPTY_GROUP_STICKERS, false) else false
+
+    @JvmStatic
+    fun setHideEmptyGroupStickers(value: Boolean) = setBoolean(KEY_HIDE_EMPTY_GROUP_STICKERS, value)
+
+    @JvmStatic
+    fun isHideSimilarChannels(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_SIMILAR_CHANNELS, false) else false
+
+    @JvmStatic
+    fun setHideSimilarChannels(value: Boolean) = setBoolean(KEY_HIDE_SIMILAR_CHANNELS, value)
+
+    // --- Typed Interface Elements: Built-in Telegram AI ---
+    @JvmStatic
+    fun isHideAiEditor(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_AI_EDITOR, false) else false
+
+    @JvmStatic
+    fun setHideAiEditor(value: Boolean) = setBoolean(KEY_HIDE_AI_EDITOR, value)
+
+    @JvmStatic
+    fun isHideAiSummary(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_AI_SUMMARY, false) else false
+
+    @JvmStatic
+    fun setHideAiSummary(value: Boolean) = setBoolean(KEY_HIDE_AI_SUMMARY, value)
+
+    @JvmStatic
+    fun isHideAiIvSummary(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_AI_IV_SUMMARY, false) else false
+
+    @JvmStatic
+    fun setHideAiIvSummary(value: Boolean) = setBoolean(KEY_HIDE_AI_IV_SUMMARY, value)
+
+    // --- Typed Interface Elements: Telegram Premium Elements ---
+    @JvmStatic
+    fun isHideEmojiStatus(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_EMOJI_STATUS, false) else false
+
+    @JvmStatic
+    fun setHideEmojiStatus(value: Boolean) = setBoolean(KEY_HIDE_EMOJI_STATUS, value)
+
+    @JvmStatic
+    fun isHideAnimatedAvatars(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_ANIMATED_AVATARS, false) else false
+
+    @JvmStatic
+    fun setHideAnimatedAvatars(value: Boolean) = setBoolean(KEY_HIDE_ANIMATED_AVATARS, value)
+
+    @JvmStatic
+    fun isHideStarReactions(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_STAR_REACTIONS, false) else false
+
+    @JvmStatic
+    fun setHideStarReactions(value: Boolean) = setBoolean(KEY_HIDE_STAR_REACTIONS, value)
+
+    @JvmStatic
+    fun isHideStickerEffects(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_STICKER_EFFECTS, false) else false
+
+    @JvmStatic
+    fun setHideStickerEffects(value: Boolean) = setBoolean(KEY_HIDE_STICKER_EFFECTS, value)
+
+    @JvmStatic
+    fun isHideBoostCounter(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_BOOST_COUNTER, false) else false
+
+    @JvmStatic
+    fun setHideBoostCounter(value: Boolean) = setBoolean(KEY_HIDE_BOOST_COUNTER, value)
+
+    // --- Typed Interface Elements: Telegram Settings items (backward-compatible with legacy promo/help flag) ---
+    private fun getSettingsHideWithLegacyPromo(key: String): Boolean {
+        if (!isInitialized()) return false
+        return if (contains(key)) getBoolean(key, false) else getBoolean(KEY_HIDE_SETTINGS_PROMO_HELP, false)
+    }
+
+    @JvmStatic
+    fun isHideSettingsPremium(): Boolean = getSettingsHideWithLegacyPromo(KEY_HIDE_SETTINGS_PREMIUM)
+
+    @JvmStatic
+    fun setHideSettingsPremium(value: Boolean) = setBoolean(KEY_HIDE_SETTINGS_PREMIUM, value)
+
+    @JvmStatic
+    fun isHideSettingsStarsWallet(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_SETTINGS_STARS_WALLET, false) else false
+
+    @JvmStatic
+    fun setHideSettingsStarsWallet(value: Boolean) = setBoolean(KEY_HIDE_SETTINGS_STARS_WALLET, value)
+
+    @JvmStatic
+    fun isHideSettingsBusiness(): Boolean = getSettingsHideWithLegacyPromo(KEY_HIDE_SETTINGS_BUSINESS)
+
+    @JvmStatic
+    fun setHideSettingsBusiness(value: Boolean) = setBoolean(KEY_HIDE_SETTINGS_BUSINESS, value)
+
+    @JvmStatic
+    fun isHideSettingsGift(): Boolean = getSettingsHideWithLegacyPromo(KEY_HIDE_SETTINGS_GIFT)
+
+    @JvmStatic
+    fun setHideSettingsGift(value: Boolean) = setBoolean(KEY_HIDE_SETTINGS_GIFT, value)
+
+    @JvmStatic
+    fun isHideSettingsPower(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_SETTINGS_POWER, false) else false
+
+    @JvmStatic
+    fun setHideSettingsPower(value: Boolean) = setBoolean(KEY_HIDE_SETTINGS_POWER, value)
+
+    @JvmStatic
+    fun isHideSettingsAskQuestion(): Boolean = getSettingsHideWithLegacyPromo(KEY_HIDE_SETTINGS_ASK_QUESTION)
+
+    @JvmStatic
+    fun setHideSettingsAskQuestion(value: Boolean) = setBoolean(KEY_HIDE_SETTINGS_ASK_QUESTION, value)
+
+    @JvmStatic
+    fun isHideSettingsFaq(): Boolean = getSettingsHideWithLegacyPromo(KEY_HIDE_SETTINGS_FAQ)
+
+    @JvmStatic
+    fun setHideSettingsFaq(value: Boolean) = setBoolean(KEY_HIDE_SETTINGS_FAQ, value)
+
+    @JvmStatic
+    fun isHideSettingsPrivacyPolicy(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_SETTINGS_PRIVACY_POLICY, false) else false
+
+    @JvmStatic
+    fun setHideSettingsPrivacyPolicy(value: Boolean) = setBoolean(KEY_HIDE_SETTINGS_PRIVACY_POLICY, value)
+
+    @JvmStatic
+    fun isHideSettingsFeatures(): Boolean = getSettingsHideWithLegacyPromo(KEY_HIDE_SETTINGS_FEATURES)
+
+    @JvmStatic
+    fun setHideSettingsFeatures(value: Boolean) = setBoolean(KEY_HIDE_SETTINGS_FEATURES, value)
 
     // --- Typed Badges getters/setters ---
     @JvmStatic

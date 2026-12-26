@@ -25383,7 +25383,8 @@ public class ChatActivity extends BaseFragment implements
                 }
                 if (headerItem != null) {
                     showAudioCallAsIcon = userInfo.phone_calls_available && !inPreviewMode && !com.balgram.pure.utils.BalgramTweaksHelper.shouldHideChatCallButton();
-                    if (userInfo.phone_calls_available) {
+                    final boolean pureHideCall = com.balgram.pure.utils.BalgramTweaksHelper.shouldHideChatCallButton();
+                    if (userInfo.phone_calls_available && !pureHideCall) {
                         if (showAudioCallAsIcon) {
                             if (audioCallIconItem != null) {
                                 View item = audioCallIconItem.createView();

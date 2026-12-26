@@ -568,8 +568,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     private int computePureSectionSig() {
         return (com.balgram.pure.ui.theme.PureSettingsStyleHelper.isUnifiedSettingsActive() ? 1 : 0)
             | (com.balgram.pure.ui.theme.PureSettingsStyleHelper.shouldUseMinimalAccentIcons() ? 2 : 0)
-            | (com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSettingsPromoHelp() ? 4 : 0)
-            | (com.balgram.pure.config.BalgramConfig.getSectionCornerRadiusDp() << 4);
+            | (com.balgram.pure.utils.BalgramTweaksHelper.getSettingsHideSignature() << 4)
+            | (com.balgram.pure.config.BalgramConfig.getSectionCornerRadiusDp() << 16);
     }
 
     private boolean actionBarVisible;
@@ -810,8 +810,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
+        final boolean pureHideStarsWallet = com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSettingsStarsWallet();
         final boolean walletAbove = getConnectionsManager().getCurrentTime() - 1791538462 < 4 * 7 * 24 * 60 * 60;
-        if (walletAbove && getMessagesController().config.walletAvailable.get()) {
+        if (!pureHideStarsWallet && walletAbove && getMessagesController().config.walletAvailable.get()) {
             final GramWallet wallet = GramWallet.getInstance(currentAccount);
             items.add(SettingCell.Factory.of(25, 0, 0, Theme.isCurrentThemeDark() ? R.drawable.settings_wallet_dark : R.drawable.settings_wallet, TextCell.applyNewSpanTimed(getString(R.string.WalletAttachMoney), 1790679020), null, wallet.getBalance() > 0 ? GramWallet.formatGrams(wallet.getBalance()) : null));
             items.add(UItem.asShadow(null));
@@ -831,7 +832,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         if (purePillSections) {
             items.add(UItem.asShadow(null));
         }
-        items.add(SettingCell.Factory.of(9, IconBackgroundColors.ORANGE_DEEP.top, IconBackgroundColors.ORANGE_DEEP.bottom, R.drawable.settings_power, getString(R.string.SettingsPowerSaving), getString(R.string.SettingsPowerSavingInfo)));
+        if (!com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSettingsPower()) {
+            items.add(SettingCell.Factory.of(9, IconBackgroundColors.ORANGE_DEEP.top, IconBackgroundColors.ORANGE_DEEP.bottom, R.drawable.settings_power, getString(R.string.SettingsPowerSaving), getString(R.string.SettingsPowerSavingInfo)));
+        }
         items.add(SettingCell.Factory.of(10, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_language, getString(R.string.SettingsLanguage), LocaleController.getCurrentLanguageName()));
         if (purePillSections) {
             items.add(UItem.asShadow(null));
@@ -839,43 +842,54 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         items.add(SettingCell.Factory.of(9901, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.balgram_logo_mark, "balGram Pure", com.balgram.pure.ui.theme.PureSettingsStyleHelper.getBalgramRowSubtitle()));
 
         items.add(UItem.asShadow(null));
-        if (!walletAbove && getMessagesController().config.walletAvailable.get()) {
+        if (!pureHideStarsWallet && !walletAbove && getMessagesController().config.walletAvailable.get()) {
             final GramWallet wallet = GramWallet.getInstance(currentAccount);
             items.add(SettingCell.Factory.of(25, 0, 0, Theme.isCurrentThemeDark() ? R.drawable.settings_wallet_dark : R.drawable.settings_wallet, TextCell.applyNewSpanTimed(getString(R.string.WalletAttachMoney), 1790679020), null, wallet.getBalance() > 0 ? GramWallet.formatGrams(wallet.getBalance()) : null));
             items.add(UItem.asShadow(null));
         }
 
-        final boolean pureHidePromoHelp = com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSettingsPromoHelp();
-        if (!pureHidePromoHelp && !getMessagesController().premiumFeaturesBlocked()) {
+        if (!com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSettingsPremium() && !getMessagesController().premiumFeaturesBlocked()) {
             items.add(SettingCell.Factory.of(11, 0xFFB659FF, 0xFF617CFF, R.drawable.settings_premium, getString(R.string.TelegramPremium)));
         }
-        if (getMessagesController().starsPurchaseAvailable()) {
+        if (!pureHideStarsWallet && getMessagesController().starsPurchaseAvailable()) {
             StarsController c = StarsController.getInstance(currentAccount);
             long balance = c.getBalance().amount;
             items.add(SettingCell.Factory.of(12, 0xFFEFA612, 0xFFE77512, R.drawable.settings_stars, getString(R.string.TelegramStars), null, c.balanceAvailable() && balance > 0 ? StarsIntroActivity.formatStarsAmount(c.getBalance(), 0.85f, ' ') : ""));
         }
         final StarsController tonEarnings = StarsController.getTonInstance(currentAccount);
         final TL_stars.StarsAmount tonBalance = tonEarnings.getBalance();
-        if (tonEarnings.balanceAvailable() && tonBalance.positive()) {
+        if (!pureHideStarsWallet && tonEarnings.balanceAvailable() && tonBalance.positive()) {
             items.add(SettingCell.Factory.of(13, 0xFF1BA4ED, 0xFF1488E1, R.drawable.filled_gram_earnings, getString(R.string.GramEarnings), null, StarsIntroActivity.formatStarsAmount(tonBalance, 0.85f, ' ')));
         }
 
-        if (!pureHidePromoHelp && !getMessagesController().premiumFeaturesBlocked()) {
+        if (!com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSettingsBusiness() && !getMessagesController().premiumFeaturesBlocked()) {
             items.add(SettingCell.Factory.of(15, 0xFFF45255, 0xFFDF3955, R.drawable.settings_business, getString(R.string.TelegramBusiness)));
         }
-        if (!pureHidePromoHelp && !getMessagesController().premiumPurchaseBlocked()) {
+        if (!com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSettingsGift() && !getMessagesController().premiumPurchaseBlocked()) {
             items.add(SettingCell.Factory.of(16, 0xFFF38B31, 0xFFE26314, R.drawable.settings_gift, getString(R.string.SendAGift)));
         }
         if (items.get(items.size() - 1).viewType != UniversalAdapter.VIEW_TYPE_SHADOW)
             items.add(UItem.asShadow(null));
 
-        items.add(UItem.asHeader(getString(R.string.SettingsHelp)));
-        if (!pureHidePromoHelp) {
-            items.add(SettingCell.Factory.of(17, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_ask, getString(R.string.AskAQuestion)));
-            items.add(SettingCell.Factory.of(18, IconBackgroundColors.BLUE_LIGHT.top, IconBackgroundColors.BLUE_LIGHT.bottom, R.drawable.settings_faq, getString(R.string.TelegramFAQ)));
-            items.add(SettingCell.Factory.of(23, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_features, getString(R.string.TelegramFeatures)));
+        final boolean showAsk = !com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSettingsAskQuestion();
+        final boolean showFaq = !com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSettingsFaq();
+        final boolean showFeatures = !com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSettingsFeatures();
+        final boolean showPolicy = !com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSettingsPrivacyPolicy();
+        if (showAsk || showFaq || showFeatures || showPolicy) {
+            items.add(UItem.asHeader(getString(R.string.SettingsHelp)));
+            if (showAsk) {
+                items.add(SettingCell.Factory.of(17, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_ask, getString(R.string.AskAQuestion)));
+            }
+            if (showFaq) {
+                items.add(SettingCell.Factory.of(18, IconBackgroundColors.BLUE_LIGHT.top, IconBackgroundColors.BLUE_LIGHT.bottom, R.drawable.settings_faq, getString(R.string.TelegramFAQ)));
+            }
+            if (showFeatures) {
+                items.add(SettingCell.Factory.of(23, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_features, getString(R.string.TelegramFeatures)));
+            }
+            if (showPolicy) {
+                items.add(SettingCell.Factory.of(19, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_policy, getString(R.string.PrivacyPolicy)));
+            }
         }
-        items.add(SettingCell.Factory.of(19, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_policy, getString(R.string.PrivacyPolicy)));
 
         if (BuildVars.LOGS_ENABLED || BuildVars.DEBUG_PRIVATE_VERSION) {
             items.add(UItem.asShadow(null));
