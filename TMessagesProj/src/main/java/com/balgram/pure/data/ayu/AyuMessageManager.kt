@@ -562,12 +562,38 @@ object AyuMessageManager {
     // --- Security: Hide Phone & Bot Account ---
 
     @JvmStatic
+    fun isPhoneHidden(): Boolean {
+        return BalgramConfig.isInitialized() && BalgramConfig.isAyuHidePhoneNumber()
+    }
+
+    @JvmStatic
     fun maskPhoneNumber(formattedPhone: String?): String {
         if (formattedPhone.isNullOrEmpty()) return formattedPhone ?: ""
-        if (!BalgramConfig.isInitialized() || !BalgramConfig.isAyuHidePhoneNumber()) {
+        if (!isPhoneHidden()) {
             return formattedPhone
         }
         return "Номер скрыт"
+    }
+
+    @JvmStatic
+    fun notifyPhoneVisibilityChanged() {
+        AndroidUtilities.runOnUIThread {
+            for (a in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
+                try {
+                    if (UserConfig.getInstance(a).isClientActivated) {
+                        org.telegram.messenger.NotificationCenter.getInstance(a).postNotificationName(
+                            org.telegram.messenger.NotificationCenter.updateInterfaces,
+                            org.telegram.messenger.MessagesController.UPDATE_MASK_ALL
+                        )
+                    }
+                } catch (_: Throwable) {
+                }
+            }
+            try {
+                com.balgram.pure.ui.theme.ClassicDrawerHelper.refresh()
+            } catch (_: Throwable) {
+            }
+        }
     }
 
     @JvmStatic

@@ -11,6 +11,7 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -19,6 +20,7 @@ import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.config.BalgramConfig.DesignStyle
 import com.balgram.pure.config.BalgramConfig.PureThemeMode
 import com.balgram.pure.config.BalgramConfig.SettingsIconStyle
+import com.balgram.pure.icons.BalgramIconManager
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.fonts.FontPreviewCardView
 import com.balgram.pure.ui.fonts.FontsSettingsActivity
@@ -389,6 +391,11 @@ class AppearanceSettingsActivity : BaseFragment() {
         tgSettingsCard.addView(iconStyleWrap)
         BalgramSettingsUi.addCardWithEdges(container, tgSettingsCard)
 
+        // 6.5. Иконка приложения (13 вариантов)
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Иконка приложения"))
+        val iconsCard = buildIconsPickerCard(context, accent, textPrimary, textSecondary)
+        BalgramSettingsUi.addCardWithEdges(container, iconsCard)
+
         // 7. Rebuild button
         val m = BalgramSettingsUi.sideMarginPx()
         val rebuildBtn = BalgramSettingsUi.createPrimaryButton(
@@ -546,5 +553,126 @@ class AppearanceSettingsActivity : BaseFragment() {
             }
             setNegativeButton("Отмена", null)
         }.show()
+    }
+
+    private fun buildIconsPickerCard(
+        context: Context,
+        accent: Int,
+        textPrimary: Int,
+        textSecondary: Int
+    ): LinearLayout {
+        val card = BalgramSettingsUi.createCard(context).apply {
+            setPadding(
+                AndroidUtilities.dp(10f),
+                AndroidUtilities.dp(12f),
+                AndroidUtilities.dp(10f),
+                AndroidUtilities.dp(10f)
+            )
+        }
+        val activeIcon = BalgramIconManager.getActiveIcon(context)
+        val icons = BalgramIconManager.AppIcon.values().toList()
+        val columns = 4
+        var index = 0
+        while (index < icons.size) {
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            for (c in 0 until columns) {
+                val cellWeight = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                if (index < icons.size) {
+                    val icon = icons[index]
+                    val selected = icon == activeIcon
+                    val item = LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER_HORIZONTAL
+                        setPadding(
+                            AndroidUtilities.dp(4f),
+                            AndroidUtilities.dp(6f),
+                            AndroidUtilities.dp(4f),
+                            AndroidUtilities.dp(8f)
+                        )
+                        background = BalgramSettingsUi.createRowRipple()
+                        setOnClickListener {
+                            if (BalgramIconManager.getActiveIcon(context) == icon) return@setOnClickListener
+                            val ok = BalgramIconManager.setIcon(context, icon)
+                            if (ok) {
+                                Toast.makeText(
+                                    context,
+                                    "Иконка изменена на «${icon.title}»",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                rebuildUi(context)
+                            } else {
+                                Toast.makeText(
+                                    context,
+                                    "Не удалось сменить иконку",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    }
+
+                    val frame = FrameLayout(context).apply {
+                        val ringColor = if (selected) accent else Color.TRANSPARENT
+                        background = PureDrawableFactory.createStrokeRoundedRect(
+                            Color.TRANSPARENT,
+                            ringColor,
+                            if (selected) 2.5f else 0f,
+                            16f
+                        )
+                        setPadding(
+                            AndroidUtilities.dp(3f),
+                            AndroidUtilities.dp(3f),
+                            AndroidUtilities.dp(3f),
+                            AndroidUtilities.dp(3f)
+                        )
+                    }
+                    val imgHolder = FrameLayout(context).apply {
+                        clipToOutline = true
+                        background = PureDrawableFactory.createRoundedRect(0xFF1A1A1D.toInt(), 13f)
+                        addView(
+                            ImageView(context).apply {
+                                setImageResource(icon.previewRes)
+                                scaleType = ImageView.ScaleType.CENTER_CROP
+                            },
+                            LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT.toFloat())
+                        )
+                    }
+                    frame.addView(imgHolder, LayoutHelper.createFrame(54, 54, Gravity.CENTER))
+                    if (selected) {
+                        val badge = TextView(context).apply {
+                            text = "✓"
+                            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f)
+                            typeface = AndroidUtilities.bold()
+                            setTextColor(BalgramSettingsUi.onAccentColor(accent))
+                            gravity = Gravity.CENTER
+                            background = PureDrawableFactory.createCircle(accent)
+                        }
+                        frame.addView(badge, FrameLayout.LayoutParams(AndroidUtilities.dp(18f), AndroidUtilities.dp(18f), Gravity.END or Gravity.BOTTOM))
+                    }
+                    item.addView(frame, LinearLayout.LayoutParams(AndroidUtilities.dp(60f), AndroidUtilities.dp(60f)))
+
+                    item.addView(
+                        TextView(context).apply {
+                            text = icon.title
+                            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f)
+                            typeface = if (selected) AndroidUtilities.bold() else android.graphics.Typeface.DEFAULT
+                            setTextColor(if (selected) accent else textSecondary)
+                            gravity = Gravity.CENTER
+                            maxLines = 1
+                        },
+                        LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                            topMargin = AndroidUtilities.dp(5f)
+                        }
+                    )
+                    row.addView(item, cellWeight)
+                } else {
+                    row.addView(View(context), cellWeight)
+                }
+                index++
+            }
+            card.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
+        }
+        return card
     }
 }

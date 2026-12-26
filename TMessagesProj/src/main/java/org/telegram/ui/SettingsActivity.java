@@ -532,12 +532,13 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         titleView.setText(UserObject.getUserName(user));
         com.balgram.pure.premium.BalgramLocalPremium.applySettingsBadge(titleView, user);
         final StringBuilder sb = new StringBuilder();
-        if (user != null) {
+        if (user != null && !TextUtils.isEmpty(user.phone)) {
             sb.append(com.balgram.pure.data.ayu.AyuMessageManager.maskPhoneNumber(PhoneFormat.getInstance().format("+" + user.phone)));
         }
         final String username = UserObject.getPublicUsername(user);
         if (username != null) {
-            sb.append(" • @").append(username);
+            if (sb.length() > 0) sb.append(" • ");
+            sb.append("@").append(username);
         }
         subtitleView.setText(sb);
 
@@ -570,7 +571,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         return (com.balgram.pure.ui.theme.PureSettingsStyleHelper.isUnifiedSettingsActive() ? 1 : 0)
             | (com.balgram.pure.ui.theme.PureSettingsStyleHelper.shouldUseMinimalAccentIcons() ? 2 : 0)
             | (com.balgram.pure.utils.BalgramTweaksHelper.getSettingsHideSignature() << 4)
-            | (com.balgram.pure.config.BalgramConfig.getSectionCornerRadiusDp() << 16);
+            | (com.balgram.pure.config.BalgramConfig.getSectionCornerRadiusDp() << 16)
+            | (com.balgram.pure.data.ayu.AyuMessageManager.isPhoneHidden() ? (1 << 24) : 0);
     }
 
     private boolean actionBarVisible;
@@ -632,6 +634,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             updateColors();
         }
         lastPureSectionSig = sig;
+        setInfo();
         if (listView.adapter != null) {
             listView.adapter.update(false);
         }

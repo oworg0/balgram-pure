@@ -44,6 +44,8 @@ class TgWsProxySettingsActivity : BaseFragment(), TgWsProxyManager.StatusListene
     private var cfExpanded = false
     private var autoDisableExpanded = false
     private var diagExpanded = false
+    private var lastPingText: String? = null
+    private var isPinging = false
 
     override fun onFragmentCreate(): Boolean {
         TgWsProxyManager.addStatusListener(this)
@@ -148,15 +150,39 @@ class TgWsProxySettingsActivity : BaseFragment(), TgWsProxyManager.StatusListene
             )
         )
         heroCard.addView(titleRow)
+        val snap = TgWsProxyEngine.getSnapshot()
+        val extraDiag = buildString {
+            append(stateSubtitle)
+            append(" · ")
+            append(net.describe())
+            if (snap.lastLatencyMs > 0L) {
+                append(" · ")
+                append(snap.lastLatencyMs)
+                append(" мс")
+            }
+            if (!lastPingText.isNullOrBlank()) {
+                append("\nПинг: ")
+                append(lastPingText)
+            }
+            if (enabled && snap.lastError.isNotEmpty() && snap.state != TgWsProxyEngine.State.ERROR) {
+                append("\nПоследний сбой: ")
+                append(snap.lastError)
+            }
+        }
         heroCard.addView(TextView(context).apply {
-            text = "$stateSubtitle · ${net.describe()}"
+            text = extraDiag
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f)
             setTextColor(textSecondary)
-            maxLines = 2
+            maxLines = 4
+            setLineSpacing(AndroidUtilities.dpf2(1.5f), 1.0f)
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = AndroidUtilities.dp(4f)
         })
 
+        val btnRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         val connectBtnBg = if (enabled) BalgramSettingsUi.dangerColor() else accent
         val connectBtnFg = if (enabled) 0xFFFFFFFF.toInt() else BalgramSettingsUi.onAccentColor(accent)
         val connectBtn = BalgramSettingsUi.createPrimaryButton(
@@ -165,12 +191,30 @@ class TgWsProxySettingsActivity : BaseFragment(), TgWsProxyManager.StatusListene
             bgColor = connectBtnBg,
             fgColor = connectBtnFg
         ) {
-            val next = !BalgramConfig.isTgWsEnabled()
-            BalgramConfig.setTgWsEnabled(next)
-            TgWsProxyManager.onSettingsChanged(restartEngine = true)
+            lastPingText = null
+            TgWsProxyManager.toggle()
             rebuildUi(context)
         }
-        heroCard.addView(connectBtn, LinearLayout.LayoutParams(
+        btnRow.addView(connectBtn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+            rightMargin = AndroidUtilities.dp(8f)
+        })
+        val pingBtn = BalgramSettingsUi.createSecondaryButton(
+            context = context,
+            label = if (isPinging) "Пинг…" else "Пинг",
+            tintColor = accent
+        ) {
+            if (isPinging) return@createSecondaryButton
+            isPinging = true
+            lastPingText = "проверка…"
+            rebuildUi(context)
+            TgWsProxyDiagnostics.measureActiveRoutePing { ok, ms, detail ->
+                isPinging = false
+                lastPingText = if (ok) "$ms мс (OK)" else detail
+                if (parentActivity != null) rebuildUi(context)
+            }
+        }
+        btnRow.addView(pingBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        heroCard.addView(btnRow, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = AndroidUtilities.dp(14f) })

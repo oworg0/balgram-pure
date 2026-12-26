@@ -520,6 +520,13 @@ object BalgramSettingsUi {
             content.setPadding(0, AndroidUtilities.dp(6f), 0, baseBottomPx + bottomInset)
             insets
         }
+        // Automatically scroll to and gently flash a searched setting row if opened from global search.
+        val pendingQuery = com.balgram.pure.ui.search.BalgramSettingsSearchIndex.consumePendingHighlight()
+        if (!pendingQuery.isNullOrBlank()) {
+            scroll.postDelayed({
+                highlightAndScrollToQuery(scroll, content, pendingQuery)
+            }, 220L)
+        }
         return scroll to content
     }
 
@@ -1458,5 +1465,55 @@ object BalgramSettingsUi {
             .setNegativeButton("Отмена", null)
             .create()
         dialogRef.show()
+    }
+
+    private fun highlightAndScrollToQuery(scroll: ScrollView, root: ViewGroup, query: String) {
+        val needle = query.trim().lowercase()
+        if (needle.isEmpty()) return
+        val match = findFirstMatchingTextView(root, needle) ?: return
+        val targetRow = (match.parent as? View)?.let { p ->
+            if (p.parent is ViewGroup && p.height < AndroidUtilities.dp(120f)) p.parent as View else p
+        } ?: match
+        try {
+            val rect = android.graphics.Rect()
+            targetRow.getDrawingRect(rect)
+            root.offsetDescendantRectToMyCoords(targetRow, rect)
+            val scrollY = (rect.top - AndroidUtilities.dp(88f)).coerceAtLeast(0)
+            scroll.smoothScrollTo(0, scrollY)
+
+            val flashColor = PureThemePalette.withAlpha(accentColor(), if (isDark()) 0x38 else 0x22)
+            val origBg = targetRow.background
+            val anim = android.animation.ValueAnimator.ofFloat(1f, 0f).apply {
+                duration = 950L
+                startDelay = 120L
+                addUpdateListener { va ->
+                    val f = va.animatedValue as Float
+                    if (f <= 0.01f) {
+                        targetRow.background = origBg
+                    } else {
+                        val a = ((Color.alpha(flashColor) * f).toInt()).coerceIn(0, 255)
+                        targetRow.setBackgroundColor(Color.argb(a, Color.red(flashColor), Color.green(flashColor), Color.blue(flashColor)))
+                    }
+                }
+            }
+            anim.start()
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun findFirstMatchingTextView(view: View, needle: String): TextView? {
+        if (view is TextView) {
+            val txt = view.text?.toString()?.lowercase().orEmpty()
+            if (txt.isNotEmpty() && txt.contains(needle)) {
+                return view
+            }
+        }
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                val found = findFirstMatchingTextView(view.getChildAt(i), needle)
+                if (found != null) return found
+            }
+        }
+        return null
     }
 }

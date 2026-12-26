@@ -4,19 +4,20 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import com.balgram.pure.config.BalgramConfig
+import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
-import org.telegram.messenger.SharedConfig
+import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.UserConfig
 import org.telegram.tgnet.ConnectionsManager
 import org.telegram.utils.proxy.ProxySettings
 import java.util.concurrent.CopyOnWriteArraySet
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * High-level lifecycle manager for TgWsProxy.
- * Coordinates engine start/stop, network monitoring, VPN/Wi-Fi/Mobile auto-disable rules,
- * and minimal non-invasive routing hooks into Telegram's ConnectionsManager.
- *
- * When BalgramConfig.isTgWsEnabled() is false, Telegram's networking stack runs 100% stock.
+ * High-level lifecycle manager for the built-in proxy bypass ("Обход блокировок").
+ * Runs all socket bind/teardown off the main thread, keeps a lightweight foreground service
+ * alive on Android 14–16, handles Wi-Fi/LTE switches cleanly, and notifies Telegram immediately.
  */
 object TgWsProxyManager {
     enum class PauseReason {
@@ -31,9 +32,13 @@ object TgWsProxyManager {
         fun onStatusChanged()
     }
 
-    private const val TAG = "TgWsManager"
+    private const val TAG = "ProxyManager"
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val managerExecutor = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "balgram-proxy-mgr").apply { isDaemon = true }
+    }
     private val statusListeners = CopyOnWriteArraySet<StatusListener>()
+    private val reconcileSeq = AtomicInteger(0)
 
     @Volatile
     private var initialized = false
@@ -68,7 +73,7 @@ object TgWsProxyManager {
             BalgramConfig.init(ctx)
         }
         if (BalgramConfig.isTgWsEnabled() && BalgramConfig.isTgWsAutoStart()) {
-            reconcile(forceApplyToTelegram = true)
+            scheduleReconcile(forceApplyToTelegram = true, forceRestart = false)
         } else {
             pauseReason = if (BalgramConfig.isTgWsEnabled()) PauseReason.NONE else PauseReason.USER_DISABLED
             notifyStatusChanged()
@@ -76,26 +81,30 @@ object TgWsProxyManager {
     }
 
     @JvmStatic
+    fun toggle(): Boolean {
+        val next = !BalgramConfig.isTgWsEnabled()
+        BalgramConfig.setTgWsEnabled(next)
+        onSettingsChanged(restartEngine = true)
+        return next
+    }
+
+    @JvmStatic
     fun onSettingsChanged(restartEngine: Boolean = true) {
         if (!initialized) {
             ApplicationLoader.applicationContext?.let { init(it) }
         }
-        if (restartEngine) {
-            TgWsProxyEngine.stopPool()
-        }
-        reconcile(forceApplyToTelegram = true, forceRestart = restartEngine)
+        scheduleReconcile(forceApplyToTelegram = true, forceRestart = restartEngine)
     }
 
     @JvmStatic
     fun onTelegramProxyChanged() {
-        // If user manually deleted or changed stock Telegram proxy while TgWsProxy is off, do nothing.
         if (!BalgramConfig.isTgWsEnabled()) return
         notifyStatusChanged()
     }
 
     /**
      * Called from ConnectionsManager.init() for each account.
-     * Returns true if TgWsProxy is actively routing traffic for this account.
+     * Returns true if the built-in proxy is actively routing traffic for this account.
      */
     @JvmStatic
     fun applyProxyIfActive(currentAccount: Int): Boolean {
@@ -112,7 +121,7 @@ object TgWsProxyManager {
     }
 
     /**
-     * Returns true if TgWsProxy currently overrides Telegram's stock proxy settings.
+     * Returns true if the built-in proxy currently overrides Telegram's stock proxy settings.
      */
     @JvmStatic
     fun isActivelyRouting(): Boolean =
@@ -144,8 +153,15 @@ object TgWsProxyManager {
             PauseReason.NONE -> {
                 val snap = TgWsProxyEngine.getSnapshot()
                 when (snap.state) {
-                    TgWsProxyEngine.State.RUNNING -> "Работает • ${snap.boundIp}:${snap.boundPort}"
-                    TgWsProxyEngine.State.STARTING -> "Запуск..."
+                    TgWsProxyEngine.State.RUNNING -> {
+                        val ping = if (snap.lastLatencyMs > 0) " • ${snap.lastLatencyMs} мс" else ""
+                        if (snap.failedAttempts >= 2 && snap.lastError.isNotEmpty()) {
+                            "Сбой: ${snap.lastError}"
+                        } else {
+                            "Работает • ${snap.boundIp}:${snap.boundPort}$ping"
+                        }
+                    }
+                    TgWsProxyEngine.State.STARTING -> "Подключение…"
                     TgWsProxyEngine.State.ERROR -> "Ошибка: ${snap.lastError.ifEmpty { "порт занят" }}"
                     TgWsProxyEngine.State.STOPPED -> "Остановлен"
                 }
@@ -158,14 +174,27 @@ object TgWsProxyManager {
         val shouldPause = computePauseReason(snapshot)
         if (shouldPause != PauseReason.NONE) {
             TgWsProxyLogger.i(TAG, "Auto-pause triggered: $shouldPause (${snapshot.describe()})")
-            reconcile(forceApplyToTelegram = true)
+            scheduleReconcile(forceApplyToTelegram = true, forceRestart = false)
         } else if (pauseReason != PauseReason.NONE && BalgramConfig.isTgWsRestoreOnNetChange()) {
-            TgWsProxyLogger.i(TAG, "Network restored -> resuming TgWsProxy (${snapshot.describe()})")
-            reconcile(forceApplyToTelegram = true)
-        } else if (TgWsProxyEngine.isRunning()) {
-            // Network switched (e.g. Wi-Fi <-> Mobile): drop warm pool so new route applies immediately.
-            TgWsProxyEngine.stopPool()
-            notifyStatusChanged()
+            TgWsProxyLogger.i(TAG, "Network restored -> resuming proxy (${snapshot.describe()})")
+            scheduleReconcile(forceApplyToTelegram = true, forceRestart = false)
+        } else {
+            val seq = reconcileSeq.incrementAndGet()
+            managerExecutor.execute {
+                if (seq != reconcileSeq.get()) return@execute
+                TgWsProxyEngine.onNetworkChanged()
+                if (TgWsProxyEngine.isRunning()) {
+                    val ip = TgWsProxyEngine.getBoundIp()
+                    val port = TgWsProxyEngine.getBoundPort()
+                    if (ip.isNotEmpty() && port > 0) {
+                        applyLocalProxyToAllAccounts(ip, port, nudgeReconnect = true)
+                    }
+                    updateServiceNotification()
+                } else if (BalgramConfig.isTgWsEnabled()) {
+                    reconcileInternal(forceApplyToTelegram = true, forceRestart = false, seq = seq)
+                }
+                notifyStatusChanged()
+            }
         }
     }
 
@@ -182,12 +211,28 @@ object TgWsProxyManager {
         return PauseReason.NONE
     }
 
-    private fun reconcile(forceApplyToTelegram: Boolean, forceRestart: Boolean = false) {
+    private fun scheduleReconcile(forceApplyToTelegram: Boolean, forceRestart: Boolean) {
+        val seq = reconcileSeq.incrementAndGet()
+        // Immediate optimistic status update on UI thread so toggle feels instant.
+        if (!BalgramConfig.isTgWsEnabled()) {
+            pauseReason = PauseReason.USER_DISABLED
+        }
+        notifyStatusChanged()
+        managerExecutor.execute {
+            reconcileInternal(forceApplyToTelegram, forceRestart, seq)
+        }
+    }
+
+    private fun reconcileInternal(forceApplyToTelegram: Boolean, forceRestart: Boolean, seq: Int) {
+        if (seq != reconcileSeq.get()) return
+        val ctx = ApplicationLoader.applicationContext
+
         if (!BalgramConfig.isTgWsEnabled()) {
             val wasActive = engineActiveForTelegram || TgWsProxyEngine.isRunning()
             engineActiveForTelegram = false
             pauseReason = PauseReason.USER_DISABLED
             TgWsProxyEngine.stop()
+            ctx?.let { BalgramProxyService.stop(it) }
             if (wasActive && forceApplyToTelegram) {
                 restoreTelegramStockProxy()
             }
@@ -203,6 +248,7 @@ object TgWsProxyManager {
             val wasActive = engineActiveForTelegram || TgWsProxyEngine.isRunning()
             engineActiveForTelegram = false
             TgWsProxyEngine.stop()
+            ctx?.let { BalgramProxyService.stop(it) }
             if (wasActive && forceApplyToTelegram) {
                 restoreTelegramStockProxy()
             }
@@ -215,15 +261,20 @@ object TgWsProxyManager {
         if (forceRestart && TgWsProxyEngine.isRunning()) {
             TgWsProxyEngine.stop()
         }
+        if (seq != reconcileSeq.get()) return
         val started = TgWsProxyEngine.start(ip, port)
         if (started) {
             engineActiveForTelegram = true
-            if (forceApplyToTelegram) {
-                applyLocalProxyToAllAccounts(ip, TgWsProxyEngine.getBoundPort())
+            val boundIp = TgWsProxyEngine.getBoundIp().ifEmpty { ip }
+            val boundPort = TgWsProxyEngine.getBoundPort()
+            if (forceApplyToTelegram && boundPort > 0) {
+                applyLocalProxyToAllAccounts(boundIp, boundPort, nudgeReconnect = true)
             }
+            ctx?.let { BalgramProxyService.startOrUpdate(it, getStatusSummary()) }
         } else {
             val wasActive = engineActiveForTelegram
             engineActiveForTelegram = false
+            ctx?.let { BalgramProxyService.stop(it) }
             if (wasActive && forceApplyToTelegram) {
                 restoreTelegramStockProxy()
             }
@@ -231,10 +282,29 @@ object TgWsProxyManager {
         notifyStatusChanged()
     }
 
-    private fun applyLocalProxyToAllAccounts(ip: String, port: Int) {
+    private fun updateServiceNotification() {
+        val ctx = ApplicationLoader.applicationContext ?: return
+        if (BalgramConfig.isTgWsEnabled() && engineActiveForTelegram && TgWsProxyEngine.isRunning()) {
+            BalgramProxyService.startOrUpdate(ctx, getStatusSummary())
+        } else {
+            BalgramProxyService.stop(ctx)
+        }
+    }
+
+    private fun applyLocalProxyToAllAccounts(ip: String, port: Int, nudgeReconnect: Boolean) {
         for (a in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
             try {
                 ConnectionsManager.native_setProxySettings(a, ip, port, "", "", "")
+                if (nudgeReconnect && UserConfig.getInstance(a).isClientActivated) {
+                    ConnectionsManager.native_resumeNetwork(a, false)
+                    ConnectionsManager.getInstance(a).checkConnection()
+                }
+            } catch (_: Throwable) {
+            }
+        }
+        AndroidUtilities.runOnUIThread {
+            try {
+                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxySettingsChanged)
             } catch (_: Throwable) {
             }
         }
@@ -247,6 +317,21 @@ object TgWsProxyManager {
             val stockEnabled = prefs.getBoolean("proxy_enabled", false)
             val stockSettings = if (stockEnabled) ProxySettings.fromSharedPreferences(prefs) else null
             ConnectionsManager.setProxySettings(stockEnabled, stockSettings)
+            for (a in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
+                try {
+                    if (UserConfig.getInstance(a).isClientActivated) {
+                        ConnectionsManager.native_resumeNetwork(a, false)
+                        ConnectionsManager.getInstance(a).checkConnection()
+                    }
+                } catch (_: Throwable) {
+                }
+            }
+            AndroidUtilities.runOnUIThread {
+                try {
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxySettingsChanged)
+                } catch (_: Throwable) {
+                }
+            }
             TgWsProxyLogger.i(TAG, "Restored stock Telegram proxy state (enabled=$stockEnabled)")
         } catch (t: Throwable) {
             TgWsProxyLogger.e(TAG, "Failed to restore stock Telegram proxy", t)

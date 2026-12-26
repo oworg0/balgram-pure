@@ -235,11 +235,21 @@ object TgWsProxyRoutes {
             when (mode) {
                 RouteMode.CLOUDFLARE -> {
                     if (cloudflareEnabled) {
+                        val allDomains = cloudflareDomains(customDomains)
                         var added = 0
-                        for (base in cloudflareDomains(customDomains)) {
+                        for (base in allDomains) {
                             val host = "kws$dc.$base"
                             if (!cooldownLookup(host)) {
                                 addUrl("https://$host$apiPath")
+                                added++
+                                if (added >= 4) break
+                            }
+                        }
+                        // If every domain is currently on cooldown, retry up to 2 shuffled domains
+                        // so connectivity recovers immediately once network comes back.
+                        if (added == 0) {
+                            for (base in allDomains) {
+                                addUrl("https://kws$dc.$base$apiPath")
                                 added++
                                 if (added >= 2) break
                             }
@@ -278,5 +288,37 @@ object TgWsProxyRoutes {
             else -> BalgramConfig.getTgWsFallbackRoute()
         }
         return RouteMode.fromKey(raw)
+    }
+
+    @JvmStatic
+    fun classifyFailure(error: Throwable?, httpCode: Int? = null): String {
+        if (httpCode != null) {
+            return when (httpCode) {
+                429 -> "Лимит запросов (HTTP 429)"
+                403 -> "Доступ отклонён (HTTP 403)"
+                404 -> "Неверный путь /apiws (HTTP 404)"
+                502, 503, 504 -> "Сервер недоступен (HTTP $httpCode)"
+                520, 521, 522, 523, 524, 525, 526, 530 -> "Ошибка шлюза Cloudflare (HTTP $httpCode)"
+                else -> "Ошибка HTTP $httpCode"
+            }
+        }
+        if (error == null) return "Нет ответа от сервера"
+        val name = error.javaClass.simpleName
+        val msg = error.message.orEmpty().lowercase(Locale.US)
+        return when {
+            name.contains("UnknownHost", true) || msg.contains("unable to resolve host") ->
+                "DNS не разрешил домен"
+            name.contains("SocketTimeout", true) || msg.contains("timed out") ->
+                "Тайм-аут соединения"
+            name.contains("SSL", true) || name.contains("Cert", true) || msg.contains("handshake") ->
+                "Сброс TLS / возможное ограничение провайдера"
+            name.contains("ConnectException", true) && msg.contains("refused") ->
+                "Соединение отклонено"
+            msg.contains("connection reset") || msg.contains("broken pipe") ->
+                "Соединение сброшено (DPI / обрыв сети)"
+            msg.contains("network is unreachable") || msg.contains("enetunreach") ->
+                "Нет подключения к сети"
+            else -> "$name${error.message?.takeIf { it.isNotBlank() }?.let { ": ${it.take(80)}" } ?: ""}"
+        }
     }
 }

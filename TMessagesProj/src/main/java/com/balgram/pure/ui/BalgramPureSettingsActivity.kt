@@ -9,8 +9,11 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
+import com.balgram.pure.about.BalgramSupportConfig
+import com.balgram.pure.about.BalgramUpdateChecker
 import com.balgram.pure.badges.BalgramBadgeManager
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.data.gid.GidScamBaseManager
@@ -18,13 +21,16 @@ import com.balgram.pure.network.TgWsProxyEngine
 import com.balgram.pure.network.TgWsProxyManager
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.fonts.PureFontManager
+import com.balgram.pure.ui.search.BalgramSettingsSearchIndex
 import com.balgram.pure.ui.theme.PureDrawableFactory
 import com.balgram.pure.ui.theme.PureGraphicsHelper
 import com.balgram.pure.ui.theme.PureThemePalette
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.R
 import org.telegram.messenger.SharedConfig
+import org.telegram.messenger.browser.Browser
 import org.telegram.ui.ActionBar.ActionBar
+import org.telegram.ui.ActionBar.ActionBarMenuItem
 import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.Components.LayoutHelper
 
@@ -39,21 +45,32 @@ import org.telegram.ui.Components.LayoutHelper
  */
 class BalgramPureSettingsActivity : BaseFragment(),
     TgWsProxyManager.StatusListener,
-    GidScamBaseManager.Listener {
+    GidScamBaseManager.Listener,
+    BalgramUpdateChecker.Listener {
 
     private var rootScroll: ScrollView? = null
     private var contentLayout: LinearLayout? = null
+    private var searchQuery: String = ""
 
     override fun onFragmentCreate(): Boolean {
         TgWsProxyManager.addStatusListener(this)
         GidScamBaseManager.addListener(this)
+        BalgramUpdateChecker.addListener(this)
         return super.onFragmentCreate()
     }
 
     override fun onFragmentDestroy() {
         TgWsProxyManager.removeStatusListener(this)
         GidScamBaseManager.removeListener(this)
+        BalgramUpdateChecker.removeListener(this)
         super.onFragmentDestroy()
+    }
+
+    override fun onUpdateStateChanged() {
+        val ctx = parentActivity ?: return
+        AndroidUtilities.runOnUIThread {
+            if (parentActivity != null) rebuildUi(ctx)
+        }
     }
 
     override fun onResume() {
@@ -84,6 +101,27 @@ class BalgramPureSettingsActivity : BaseFragment(),
                 if (id == -1) finishFragment()
             }
         })
+
+        val menu = actionBar.createMenu()
+        val searchItem = menu.addItem(1, R.drawable.outline_header_search)
+            .setIsSearchField(true)
+            .setActionBarMenuItemSearchListener(object : ActionBarMenuItem.ActionBarMenuItemSearchListener() {
+                override fun onSearchExpand() {
+                    searchQuery = ""
+                    parentActivity?.let { rebuildUi(it) }
+                }
+
+                override fun onSearchCollapse() {
+                    searchQuery = ""
+                    parentActivity?.let { rebuildUi(it) }
+                }
+
+                override fun onTextChanged(editText: EditText?) {
+                    searchQuery = editText?.text?.toString().orEmpty()
+                    parentActivity?.let { rebuildUi(it) }
+                }
+            })
+        searchItem.setSearchFieldHint("Поиск по настройкам…")
 
         val (scroll, content) = BalgramSettingsUi.createScrollRoot(context, actionBar, bottomExtraDp = 30)
         rootScroll = scroll
@@ -125,6 +163,100 @@ class BalgramPureSettingsActivity : BaseFragment(),
         val textPrimary = BalgramSettingsUi.textPrimary()
         val textSecondary = BalgramSettingsUi.textSecondary()
 
+        // Search mode: render live filtered index across all balGram Pure sections
+        if (searchQuery.isNotBlank()) {
+            val results = BalgramSettingsSearchIndex.search(searchQuery)
+            container.addView(
+                BalgramSettingsUi.createSectionHeader(
+                    context,
+                    if (results.isEmpty()) "Ничего не найдено" else "Результаты (${results.size})",
+                    topDp = 8f
+                )
+            )
+            if (results.isEmpty()) {
+                container.addView(
+                    BalgramSettingsUi.createHintText(
+                        context,
+                        "По запросу «${searchQuery.trim()}» настроек не найдено. Попробуйте: «тема», «иконки», «прокси», «призрак», «шрифты».",
+                        topDp = 8f,
+                        bottomDp = 12f
+                    )
+                )
+            } else {
+                val searchCard = BalgramSettingsUi.createCard(context)
+                results.forEachIndexed { idx, entry ->
+                    searchCard.addView(
+                        BalgramSettingsUi.createNavRow(
+                            context = context,
+                            title = entry.title,
+                            subtitle = "${entry.section} · ${entry.subtitle}",
+                            iconRes = entry.iconRes,
+                            iconTint = accent,
+                            showDivider = idx < results.lastIndex
+                        ) {
+                            BalgramSettingsSearchIndex.setPendingHighlight(entry.targetQuery)
+                            presentFragment(entry.fragmentFactory())
+                        }
+                    )
+                }
+                BalgramSettingsUi.addCardWithEdges(container, searchCard)
+            }
+            return
+        }
+
+        // Optional update banner when GitHub release is newer
+        val pendingUpdate = BalgramUpdateChecker.getAvailableUpdate(includeDismissed = false)
+        if (pendingUpdate != null) {
+            val updCard = BalgramSettingsUi.createCard(context).apply {
+                setPadding(
+                    AndroidUtilities.dp(14f),
+                    AndroidUtilities.dp(12f),
+                    AndroidUtilities.dp(14f),
+                    AndroidUtilities.dp(12f)
+                )
+            }
+            val topLine = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val dot = BalgramSettingsUi.createStatusDot(context, accent, 8f)
+            (dot.layoutParams as LinearLayout.LayoutParams).rightMargin = AndroidUtilities.dp(8f)
+            topLine.addView(dot)
+            topLine.addView(TextView(context).apply {
+                text = "Доступно обновление ${pendingUpdate.tag}"
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f)
+                typeface = AndroidUtilities.bold()
+                setTextColor(textPrimary)
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            updCard.addView(topLine)
+            val btnRow = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            btnRow.addView(
+                BalgramSettingsUi.createPrimaryButton(
+                    context = context,
+                    label = "Обновить / Скачать",
+                    bgColor = accent,
+                    fgColor = onAccent
+                ) { Browser.openUrl(context, pendingUpdate.apkDownloadUrl) },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    rightMargin = AndroidUtilities.dp(8f)
+                }
+            )
+            btnRow.addView(
+                BalgramSettingsUi.createSecondaryButton(context, "Скрыть", textSecondary) {
+                    BalgramUpdateChecker.dismissCurrentBanner()
+                    rebuildUi(context)
+                },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            )
+            updCard.addView(btnRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = AndroidUtilities.dp(10f)
+            })
+            BalgramSettingsUi.addCardWithEdges(container, updCard, topDp = 6f, bottomDp = 2f)
+        }
+
         // Hero Card with crisp vector emblem and concise non-truncating status chips
         val heroCard = BalgramSettingsUi.createCard(context).apply {
             setPadding(
@@ -138,6 +270,10 @@ class BalgramPureSettingsActivity : BaseFragment(),
         val heroTop = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            background = BalgramSettingsUi.createRowRipple()
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { presentFragment(AboutBalgramActivity()) }
         }
 
         val logoBox = FrameLayout(context).apply {
@@ -204,12 +340,10 @@ class BalgramPureSettingsActivity : BaseFragment(),
                 dotColor = proxyColor,
                 activeAccent = proxyColor
             ) {
-                val next = !BalgramConfig.isTgWsEnabled()
-                BalgramConfig.setTgWsEnabled(next)
-                TgWsProxyManager.onSettingsChanged(restartEngine = true)
+                val next = TgWsProxyManager.toggle()
                 Toast.makeText(
                     context,
-                    if (next) "Встроенный прокси включён" else "Встроенный прокси выключен",
+                    if (next) "Обход блокировок включён" else "Обход блокировок выключен",
                     Toast.LENGTH_SHORT
                 ).show()
                 rebuildUi(context)
@@ -493,8 +627,20 @@ class BalgramPureSettingsActivity : BaseFragment(),
                 valueColor = if (crashCount > 0) BalgramSettingsUi.warningColor() else textSecondary,
                 iconRes = R.drawable.msg_stats,
                 iconTint = 0xFF64748B.toInt(),
-                showDivider = false
+                showDivider = true
             ) { presentFragment(DiagnosticsSettingsActivity()) }
+        )
+        networkCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = "О balGram Pure",
+                subtitle = "Версия, обновления, поддержка, данные",
+                value = "v${BalgramSupportConfig.BALGRAM_VERSION_NAME}",
+                valueColor = accent,
+                iconRes = R.drawable.balgram_logo_mark,
+                iconTint = accent,
+                showDivider = false
+            ) { presentFragment(AboutBalgramActivity()) }
         )
         BalgramSettingsUi.addCardWithEdges(container, networkCard)
 

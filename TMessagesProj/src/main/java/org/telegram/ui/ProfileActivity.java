@@ -8160,6 +8160,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (user == null || user.phone == null || user.phone.length() == 0 || getParentActivity() == null) {
                 return false;
             }
+            if ((myProfile || position == numberRow) && com.balgram.pure.data.ayu.AyuMessageManager.isPhoneHidden()) {
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Номер телефона скрыт в настройках приватности").show();
+                return true;
+            }
 
             if (position == phoneRow && user.phone.startsWith("888")) {
                 final TL_fragment.TL_inputCollectiblePhone input = new TL_fragment.TL_inputCollectiblePhone();
@@ -17271,6 +17275,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             copyButton = getString(R.string.ProfileCopyUsername);
             copiedText = getString(R.string.UsernameCopied);
         } else if (position == phoneRow) {
+            if (myProfile && com.balgram.pure.data.ayu.AyuMessageManager.isPhoneHidden()) {
+                return false;
+            }
             textToCopy = user.phone;
             copiedText = getString(R.string.PhoneCopied);
         } else if (position == birthdayRow) {

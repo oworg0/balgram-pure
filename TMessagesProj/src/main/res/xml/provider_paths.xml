@@ -5,5 +5,7 @@
     <files-path name="cache" path="/cache/"/>
     <files-path name="fonts" path="/fonts/"/>
     <files-path name="balgram_crashes" path="/balgram_crashes/"/>
+    <files-path name="balgram_exports" path="/balgram_exports/"/>
+    <cache-path name="balgram_cache" path="/"/>
     <root-path name="external_files" path="/storage/" />
 </paths>

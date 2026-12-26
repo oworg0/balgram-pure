@@ -464,7 +464,7 @@ class ClassicDrawerView(
                 rightMargin = AndroidUtilities.dp(14f)
             })
             val label = TextView(context).apply {
-                text = ContactsController.formatName(u.first_name, u.last_name)
+                text = ContactsController.formatName(u.first_name, u.last_name).ifBlank { "Аккаунт ${i + 1}" }
                 setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f)
                 typeface = if (i == currentAcc) AndroidUtilities.bold() else Typeface.DEFAULT
                 setTextColor(textPrimary)
@@ -736,6 +736,12 @@ object ClassicDrawerHelper {
             }
         }
         return null
+    }
+
+    @JvmStatic
+    fun refresh() {
+        val dl = drawerRef?.get() ?: return
+        resolveDrawerView(dl)?.refresh(force = true)
     }
 
     @JvmStatic

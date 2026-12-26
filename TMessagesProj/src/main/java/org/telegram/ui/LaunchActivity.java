@@ -2314,8 +2314,21 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                     }
                                     break;
                                 }
+                                case "balgram": {
+                                    if (com.balgram.pure.deeplink.BalgramDeeplinkRouter.handle(this, data)) {
+                                        intent.setAction(null);
+                                        if (progress != null) progress.end();
+                                        return false;
+                                    }
+                                    break;
+                                }
                                 case "tg": {
                                     String url = data.toString();
+                                    if (com.balgram.pure.deeplink.BalgramDeeplinkRouter.handleUrl(this, url)) {
+                                        intent.setAction(null);
+                                        if (progress != null) progress.end();
+                                        return false;
+                                    }
                                     if (url.startsWith("tg:premium_offer") || url.startsWith("tg://premium_offer")) {
                                         String finalUrl = url.replace("tg:premium_offer", "tg://premium_offer");
                                         AndroidUtilities.runOnUIThread(() -> {
@@ -7246,6 +7259,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }
         LocationController.onAppResumed();
         com.balgram.pure.data.gid.GidScamBaseManager.checkAutoUpdateOnLaunch();
+        com.balgram.pure.about.BalgramUpdateChecker.checkOnLaunchIfNeeded(getApplicationContext());
         checkWasMutedByAdmin(true);
         //FileLog.d("UI resume time = " + (SystemClock.elapsedRealtime() - ApplicationLoader.startTime));
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.startAllHeavyOperations, 4096);

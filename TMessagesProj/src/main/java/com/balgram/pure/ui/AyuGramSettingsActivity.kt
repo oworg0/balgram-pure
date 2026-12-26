@@ -882,6 +882,7 @@ class AyuGramSettingsActivity : BaseFragment() {
                 showDivider = true
             ) {
                 BalgramConfig.setAyuHidePhoneNumber(it)
+                com.balgram.pure.data.ayu.AyuMessageManager.notifyPhoneVisibilityChanged()
                 updateLivePreview(context)
             }
         )

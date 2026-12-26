@@ -9,6 +9,9 @@ import org.telegram.messenger.R;
 
 public class LauncherIconController {
     public static void tryFixLauncherIconIfNeeded() {
+        if (com.balgram.pure.icons.BalgramIconManager.isAnyBalgramAliasEnabled(ApplicationLoader.applicationContext)) {
+            return;
+        }
         for (LauncherIcon icon : LauncherIcon.values()) {
             if (isEnabled(icon)) {
                 return;

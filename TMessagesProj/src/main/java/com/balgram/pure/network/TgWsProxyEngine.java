@@ -58,9 +58,15 @@ public final class TgWsProxyEngine {
         public final int poolIdle;
         public final int poolPending;
         public final String lastError;
+        public final long lastLatencyMs;
+        public final String lastConnectedHost;
+        public final long lastSuccessAtMs;
+        public final int failedAttempts;
 
         Snapshot(State state, String boundIp, int boundPort, int activeSessions,
-                 int poolIdle, int poolPending, String lastError) {
+                 int poolIdle, int poolPending, String lastError,
+                 long lastLatencyMs, String lastConnectedHost, long lastSuccessAtMs,
+                 int failedAttempts) {
             this.state = state;
             this.boundIp = boundIp;
             this.boundPort = boundPort;
@@ -68,13 +74,20 @@ public final class TgWsProxyEngine {
             this.poolIdle = poolIdle;
             this.poolPending = poolPending;
             this.lastError = lastError;
+            this.lastLatencyMs = lastLatencyMs;
+            this.lastConnectedHost = lastConnectedHost;
+            this.lastSuccessAtMs = lastSuccessAtMs;
+            this.failedAttempts = failedAttempts;
         }
     }
 
-    private static final String TAG = "TgWsEngine";
+    private static final String TAG = "ProxyEngine";
     private static final int MAX_SESSIONS = 64;
     private static final long MAX_QUEUE = 16L * 1024 * 1024;
-    private static final long COOLDOWN_MS = 45_000L;
+    private static final long COOLDOWN_RATE_LIMIT_MS = 60_000L;
+    private static final long COOLDOWN_ERROR_MS = 30_000L;
+    private static final long COOLDOWN_TIMEOUT_MS = 20_000L;
+    private static final long HANDSHAKE_AWAIT_MS = 7_000L;
 
     private static final Object lifecycleLock = new Object();
     private static final Object poolTimerLock = new Object();
@@ -116,13 +129,13 @@ public final class TgWsProxyEngine {
     private static final class ClientHolder {
         static final OkHttpClient INSTANCE = new OkHttpClient.Builder()
                 .proxy(Proxy.NO_PROXY)
-                .connectTimeout(3, TimeUnit.SECONDS)
+                .connectTimeout(6, TimeUnit.SECONDS)
                 .readTimeout(0, TimeUnit.SECONDS)
-                .writeTimeout(5, TimeUnit.SECONDS)
-                .pingInterval(30, TimeUnit.SECONDS)
+                .writeTimeout(10, TimeUnit.SECONDS)
+                .pingInterval(25, TimeUnit.SECONDS)
                 .followRedirects(false)
                 .followSslRedirects(false)
-                .retryOnConnectionFailure(false)
+                .retryOnConnectionFailure(true)
                 .build();
     }
 
@@ -130,6 +143,11 @@ public final class TgWsProxyEngine {
     private static volatile String boundIp = "";
     private static volatile int boundPort = 0;
     private static volatile String lastError = "";
+    private static volatile long lastLatencyMs = -1L;
+    private static volatile String lastConnectedHost = "";
+    private static volatile long lastSuccessAtMs = 0L;
+    private static final java.util.concurrent.atomic.AtomicInteger failedAttempts =
+            new java.util.concurrent.atomic.AtomicInteger(0);
     private static volatile ServerSocket serverSocket;
     private static volatile Thread acceptThread;
 
@@ -144,7 +162,11 @@ public final class TgWsProxyEngine {
                 sessions.size(),
                 warmPool.idleCount(),
                 warmPool.pendingCount(),
-                lastError
+                lastError,
+                lastLatencyMs,
+                lastConnectedHost,
+                lastSuccessAtMs,
+                failedAttempts.get()
         );
     }
 
@@ -163,21 +185,49 @@ public final class TgWsProxyEngine {
 
     public static boolean start(String ip, int port) {
         synchronized (lifecycleLock) {
-            if (isRunning() && boundIp.equals(ip) && boundPort == port) {
+            if (isRunning() && boundIp.equals(ip) && (boundPort == port || port == 0)) {
                 return true;
             }
             stopLocked();
             state = State.STARTING;
             lastError = "";
+            failedAttempts.set(0);
             try {
-                InetAddress bindAddr = InetAddress.getByName(ip);
-                ServerSocket ss = new ServerSocket(port, MAX_SESSIONS, bindAddr);
+                InetAddress bindAddr;
+                try {
+                    bindAddr = (ip != null && !ip.trim().isEmpty())
+                            ? InetAddress.getByName(ip.trim())
+                            : InetAddress.getLoopbackAddress();
+                } catch (Exception e) {
+                    bindAddr = InetAddress.getLoopbackAddress();
+                }
+                ServerSocket ss = new ServerSocket();
+                // Must be set BEFORE bind() so rapid restarts reuse TIME_WAIT ports cleanly.
                 ss.setReuseAddress(true);
+                boolean fellBackToEphemeral = false;
+                try {
+                    ss.bind(new InetSocketAddress(bindAddr, port), MAX_SESSIONS);
+                } catch (java.net.BindException bindEx) {
+                    if (port == 0) throw bindEx;
+                    TgWsProxyLogger.w(TAG, "Port " + port + " busy, retrying ephemeral port");
+                    try {
+                        ss.close();
+                    } catch (IOException ignored) {
+                    }
+                    ss = new ServerSocket();
+                    ss.setReuseAddress(true);
+                    ss.bind(new InetSocketAddress(bindAddr, 0), MAX_SESSIONS);
+                    fellBackToEphemeral = true;
+                }
                 serverSocket = ss;
-                boundIp = ip;
+                boundIp = bindAddr.getHostAddress() != null ? bindAddr.getHostAddress() : "127.0.0.1";
                 boundPort = ss.getLocalPort();
+                if (fellBackToEphemeral) {
+                    lastError = "Порт " + port + " занят, используется " + boundPort;
+                }
                 state = State.RUNNING;
-                Thread t = new Thread(() -> acceptLoop(ss), "balgram-ws-accept");
+                ServerSocket finalSs = ss;
+                Thread t = new Thread(() -> acceptLoop(finalSs), "balgram-ws-accept");
                 t.setDaemon(true);
                 acceptThread = t;
                 t.start();
@@ -192,6 +242,16 @@ public final class TgWsProxyEngine {
                 return false;
             }
         }
+    }
+
+    public static void onNetworkChanged() {
+        stopPool();
+        cooldowns.clear();
+        try {
+            ClientHolder.INSTANCE.connectionPool().evictAll();
+        } catch (Throwable ignored) {
+        }
+        TgWsProxyLogger.i(TAG, "Cleared WS warm pool, cooldowns, and HTTP pool after network switch");
     }
 
     public static void stop() {
@@ -380,10 +440,16 @@ public final class TgWsProxyEngine {
                         .header("Sec-WebSocket-Protocol", "binary")
                         .build();
                 channel.start(request);
-                boolean finished = channel.done.await(3500, TimeUnit.MILLISECONDS);
+                boolean finished = channel.done.await(HANDSHAKE_AWAIT_MS, TimeUnit.MILLISECONDS);
                 long elapsedMs = SystemClock.elapsedRealtime() - startMs;
                 ready = !cancelled.getAsBoolean() && channel.isOpen();
                 if (ready) {
+                    cooldowns.remove(host);
+                    lastLatencyMs = elapsedMs;
+                    lastConnectedHost = host;
+                    lastSuccessAtMs = System.currentTimeMillis();
+                    failedAttempts.set(0);
+                    lastError = "";
                     if (!warming) {
                         TgWsProxyLogger.d(TAG, "DC" + route.dc + (route.media ? " media" : "")
                                 + " WS open: " + host + " (" + elapsedMs + "ms)");
@@ -391,18 +457,32 @@ public final class TgWsProxyEngine {
                     return channel;
                 }
                 if (channel.rateLimited) {
-                    cooldowns.put(host, SystemClock.elapsedRealtime() + COOLDOWN_MS);
-                    TgWsProxyLogger.w(TAG, "DC" + route.dc + " HTTP 429 cooldown 45s on " + host
+                    cooldowns.put(host, SystemClock.elapsedRealtime() + COOLDOWN_RATE_LIMIT_MS);
+                    lastError = TgWsProxyRoutes.classifyFailure(null, 429);
+                    TgWsProxyLogger.w(TAG, "DC" + route.dc + " HTTP 429 cooldown 60s on " + host
                             + " (" + elapsedMs + "ms) — " + channel.failureSummary(finished));
-                } else if (!cancelled.getAsBoolean() && !warming) {
-                    TgWsProxyLogger.w(TAG, "DC" + route.dc + " WS handshake failed: " + host
-                            + " (" + elapsedMs + "ms) — " + channel.failureSummary(finished));
+                } else if (!cancelled.getAsBoolean()) {
+                    long cdMs = !finished ? COOLDOWN_TIMEOUT_MS : COOLDOWN_ERROR_MS;
+                    cooldowns.put(host, SystemClock.elapsedRealtime() + cdMs);
+                    if (!warming) {
+                        failedAttempts.incrementAndGet();
+                        lastError = !finished
+                                ? "Тайм-аут WS (" + host + ")"
+                                : (channel.classifiedError.isEmpty() ? channel.failureSummary(true) : channel.classifiedError);
+                        TgWsProxyLogger.w(TAG, "DC" + route.dc + " WS handshake failed: " + host
+                                + " (" + elapsedMs + "ms) — " + channel.failureSummary(finished));
+                    }
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 return null;
             } catch (Throwable t) {
                 long elapsedMs = SystemClock.elapsedRealtime() - startMs;
+                cooldowns.put(host, SystemClock.elapsedRealtime() + COOLDOWN_ERROR_MS);
+                if (!warming) {
+                    failedAttempts.incrementAndGet();
+                    lastError = TgWsProxyRoutes.classifyFailure(t, null);
+                }
                 TgWsProxyLogger.w(TAG, "DC" + route.dc + " WS handshake exception: " + host
                         + " (" + elapsedMs + "ms) — " + formatThrowable(t));
             } finally {
@@ -451,6 +531,7 @@ public final class TgWsProxyEngine {
         volatile WebSocket socket;
         volatile boolean rateLimited;
         volatile String failureDetail = "";
+        volatile String classifiedError = "";
         volatile String closeDetail = "";
         private boolean opened;
         private boolean terminated;
@@ -568,6 +649,7 @@ public final class TgWsProxyEngine {
         @Override
         public void onFailure(WebSocket ws, Throwable error, Response response) {
             rateLimited = response != null && response.code() == 429;
+            classifiedError = TgWsProxyRoutes.classifyFailure(error, response != null ? response.code() : null);
             StringBuilder sb = new StringBuilder();
             if (response != null) {
                 sb.append("HTTP ").append(response.code());
@@ -710,6 +792,9 @@ public final class TgWsProxyEngine {
                     TgWsProxyLogger.i(TAG, "DC" + dc + " WS unavailable -> TCP fallback");
                     bridgeTcp(target, initHeader, dc);
                 } else {
+                    if (lastError.isEmpty()) {
+                        lastError = "Все WebSocket-маршруты недоступны (TCP fallback выключен)";
+                    }
                     TgWsProxyLogger.w(TAG, "DC" + dc + " WS unavailable and TCP fallback disabled");
                 }
             } catch (EOFException ignored) {
