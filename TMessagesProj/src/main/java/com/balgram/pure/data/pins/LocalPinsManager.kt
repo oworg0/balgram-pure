@@ -9,6 +9,7 @@ import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.MessagesController
 import org.telegram.messenger.NotificationCenter
@@ -257,9 +258,9 @@ object LocalPinsManager {
         val currentlyPinned = isPinned(account, dialogId)
         val item = ActionBarMenuSubItem(context, false, false)
         if (currentlyPinned) {
-            item.setTextAndIcon("Открепить локально", R.drawable.msg_unpin)
+            item.setTextAndIcon(BalgramLocale.tr("Открепить локально", "Unpin locally"), R.drawable.msg_unpin)
         } else {
-            item.setTextAndIcon("Закрепить локально", R.drawable.msg_pin)
+            item.setTextAndIcon(BalgramLocale.tr("Закрепить локально", "Pin locally"), R.drawable.msg_pin)
         }
         item.setMinimumWidth(160)
         item.setOnClickListener {

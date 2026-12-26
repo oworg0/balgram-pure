@@ -1,6 +1,7 @@
 package com.balgram.pure.ui.fonts
 
 import android.content.Context
+import com.balgram.pure.i18n.BalgramLocale
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.telegram.messenger.AndroidUtilities
@@ -52,9 +53,9 @@ object GoogleFontsDownloader {
             .build()
         client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) {
-                throw IllegalStateException("Сервер вернул ошибку HTTP ${resp.code}")
+                throw IllegalStateException(BalgramLocale.trFmt("Сервер вернул ошибку HTTP %d", "Server returned HTTP %d", resp.code))
             }
-            val body = resp.body ?: throw IllegalStateException("Пустой ответ сервера")
+            val body = resp.body ?: throw IllegalStateException(BalgramLocale.tr("Пустой ответ сервера", "Empty server response"))
             val contentLength = body.contentLength()
             var readTotal = 0L
             var lastReported = -1
@@ -140,7 +141,7 @@ object GoogleFontsDownloader {
                     val err = PureFontManager.validateFontFile(tmpFile)
                     if (err != null) {
                         if (weight == FontWeight.REGULAR) {
-                            throw IllegalStateException("Файл не прошёл проверку: $err")
+                            throw IllegalStateException(BalgramLocale.trFmt("Файл не прошёл проверку: %s", "File validation failed: %s", err))
                         }
                         tmpFile.delete()
                         continue
@@ -149,7 +150,7 @@ object GoogleFontsDownloader {
                 }
 
                 if (!downloaded.containsKey(FontWeight.REGULAR)) {
-                    throw IllegalStateException("Основной файл шрифта не загружен")
+                    throw IllegalStateException(BalgramLocale.tr("Основной файл шрифта не загружен", "Primary font file failed to download"))
                 }
 
                 if (targetDir.exists()) targetDir.deleteRecursively()
@@ -175,7 +176,7 @@ object GoogleFontsDownloader {
                 )
                 PureFontManager.invalidateInstalledCache()
                 val installed = PureFontManager.getFamily(entry.id, appContext)
-                    ?: throw IllegalStateException("Не удалось зарегистрировать шрифт")
+                    ?: throw IllegalStateException(BalgramLocale.tr("Не удалось зарегистрировать шрифт", "Failed to register font"))
 
                 activeProgress.remove(entry.id)
                 AndroidUtilities.runOnUIThread {
@@ -185,9 +186,9 @@ object GoogleFontsDownloader {
             } catch (t: Throwable) {
                 activeProgress.remove(entry.id)
                 val msg = when (t) {
-                    is UnknownHostException -> "Нет подключения к интернету или сервер недоступен"
-                    is SocketTimeoutException -> "Превышено время ожидания загрузки"
-                    else -> t.message?.takeIf { it.isNotBlank() } ?: "Не удалось скачать шрифт"
+                    is UnknownHostException -> BalgramLocale.tr("Нет подключения к интернету или сервер недоступен", "No internet connection or server unavailable")
+                    is SocketTimeoutException -> BalgramLocale.tr("Превышено время ожидания загрузки", "Download timed out")
+                    else -> t.message?.takeIf { it.isNotBlank() } ?: BalgramLocale.tr("Не удалось скачать шрифт", "Failed to download font")
                 }
                 AndroidUtilities.runOnUIThread {
                     callback.onError(entry.id, msg)

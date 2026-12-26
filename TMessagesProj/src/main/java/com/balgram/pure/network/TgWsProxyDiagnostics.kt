@@ -4,6 +4,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -69,7 +70,13 @@ object TgWsProxyDiagnostics {
         executor.execute {
             val net = TgWsProxyNetworkMonitor.getSnapshot()
             if (!net.isOnline) {
-                mainHandler.post { callback.onResult(false, -1L, "Нет подключения к сети") }
+                mainHandler.post {
+                    callback.onResult(
+                        false,
+                        -1L,
+                        BalgramLocale.tr("Нет подключения к сети", "No network connection")
+                    )
+                }
                 return@execute
             }
             val primary = TgWsProxyRoutes.activeRouteForNetwork(net)
@@ -97,30 +104,58 @@ object TgWsProxyDiagnostics {
         val sb = StringBuilder()
         val net = TgWsProxyNetworkMonitor.getSnapshot()
         val snap = TgWsProxyEngine.getSnapshot()
-        sb.appendLine("Статус: ${TgWsProxyManager.getStatusSummary()}")
-        sb.appendLine("Сеть: ${net.describe()}")
-        sb.appendLine("Активный маршрут: ${TgWsProxyRoutes.activeRouteForNetwork(net).title}")
-        sb.appendLine("Резервный маршрут: ${TgWsProxyRoutes.RouteMode.fromKey(BalgramConfig.getTgWsFallbackRoute()).title}")
+        sb.appendLine(
+            "${BalgramLocale.tr("Статус", "Status")}: ${TgWsProxyManager.getStatusSummary()}"
+        )
+        sb.appendLine(
+            "${BalgramLocale.tr("Сеть", "Network")}: ${net.describe()}"
+        )
+        sb.appendLine(
+            "${BalgramLocale.tr("Активный маршрут", "Active route")}: ${TgWsProxyRoutes.activeRouteForNetwork(net).title}"
+        )
+        sb.appendLine(
+            "${BalgramLocale.tr("Резервный маршрут", "Fallback route")}: ${TgWsProxyRoutes.RouteMode.fromKey(BalgramConfig.getTgWsFallbackRoute()).title}"
+        )
         sb.appendLine()
 
         // 1. Local SOCKS5 handshake check
         val localIp = snap.boundIp.ifEmpty { BalgramConfig.getTgWsLocalIp() }
         val localPort = if (snap.boundPort > 0) snap.boundPort else BalgramConfig.getTgWsLocalPort()
         val localRes = testLocalSocks5(localIp, localPort, 1500)
-        sb.appendLine("1) Локальный SOCKS5 ($localIp:$localPort):")
+        sb.appendLine(
+            BalgramLocale.tr(
+                "1) Локальный SOCKS5 ($localIp:$localPort):",
+                "1) Local SOCKS5 ($localIp:$localPort):"
+            )
+        )
         sb.appendLine("   " + formatProbe(localRes))
 
         // 2. Direct Telegram DC TCP checks
         val dc2Tcp = testTcp("149.154.167.50", 443, 3000)
         val dc4Tcp = testTcp("149.154.175.50", 443, 3000)
-        sb.appendLine("2) Telegram DC2 напрямую (TCP 149.154.167.50:443):")
+        sb.appendLine(
+            BalgramLocale.tr(
+                "2) Telegram DC2 напрямую (TCP 149.154.167.50:443):",
+                "2) Direct Telegram DC2 (TCP 149.154.167.50:443):"
+            )
+        )
         sb.appendLine("   " + formatProbe(dc2Tcp))
-        sb.appendLine("3) Telegram DC4 напрямую (TCP 149.154.175.50:443):")
+        sb.appendLine(
+            BalgramLocale.tr(
+                "3) Telegram DC4 напрямую (TCP 149.154.175.50:443):",
+                "3) Direct Telegram DC4 (TCP 149.154.175.50:443):"
+            )
+        )
         sb.appendLine("   " + formatProbe(dc4Tcp))
 
         // 3. Direct Telegram WSS check
         val directWss = probeWebSocket("https://kws2.web.telegram.org/apiws")
-        sb.appendLine("4) Telegram WSS напрямую (kws2.web.telegram.org):")
+        sb.appendLine(
+            BalgramLocale.tr(
+                "4) Telegram WSS напрямую (kws2.web.telegram.org):",
+                "4) Direct Telegram WSS (kws2.web.telegram.org):"
+            )
+        )
         sb.appendLine("   " + formatProbe(directWss))
 
         // 4. Cloudflare WSS check (up to 2 distinct domains)
@@ -137,10 +172,20 @@ object TgWsProxyDiagnostics {
                     sb.appendLine("   • $domain: ${formatProbe(res)}")
                 }
             } else {
-                sb.appendLine("5) Cloudflare WSS: пул доменов пуст")
+                sb.appendLine(
+                    BalgramLocale.tr(
+                        "5) Cloudflare WSS: пул доменов пуст",
+                        "5) Cloudflare WSS: domain pool is empty"
+                    )
+                )
             }
         } else {
-            sb.appendLine("5) Cloudflare WSS: выключен в настройках")
+            sb.appendLine(
+                BalgramLocale.tr(
+                    "5) Cloudflare WSS: выключен в настройках",
+                    "5) Cloudflare WSS: disabled in settings"
+                )
+            )
         }
 
         // 5. Cloudflare Worker check
@@ -161,56 +206,100 @@ object TgWsProxyDiagnostics {
                 workerOk = wRes.ok
                 sb.appendLine("   " + formatProbe(wRes))
             } else {
-                sb.appendLine("   ❌ Некорректный URL Worker")
+                sb.appendLine(
+                    BalgramLocale.tr(
+                        "   ❌ Некорректный URL Worker",
+                        "   ❌ Invalid Worker URL"
+                    )
+                )
             }
         } else {
-            sb.appendLine("6) Cloudflare Worker: не задан")
+            sb.appendLine(
+                BalgramLocale.tr(
+                    "6) Cloudflare Worker: не задан",
+                    "6) Cloudflare Worker: not configured"
+                )
+            )
         }
 
         // 6. Pool & sessions snapshot
         sb.appendLine()
-        sb.appendLine("Активные сессии: ${snap.activeSessions}")
-        sb.appendLine("WS-пул (цель / idle / pending): ${BalgramConfig.getTgWsPoolSize()} / ${snap.poolIdle} / ${snap.poolPending}")
+        sb.appendLine(
+            "${BalgramLocale.tr("Активные сессии", "Active sessions")}: ${snap.activeSessions}"
+        )
+        sb.appendLine(
+            "${BalgramLocale.tr("WS-пул (цель / idle / pending)", "WS pool (target / idle / pending)")}: ${BalgramConfig.getTgWsPoolSize()} / ${snap.poolIdle} / ${snap.poolPending}"
+        )
         if (snap.lastConnectedHost.isNotEmpty()) {
-            sb.appendLine("Последний успешный узел: ${snap.lastConnectedHost} (${snap.lastLatencyMs} мс)")
+            val ms = BalgramLocale.tr("мс", "ms")
+            sb.appendLine(
+                "${BalgramLocale.tr("Последний успешный узел", "Last successful host")}: ${snap.lastConnectedHost} (${snap.lastLatencyMs} $ms)"
+            )
         }
         if (snap.lastError.isNotEmpty()) {
-            sb.appendLine("Последняя ошибка: ${snap.lastError}")
+            sb.appendLine(
+                "${BalgramLocale.tr("Последняя ошибка", "Last error")}: ${snap.lastError}"
+            )
         }
 
         // 7. Diagnosis hint
         sb.appendLine()
-        sb.appendLine("Диагноз:")
+        sb.appendLine(BalgramLocale.tr("Диагноз:", "Diagnosis:"))
+        val msUnit = BalgramLocale.tr("мс", "ms")
         val diagnosis = when {
             !net.isOnline ->
-                "Нет подключения к интернету. Проверьте Wi-Fi или мобильные данные."
+                BalgramLocale.tr(
+                    "Нет подключения к интернету. Проверьте Wi-Fi или мобильные данные.",
+                    "No internet connection. Check Wi-Fi or mobile data."
+                )
             !localRes.ok && BalgramConfig.isTgWsEnabled() ->
-                "Локальный прокси-порт не отвечает. Выключите и снова включите «Обход блокировок»."
+                BalgramLocale.tr(
+                    "Локальный прокси-порт не отвечает. Выключите и снова включите «Обход блокировок».",
+                    "Local proxy port is not responding. Turn \"Proxy bypass\" off and back on."
+                )
             !dc2Tcp.ok && !dc4Tcp.ok && cfOk ->
-                "Прямой TCP к Telegram недоступен, но Cloudflare WSS работает — используйте маршрут «Cloudflare»."
+                BalgramLocale.tr(
+                    "Прямой TCP к Telegram недоступен, но Cloudflare WSS работает — используйте маршрут «Cloudflare».",
+                    "Direct TCP to Telegram is unreachable, but Cloudflare WSS works — use the \"Cloudflare\" route."
+                )
             !dc2Tcp.ok && !dc4Tcp.ok && workerOk ->
-                "Прямой TCP недоступен, но отвечает ваш Worker — выберите маршрут «CF Worker»."
+                BalgramLocale.tr(
+                    "Прямой TCP недоступен, но отвечает ваш Worker — выберите маршрут «CF Worker».",
+                    "Direct TCP is unreachable, but your Worker responds — choose the \"CF Worker\" route."
+                )
             !directWss.ok && !cfOk && !workerOk ->
-                "Ни один WebSocket-маршрут не ответил. Возможен сбой DNS, DPI/сброс TLS провайдером или блокировка доменов. Попробуйте сменить сеть, включить VPN или настроить свой Cloudflare Worker."
+                BalgramLocale.tr(
+                    "Ни один WebSocket-маршрут не ответил. Возможен сбой DNS, DPI/сброс TLS провайдером или блокировка доменов. Попробуйте сменить сеть, включить VPN или настроить свой Cloudflare Worker.",
+                    "No WebSocket route responded. This may be a DNS failure, ISP DPI/TLS reset, or blocked domains. Try switching networks, enabling a VPN, or configuring your own Cloudflare Worker."
+                )
             dc2Tcp.ok || directWss.ok ->
-                "Прямое соединение с Telegram доступно (${if (directWss.ok) "${directWss.latencyMs} мс WSS" else "${dc2Tcp.latencyMs} мс TCP"})."
+                BalgramLocale.tr(
+                    "Прямое соединение с Telegram доступно (${if (directWss.ok) "${directWss.latencyMs} $msUnit WSS" else "${dc2Tcp.latencyMs} $msUnit TCP"}).",
+                    "Direct connection to Telegram is available (${if (directWss.ok) "${directWss.latencyMs} $msUnit WSS" else "${dc2Tcp.latencyMs} $msUnit TCP"})."
+                )
             else ->
-                "Соединение работает частично. Проверьте журнал при обрывах."
+                BalgramLocale.tr(
+                    "Соединение работает частично. Проверьте журнал при обрывах.",
+                    "Connection is partially working. Check the log if drops occur."
+                )
         }
         sb.appendLine("   $diagnosis")
         return sb.toString().trim()
     }
 
     private fun formatProbe(result: ProbeResult): String {
+        val ms = BalgramLocale.tr("мс", "ms")
         return if (result.ok) {
-            "✅ OK (${result.latencyMs} мс${if (result.detail.isNotEmpty()) ", ${result.detail}" else ""})"
+            "✅ OK (${result.latencyMs} $ms${if (result.detail.isNotEmpty()) ", ${result.detail}" else ""})"
         } else {
-            "❌ ${result.detail} (${result.latencyMs} мс)"
+            "❌ ${result.detail} (${result.latencyMs} $ms)"
         }
     }
 
     private fun testLocalSocks5(host: String, port: Int, timeoutMs: Int): ProbeResult {
-        if (port <= 0) return ProbeResult(false, 0L, "Слушатель не запущен")
+        if (port <= 0) {
+            return ProbeResult(false, 0L, BalgramLocale.tr("Слушатель не запущен", "Listener not running"))
+        }
         val start = SystemClock.elapsedRealtime()
         return try {
             Socket(Proxy.NO_PROXY).use { socket ->
@@ -227,7 +316,14 @@ object TgWsProxyDiagnostics {
                 if (b0 == 0x05 && b1 == 0x00) {
                     ProbeResult(true, elapsed, "SOCKS5 handshake OK")
                 } else {
-                    ProbeResult(false, elapsed, "Неверный ответ SOCKS5 ($b0, $b1)")
+                    ProbeResult(
+                        false,
+                        elapsed,
+                        BalgramLocale.tr(
+                            "Неверный ответ SOCKS5 ($b0, $b1)",
+                            "Invalid SOCKS5 reply ($b0, $b1)"
+                        )
+                    )
                 }
             }
         } catch (t: Throwable) {
@@ -253,7 +349,7 @@ object TgWsProxyDiagnostics {
         val latch = CountDownLatch(1)
         val ok = AtomicBoolean(false)
         val latency = AtomicLong(0L)
-        val detail = AtomicReference("Тайм-аут соединения")
+        val detail = AtomicReference(BalgramLocale.tr("Тайм-аут соединения", "Connection timed out"))
         val request = Request.Builder()
             .url(url)
             .header("Sec-WebSocket-Protocol", "binary")

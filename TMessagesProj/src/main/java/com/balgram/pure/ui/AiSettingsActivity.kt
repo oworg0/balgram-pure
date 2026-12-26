@@ -15,6 +15,7 @@ import com.balgram.pure.ai.BalgramAiClient
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.config.BalgramConfig.AiPreset
 import com.balgram.pure.config.BalgramConfig.AiProvider
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.R
@@ -53,7 +54,7 @@ class AiSettingsActivity : BaseFragment() {
     override fun createView(context: Context): View {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back)
         actionBar.setAllowOverlayTitle(true)
-        actionBar.setTitle("AI-ассистент")
+        actionBar.setTitle(BalgramLocale.tr("AI-ассистент", "AI Assistant"))
         actionBar.setActionBarMenuOnItemClick(object : ActionBar.ActionBarMenuOnItemClick() {
             override fun onItemClick(id: Int) {
                 if (id == -1) finishFragment()
@@ -72,6 +73,7 @@ class AiSettingsActivity : BaseFragment() {
     private fun rebuildUi(context: Context) {
         val container = contentLayout ?: return
         container.removeAllViews()
+        actionBar.setTitle(BalgramLocale.tr("AI-ассистент", "AI Assistant"))
         BalgramSettingsUi.refreshScaffold(rootScroll, actionBar)
 
         val accent = BalgramSettingsUi.accentColor()
@@ -81,13 +83,13 @@ class AiSettingsActivity : BaseFragment() {
         val dependentViews = ArrayList<View>()
 
         // 1. Основное
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Основное", topDp = 10f))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Основное", "General"), topDp = 10f))
         val mainCard = BalgramSettingsUi.createCard(context)
         mainCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Включить AI-ассистент",
-                subtitle = "Меню сообщений, пересказ и .ai",
+                title = BalgramLocale.tr("Включить AI-ассистент", "Enable AI Assistant"),
+                subtitle = BalgramLocale.tr("Меню сообщений, пересказ и .ai", "Message menu, summaries, and .ai"),
                 checked = aiEnabled,
                 showDivider = false
             ) { enabled ->
@@ -98,7 +100,7 @@ class AiSettingsActivity : BaseFragment() {
         BalgramSettingsUi.addCardWithEdges(container, mainCard)
 
         // 2. Провайдер
-        val providerHeader = BalgramSettingsUi.createSectionHeader(context, "Провайдер")
+        val providerHeader = BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Провайдер", "Provider"))
         container.addView(providerHeader)
         dependentViews.add(providerHeader)
         val providerCard = BalgramSettingsUi.createCard(context)
@@ -131,7 +133,7 @@ class AiSettingsActivity : BaseFragment() {
 
         // Presets for OpenAI-compatible mode
         if (provider == AiProvider.OPENAI_COMPAT) {
-            val presetHeader = BalgramSettingsUi.createSectionHeader(context, "Пресет")
+            val presetHeader = BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Пресет", "Preset"))
             container.addView(presetHeader)
             dependentViews.add(presetHeader)
             val presetCard = BalgramSettingsUi.createCard(context).apply {
@@ -183,7 +185,7 @@ class AiSettingsActivity : BaseFragment() {
         }
 
         // 3. Параметры подключения
-        val connHeader = BalgramSettingsUi.createSectionHeader(context, "Подключение")
+        val connHeader = BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Подключение", "Connection"))
         container.addView(connHeader)
         dependentViews.add(connHeader)
         val connCard = BalgramSettingsUi.createCard(context)
@@ -193,7 +195,7 @@ class AiSettingsActivity : BaseFragment() {
             BalgramSettingsUi.createNavRow(
                 context = context,
                 title = "Base URL",
-                subtitle = baseUrl.ifBlank { "Не задан" },
+                subtitle = baseUrl.ifBlank { BalgramLocale.tr("Не задан", "Not set") },
                 showDivider = true
             ) {
                 showTextEditDialog(
@@ -221,9 +223,9 @@ class AiSettingsActivity : BaseFragment() {
         connCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "API-ключ",
+                title = BalgramLocale.tr("API-ключ", "API Key"),
                 subtitle = if (provider == AiProvider.OPENAI_COMPAT && preset == AiPreset.OLLAMA && apiKey.isEmpty()) {
-                    "Не нужен для Ollama"
+                    BalgramLocale.tr("Не нужен для Ollama", "Not required for Ollama")
                 } else null,
                 value = maskApiKey(apiKey),
                 valueColor = if (apiKey.isNotEmpty()) accent else BalgramSettingsUi.textSecondary(),
@@ -235,8 +237,8 @@ class AiSettingsActivity : BaseFragment() {
         connCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Модель",
-                value = model.ifBlank { "Не задана" },
+                title = BalgramLocale.tr("Модель", "Model"),
+                value = model.ifBlank { BalgramLocale.tr("Не задана", "Not set") },
                 valueColor = accent,
                 showDivider = false
             ) { showModelPickerDialog(context, preset, model) }
@@ -245,7 +247,7 @@ class AiSettingsActivity : BaseFragment() {
         dependentViews.add(connCard)
 
         // 4. Поведение
-        val behaviorHeader = BalgramSettingsUi.createSectionHeader(context, "Поведение")
+        val behaviorHeader = BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Поведение", "Behavior"))
         container.addView(behaviorHeader)
         dependentViews.add(behaviorHeader)
         val behaviorCard = BalgramSettingsUi.createCard(context)
@@ -254,8 +256,8 @@ class AiSettingsActivity : BaseFragment() {
         behaviorCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Системный промпт",
-                subtitle = sysPrompt.ifBlank { "По умолчанию" },
+                title = BalgramLocale.tr("Системный промпт", "System prompt"),
+                subtitle = sysPrompt.ifBlank { BalgramLocale.tr("По умолчанию", "Default") },
                 showDivider = true
             ) { showSystemPromptDialog(context, sysPrompt) }
         )
@@ -284,7 +286,11 @@ class AiSettingsActivity : BaseFragment() {
         val m = BalgramSettingsUi.sideMarginPx()
         val testBtn = BalgramSettingsUi.createPrimaryButton(
             context = context,
-            label = if (isTesting) "Проверка…" else "Проверить подключение",
+            label = if (isTesting) {
+                BalgramLocale.tr("Проверка…", "Testing…")
+            } else {
+                BalgramLocale.tr("Проверить подключение", "Test connection")
+            },
             loading = isTesting,
             enabled = !isTesting
         ) { runConnectionTest(context) }
@@ -322,7 +328,10 @@ class AiSettingsActivity : BaseFragment() {
         container.addView(
             BalgramSettingsUi.createHintText(
                 context,
-                "Меню сообщения, ⋮ «Пересказать» или префикс .ai.",
+                BalgramLocale.tr(
+                    "Меню сообщения, ⋮ «Пересказать» или префикс .ai.",
+                    "Message menu, ⋮ Summarize, or .ai prefix."
+                ),
                 topDp = 12f,
                 bottomDp = 8f
             )
@@ -343,7 +352,7 @@ class AiSettingsActivity : BaseFragment() {
     private fun runConnectionTest(context: Context) {
         activeTestHandle?.cancel()
         isTesting = true
-        testStatusText = "Отправляю тестовый запрос…"
+        testStatusText = BalgramLocale.tr("Отправляю тестовый запрос…", "Sending test request…")
         testStatusOk = null
         rebuildUi(context)
 
@@ -351,10 +360,15 @@ class AiSettingsActivity : BaseFragment() {
             isTesting = false
             result.onSuccess { res ->
                 testStatusOk = true
-                testStatusText = "Подключено · ${res.latencyMs} мс · ${res.model}"
+                testStatusText = BalgramLocale.trFmt(
+                    "Подключено · %d мс · %s",
+                    "Connected · %d ms · %s",
+                    res.latencyMs,
+                    res.model
+                )
             }.onFailure { err ->
                 testStatusOk = false
-                testStatusText = err.message ?: "Ошибка подключения"
+                testStatusText = err.message ?: BalgramLocale.tr("Ошибка подключения", "Connection failed")
             }
             parentActivity?.let { rebuildUi(it) }
         }
@@ -376,7 +390,7 @@ class AiSettingsActivity : BaseFragment() {
             setSelection(text.length)
         }
         val showToggle = CheckBox(context).apply {
-            text = "Показать ключ"
+            text = BalgramLocale.tr("Показать ключ", "Show key")
             setTextColor(BalgramSettingsUi.textSecondary())
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f)
             setOnCheckedChangeListener { _, isChecked ->
@@ -393,16 +407,16 @@ class AiSettingsActivity : BaseFragment() {
         wrap.addView(showToggle, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0f, 6f, 0f, 0f))
 
         AlertDialog.Builder(context)
-            .setTitle("API-ключ")
+            .setTitle(BalgramLocale.tr("API-ключ", "API Key"))
             .setView(wrap)
-            .setNegativeButton("Отмена", null)
-            .setNeutralButton("Очистить") { _, _ ->
+            .setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
+            .setNeutralButton(BalgramLocale.tr("Очистить", "Clear")) { _, _ ->
                 BalgramConfig.setAiApiKey("")
                 testStatusText = ""
                 testStatusOk = null
                 rebuildUi(context)
             }
-            .setPositiveButton("Сохранить") { _, _ ->
+            .setPositiveButton(BalgramLocale.tr("Сохранить", "Save")) { _, _ ->
                 BalgramConfig.setAiApiKey(input.text?.toString()?.trim().orEmpty())
                 testStatusText = ""
                 testStatusOk = null
@@ -413,15 +427,15 @@ class AiSettingsActivity : BaseFragment() {
 
     private fun showModelPickerDialog(context: Context, preset: AiPreset, currentModel: String) {
         val suggested = preset.suggestedModels
-        val items = (suggested + "Ввести вручную…").toTypedArray()
+        val items = (suggested + BalgramLocale.tr("Ввести вручную…", "Enter manually…")).toTypedArray()
         val selectedIdx = suggested.indexOf(currentModel)
-        BalgramSettingsUi.showSingleChoiceDialog(context, "Модель", items, selectedIdx) { which ->
+        BalgramSettingsUi.showSingleChoiceDialog(context, BalgramLocale.tr("Модель", "Model"), items, selectedIdx) { which ->
             if (which == suggested.size) {
                 showTextEditDialog(
                     context = context,
-                    title = "Имя модели",
+                    title = BalgramLocale.tr("Имя модели", "Model name"),
                     initialValue = currentModel,
-                    hint = "Например: gpt-4o-mini",
+                    hint = BalgramLocale.tr("Например: gpt-4o-mini", "e.g., gpt-4o-mini"),
                     multiline = false
                 ) { value ->
                     if (value.isNotBlank()) {
@@ -443,7 +457,7 @@ class AiSettingsActivity : BaseFragment() {
     private fun showSystemPromptDialog(context: Context, current: String) {
         val input = EditText(context).apply {
             setText(current)
-            hint = "Инструкция для модели"
+            hint = BalgramLocale.tr("Инструкция для модели", "Instructions for the model")
             setTextColor(BalgramSettingsUi.textPrimary())
             setHintTextColor(BalgramSettingsUi.textHint())
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f)
@@ -454,14 +468,14 @@ class AiSettingsActivity : BaseFragment() {
             setSelection(text.length)
         }
         AlertDialog.Builder(context)
-            .setTitle("Системный промпт")
+            .setTitle(BalgramLocale.tr("Системный промпт", "System prompt"))
             .setView(input)
-            .setNegativeButton("Отмена", null)
-            .setNeutralButton("Сбросить") { _, _ ->
+            .setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
+            .setNeutralButton(BalgramLocale.tr("Сбросить", "Reset")) { _, _ ->
                 BalgramConfig.setAiSystemPrompt(BalgramConfig.DEFAULT_AI_SYSTEM_PROMPT)
                 rebuildUi(context)
             }
-            .setPositiveButton("Сохранить") { _, _ ->
+            .setPositiveButton(BalgramLocale.tr("Сохранить", "Save")) { _, _ ->
                 BalgramConfig.setAiSystemPrompt(input.text?.toString()?.trim().orEmpty())
                 rebuildUi(context)
             }
@@ -495,8 +509,8 @@ class AiSettingsActivity : BaseFragment() {
         AlertDialog.Builder(context)
             .setTitle(title)
             .setView(input)
-            .setNegativeButton("Отмена", null)
-            .setPositiveButton("Сохранить") { _, _ ->
+            .setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
+            .setPositiveButton(BalgramLocale.tr("Сохранить", "Save")) { _, _ ->
                 onSave(input.text?.toString().orEmpty())
             }
             .show()
@@ -504,7 +518,7 @@ class AiSettingsActivity : BaseFragment() {
 
     private fun maskApiKey(key: String): String {
         val trimmed = key.trim()
-        if (trimmed.isEmpty()) return "Не задан"
+        if (trimmed.isEmpty()) return BalgramLocale.tr("Не задан", "Not set")
         if (trimmed.length <= 8) return "••••••••"
         return "${trimmed.take(3)}••••${trimmed.takeLast(4)}"
     }

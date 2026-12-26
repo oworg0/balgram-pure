@@ -91,7 +91,10 @@ object BalgramDeeplinkRouter {
                 val nowOn = TgWsProxyManager.toggle()
                 Toast.makeText(
                     activity,
-                    if (nowOn) "Обход блокировок включён" else "Обход блокировок выключен",
+                    com.balgram.pure.i18n.BalgramLocale.tr(
+                        if (nowOn) "Обход блокировок включён" else "Обход блокировок выключен",
+                        if (nowOn) "Proxy bypass enabled" else "Proxy bypass disabled"
+                    ),
                     Toast.LENGTH_SHORT
                 ).show()
                 return
@@ -110,7 +113,8 @@ object BalgramDeeplinkRouter {
             "badges" -> BadgesSettingsActivity()
             "about", "update", "support" -> AboutBalgramActivity()
             "elements", "dock", "drawer" -> InterfaceElementsSettingsActivity()
-            "pillstack", "tweaks", "chatlist" -> InterfaceTweaksActivity()
+            "pillstack" -> com.balgram.pure.pillstack.PillStackSettingsActivity()
+            "tweaks", "chatlist" -> InterfaceTweaksActivity()
             "player" -> com.balgram.pure.player.PlayerSettingsActivity()
             "playlists" -> com.balgram.pure.player.PlaylistsActivity()
             "recap" -> com.balgram.pure.player.MusicRecapActivity()

@@ -223,7 +223,10 @@ public final class TgWsProxyEngine {
                 boundIp = bindAddr.getHostAddress() != null ? bindAddr.getHostAddress() : "127.0.0.1";
                 boundPort = ss.getLocalPort();
                 if (fellBackToEphemeral) {
-                    lastError = "Порт " + port + " занят, используется " + boundPort;
+                    lastError = com.balgram.pure.i18n.BalgramLocale.tr(
+                            "Порт " + port + " занят, используется " + boundPort,
+                            "Port " + port + " is busy, using " + boundPort
+                    );
                 }
                 state = State.RUNNING;
                 ServerSocket finalSs = ss;
@@ -467,7 +470,10 @@ public final class TgWsProxyEngine {
                     if (!warming) {
                         failedAttempts.incrementAndGet();
                         lastError = !finished
-                                ? "Тайм-аут WS (" + host + ")"
+                                ? com.balgram.pure.i18n.BalgramLocale.tr(
+                                        "Тайм-аут WS (" + host + ")",
+                                        "WS timeout (" + host + ")"
+                                )
                                 : (channel.classifiedError.isEmpty() ? channel.failureSummary(true) : channel.classifiedError);
                         TgWsProxyLogger.w(TAG, "DC" + route.dc + " WS handshake failed: " + host
                                 + " (" + elapsedMs + "ms) — " + channel.failureSummary(finished));
@@ -793,7 +799,10 @@ public final class TgWsProxyEngine {
                     bridgeTcp(target, initHeader, dc);
                 } else {
                     if (lastError.isEmpty()) {
-                        lastError = "Все WebSocket-маршруты недоступны (TCP fallback выключен)";
+                        lastError = com.balgram.pure.i18n.BalgramLocale.tr(
+                                "Все WebSocket-маршруты недоступны (TCP fallback выключен)",
+                                "All WebSocket routes are unavailable (TCP fallback disabled)"
+                        );
                     }
                     TgWsProxyLogger.w(TAG, "DC" + dc + " WS unavailable and TCP fallback disabled");
                 }

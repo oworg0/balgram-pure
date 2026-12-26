@@ -23,8 +23,8 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.common.BalgramSettingsUi
-import com.balgram.pure.ui.theme.PureDrawableFactory
 import com.balgram.pure.ui.theme.PureThemePalette
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.LocaleController
@@ -85,7 +85,11 @@ object BalgramAiSheetHelper {
         val context = fragment?.parentActivity ?: return
         val text = getMessageText(messageObject, groupedMessages)
         if (text.isEmpty()) {
-            Toast.makeText(context, "В сообщении нет текста для анализа", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                BalgramLocale.tr("В сообщении нет текста для анализа", "This message has no text to analyze"),
+                Toast.LENGTH_SHORT
+            ).show()
             return
         }
 
@@ -97,43 +101,71 @@ object BalgramAiSheetHelper {
             setPadding(0, AndroidUtilities.dp(6f), 0, AndroidUtilities.dp(14f))
         }
 
-        root.addView(buildSheetHeader(context, "Спросить AI", text.take(90).replace('\n', ' ')) {
+        root.addView(buildSheetHeader(context, BalgramLocale.tr("Спросить AI", "Ask AI"), text.take(90).replace('\n', ' ')) {
             sheet.dismiss()
         })
         root.addView(BalgramSettingsUi.createDivider(context, 0f))
 
         val actions = listOf(
-            Triple("Объяснить", "Простыми словами разобрать смысл сообщения", R.drawable.msg_info) to {
+            Triple(
+                BalgramLocale.tr("Объяснить", "Explain"),
+                BalgramLocale.tr("Простыми словами разобрать смысл сообщения", "Break down the message in simple terms"),
+                R.drawable.msg_info
+            ) to {
                 sheet.dismiss()
                 showAiResultSheet(
                     context = context,
-                    title = "Объяснение",
+                    title = BalgramLocale.tr("Объяснение", "Explanation"),
                     subtitle = BalgramConfig.getAiModel(),
-                    prompt = "Объясни следующее сообщение простыми словами и по делу:\n\n\"\"\"\n$text\n\"\"\"",
+                    prompt = BalgramLocale.trFmt(
+                        "Объясни следующее сообщение простыми словами и по делу:\n\n\"\"\"\n%s\n\"\"\"",
+                        "Explain the following message simply and concisely:\n\n\"\"\"\n%s\n\"\"\"",
+                        text
+                    ),
                     onInsertText = onInsertText
                 )
             },
-            Triple("Пересказать кратко", "Выделить главное в нескольких пунктах", R.drawable.msg_list) to {
+            Triple(
+                BalgramLocale.tr("Пересказать кратко", "Summarize"),
+                BalgramLocale.tr("Выделить главное в нескольких пунктах", "Highlight key points in a few bullets"),
+                R.drawable.msg_list
+            ) to {
                 sheet.dismiss()
                 showAiResultSheet(
                     context = context,
-                    title = "Краткий пересказ",
+                    title = BalgramLocale.tr("Краткий пересказ", "Summary"),
                     subtitle = BalgramConfig.getAiModel(),
-                    prompt = "Кратко перескажи основную суть сообщения в 2–4 пунктах:\n\n\"\"\"\n$text\n\"\"\"",
+                    prompt = BalgramLocale.trFmt(
+                        "Кратко перескажи основную суть сообщения в 2–4 пунктах:\n\n\"\"\"\n%s\n\"\"\"",
+                        "Briefly summarize the main points of this message in 2–4 bullet points:\n\n\"\"\"\n%s\n\"\"\"",
+                        text
+                    ),
                     onInsertText = onInsertText
                 )
             },
-            Triple("Перевести", "Автоматический перевод (RU ↔ EN)", R.drawable.msg_translate) to {
+            Triple(
+                BalgramLocale.tr("Перевести", "Translate"),
+                BalgramLocale.tr("Автоматический перевод (RU ↔ EN)", "Auto-translate (EN ↔ RU)"),
+                R.drawable.msg_translate
+            ) to {
                 sheet.dismiss()
                 showAiResultSheet(
                     context = context,
-                    title = "Перевод",
+                    title = BalgramLocale.tr("Перевод", "Translation"),
                     subtitle = BalgramConfig.getAiModel(),
-                    prompt = "Переведи следующее сообщение на русский язык (если оно уже на русском — переведи на английский). Верни только готовый перевод без лишних комментариев:\n\n\"\"\"\n$text\n\"\"\"",
+                    prompt = BalgramLocale.trFmt(
+                        "Переведи следующее сообщение на русский язык (если оно уже на русском — переведи на английский). Верни только готовый перевод без лишних комментариев:\n\n\"\"\"\n%s\n\"\"\"",
+                        "Translate the following message to English (if it is already in English, translate it to Russian). Return only the translation without extra commentary:\n\n\"\"\"\n%s\n\"\"\"",
+                        text
+                    ),
                     onInsertText = onInsertText
                 )
             },
-            Triple("Свой запрос", "Задать произвольный вопрос по сообщению", R.drawable.msg_edit) to {
+            Triple(
+                BalgramLocale.tr("Свой запрос", "Custom prompt"),
+                BalgramLocale.tr("Задать произвольный вопрос по сообщению", "Ask anything about this message"),
+                R.drawable.msg_edit
+            ) to {
                 sheet.dismiss()
                 promptCustomQuestion(context, text, onInsertText)
             }
@@ -165,7 +197,7 @@ object BalgramAiSheetHelper {
         onInsertText: (String) -> Unit
     ) {
         val input = EditText(context).apply {
-            hint = "Например: сформулируй вежливый ответ"
+            hint = BalgramLocale.tr("Например: сформулируй вежливый ответ", "e.g., draft a polite reply")
             setTextColor(BalgramSettingsUi.textPrimary())
             setHintTextColor(BalgramSettingsUi.textHint())
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
@@ -176,17 +208,22 @@ object BalgramAiSheetHelper {
             setPadding(AndroidUtilities.dp(20f), AndroidUtilities.dp(12f), AndroidUtilities.dp(20f), AndroidUtilities.dp(8f))
         }
         AlertDialog.Builder(context)
-            .setTitle("Свой запрос к AI")
+            .setTitle(BalgramLocale.tr("Свой запрос к AI", "Custom AI prompt"))
             .setView(input)
-            .setNegativeButton("Отмена", null)
-            .setPositiveButton("Отправить") { _, _ ->
+            .setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
+            .setPositiveButton(BalgramLocale.tr("Отправить", "Send")) { _, _ ->
                 val q = input.text?.toString()?.trim().orEmpty()
                 if (q.isEmpty()) return@setPositiveButton
                 showAiResultSheet(
                     context = context,
-                    title = "Ответ AI",
+                    title = BalgramLocale.tr("Ответ AI", "AI reply"),
                     subtitle = q.take(60),
-                    prompt = "Сообщение:\n\"\"\"\n$messageText\n\"\"\"\n\nЗадача пользователя: $q",
+                    prompt = BalgramLocale.trFmt(
+                        "Сообщение:\n\"\"\"\n%s\n\"\"\"\n\nЗадача пользователя: %s",
+                        "Message:\n\"\"\"\n%s\n\"\"\"\n\nUser request: %s",
+                        messageText,
+                        q
+                    ),
                     onInsertText = onInsertText
                 )
             }
@@ -207,18 +244,37 @@ object BalgramAiSheetHelper {
         val context = fragment?.parentActivity ?: return
         val transcript = collectRecentMessagesTranscript(messages, currentAccount, limit = 30)
         if (transcript.isEmpty()) {
-            Toast.makeText(context, "Не найдено текстовых сообщений для пересказа", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                BalgramLocale.tr("Не найдено текстовых сообщений для пересказа", "No text messages found to summarize"),
+                Toast.LENGTH_SHORT
+            ).show()
             return
         }
-        val title = if (!chatTitle.isNullOrBlank()) "Пересказ: $chatTitle" else "Пересказ чата"
-        val prompt = """
-            Сделай краткую структурированную выжимку последних сообщений из переписки.
-            Укажи главные темы, принятые решения, договорённости и открытые вопросы (если есть).
-            Пиши лаконично на языке переписки.
+        val title = if (!chatTitle.isNullOrBlank()) {
+            BalgramLocale.trFmt("Пересказ: %s", "Summary: %s", chatTitle)
+        } else {
+            BalgramLocale.tr("Пересказ чата", "Chat summary")
+        }
+        val prompt = BalgramLocale.trFmt(
+            """
+                Сделай краткую структурированную выжимку последних сообщений из переписки.
+                Укажи главные темы, принятые решения, договорённости и открытые вопросы (если есть).
+                Пиши лаконично на языке переписки.
 
-            Переписка:
-            $transcript
-        """.trimIndent()
+                Переписка:
+                %s
+            """.trimIndent(),
+            """
+                Write a concise, structured summary of the recent messages in this chat.
+                Highlight main topics, decisions, agreements, and open questions (if any).
+                Keep it brief and reply in the language of the conversation.
+
+                Conversation:
+                %s
+            """.trimIndent(),
+            transcript
+        )
 
         showAiResultSheet(
             context = context,
@@ -273,18 +329,18 @@ object BalgramAiSheetHelper {
         if (fromId != null) {
             if (fromId.user_id != 0L) {
                 val u = mc.getUser(fromId.user_id)
-                if (u != null) return UserObject.getUserName(u).ifBlank { "Пользователь" }
+                if (u != null) return UserObject.getUserName(u).ifBlank { BalgramLocale.tr("Пользователь", "User") }
             }
             if (fromId.channel_id != 0L) {
                 val c = mc.getChat(fromId.channel_id)
-                if (c != null) return c.title?.takeIf { it.isNotBlank() } ?: "Канал"
+                if (c != null) return c.title?.takeIf { it.isNotBlank() } ?: BalgramLocale.tr("Канал", "Channel")
             }
             if (fromId.chat_id != 0L) {
                 val c = mc.getChat(fromId.chat_id)
-                if (c != null) return c.title?.takeIf { it.isNotBlank() } ?: "Чат"
+                if (c != null) return c.title?.takeIf { it.isNotBlank() } ?: BalgramLocale.tr("Чат", "Chat")
             }
         }
-        return if (msg.isOutOwner) "Я" else "Собеседник"
+        return if (msg.isOutOwner) BalgramLocale.tr("Я", "Me") else BalgramLocale.tr("Собеседник", "Participant")
     }
 
     /**
@@ -346,7 +402,7 @@ object BalgramAiSheetHelper {
                 rightMargin = AndroidUtilities.dp(12f)
             })
             addView(TextView(context).apply {
-                text = "Думаю…"
+                text = BalgramLocale.tr("Думаю…", "Thinking…")
                 setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
                 setTextColor(textSecondary)
             })
@@ -389,19 +445,23 @@ object BalgramAiSheetHelper {
             setPadding(AndroidUtilities.dp(14f), AndroidUtilities.dp(10f), AndroidUtilities.dp(14f), AndroidUtilities.dp(2f))
         }
 
-        val copyBtn = BalgramSettingsUi.createSecondaryButton(context, "Копировать") {
+        val copyBtn = BalgramSettingsUi.createSecondaryButton(context, BalgramLocale.tr("Копировать", "Copy")) {
             if (latestRawText.isNotEmpty()) {
                 AndroidUtilities.addToClipboard(latestRawText)
-                Toast.makeText(context, "Скопировано в буфер обмена", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    context,
+                    BalgramLocale.tr("Скопировано в буфер обмена", "Copied to clipboard"),
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
-        val insertBtn = BalgramSettingsUi.createSecondaryButton(context, "Вставить") {
+        val insertBtn = BalgramSettingsUi.createSecondaryButton(context, BalgramLocale.tr("Вставить", "Insert")) {
             if (latestRawText.isNotEmpty() && onInsertText != null) {
                 onInsertText(latestRawText)
                 sheet.dismiss()
             }
         }
-        val retryBtn = BalgramSettingsUi.createSecondaryButton(context, "Повторить", textSecondary) {
+        val retryBtn = BalgramSettingsUi.createSecondaryButton(context, BalgramLocale.tr("Повторить", "Retry"), textSecondary) {
             // rebound below
         }
 
@@ -432,7 +492,7 @@ object BalgramAiSheetHelper {
             setButtonsEnabled(false)
             loadingView.visibility = View.VISIBLE
             resultScroll.visibility = View.GONE
-            subtitleView.text = "Запрос к ${BalgramConfig.getAiModel()}…"
+            subtitleView.text = BalgramLocale.trFmt("Запрос к %s…", "Asking %s…", BalgramConfig.getAiModel())
 
             activeHandle = BalgramAiClient.sendPrompt(
                 userPrompt = prompt,
@@ -442,15 +502,16 @@ object BalgramAiSheetHelper {
                 resultScroll.visibility = View.VISIBLE
                 result.onSuccess { aiRes ->
                     latestRawText = aiRes.text
-                    subtitleView.text = "${aiRes.model} · ${aiRes.latencyMs} мс"
+                    subtitleView.text = BalgramLocale.trFmt("%s · %d мс", "%s · %d ms", aiRes.model, aiRes.latencyMs)
                     resultTextView.setTextColor(textPrimary)
                     resultTextView.text = formatSimpleMarkdown(aiRes.text, accent)
                     setButtonsEnabled(true)
                 }.onFailure { err ->
                     latestRawText = ""
-                    subtitleView.text = "Ошибка запроса"
+                    subtitleView.text = BalgramLocale.tr("Ошибка запроса", "Request failed")
                     resultTextView.setTextColor(danger)
-                    resultTextView.text = err.message ?: "Не удалось получить ответ от AI."
+                    resultTextView.text = err.message
+                        ?: BalgramLocale.tr("Не удалось получить ответ от AI.", "Could not get a response from AI.")
                     setButtonsEnabled(false)
                 }
             }
@@ -483,8 +544,8 @@ object BalgramAiSheetHelper {
 
         var handleRef: BalgramAiClient.RequestHandle? = null
         val progressDialog = AlertDialog(context, AlertDialog.ALERT_TYPE_SPINNER)
-        progressDialog.setTitle("AI-ассистент")
-        progressDialog.setMessage("Обрабатываю запрос…")
+        progressDialog.setTitle(BalgramLocale.tr("AI-ассистент", "AI Assistant"))
+        progressDialog.setMessage(BalgramLocale.tr("Обрабатываю запрос…", "Processing request…"))
         progressDialog.setCanCancel(true)
         progressDialog.setOnCancelListener {
             handleRef?.cancel()
@@ -504,7 +565,7 @@ object BalgramAiSheetHelper {
             }.onFailure { err ->
                 Toast.makeText(
                     context,
-                    err.message ?: "Ошибка AI-ассистента",
+                    err.message ?: BalgramLocale.tr("Ошибка AI-ассистента", "AI Assistant error"),
                     Toast.LENGTH_LONG
                 ).show()
             }

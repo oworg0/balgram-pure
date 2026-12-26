@@ -11,6 +11,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.data.gid.GidScamBaseManager
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.theme.PureDrawableFactory
 import com.balgram.pure.ui.theme.PureThemePalette
@@ -54,6 +55,13 @@ object BalgramBadgeManager {
     private const val CACHE_FILE_NAME = "badges_registry.json"
     private const val MAX_REGISTRY_BYTES = 2 * 1024 * 1024
     private const val AUTO_REFRESH_INTERVAL_MS = 6L * 60L * 60L * 1000L
+    private const val STATUS_NO_URL = "code:no_url"
+    private const val STATUS_UPDATED_PREFIX = "code:updated:"
+    private const val STATUS_EMPTY = "code:empty"
+    private const val STATUS_TOO_LARGE = "code:too_large"
+    private const val STATUS_HTTP_PREFIX = "code:http:"
+    private const val STATUS_CACHE_OFFLINE_PREFIX = "code:cache_offline:"
+    private const val STATUS_OFFLINE = "code:offline"
 
     fun interface Listener {
         fun onRegistryUpdated()
@@ -70,60 +78,64 @@ object BalgramBadgeManager {
 
     enum class BadgeType(
         val key: String,
-        val title: String,
-        val description: String,
         val colorArgb: Int,
         val isDonation: Boolean,
         val drawableRes: Int
     ) {
         DEVELOPER(
             key = "developer",
-            title = "Разработчик",
-            description = "Участник разработки balGram Pure",
             colorArgb = 0xFF8B5CF6.toInt(),
             isDonation = false,
             drawableRes = R.drawable.ic_badge_developer
         ),
         SUPPORTER(
             key = "supporter",
-            title = "Поддержавший разработку",
-            description = "Помог в развитии balGram Pure",
             colorArgb = 0xFFF43F5E.toInt(),
             isDonation = false,
             drawableRes = R.drawable.ic_badge_supporter
         ),
         OFFICIAL(
             key = "official",
-            title = "Официальный ресурс",
-            description = "Официальный канал или бот balGram Pure",
             colorArgb = 0xFF38BDF8.toInt(),
             isDonation = false,
             drawableRes = R.drawable.ic_badge_official
         ),
         GOLD(
             key = "gold",
-            title = "Золото",
-            description = "Значок за вклад в развитие проекта",
             colorArgb = 0xFFE5B84B.toInt(),
             isDonation = true,
             drawableRes = R.drawable.ic_badge_gold
         ),
         DIAMOND(
             key = "diamond",
-            title = "Алмаз",
-            description = "Значок за вклад в развитие проекта",
             colorArgb = 0xFF6AD5FF.toInt(),
             isDonation = true,
             drawableRes = R.drawable.ic_badge_diamond
         ),
         EMERALD(
             key = "emerald",
-            title = "Изумруд",
-            description = "Значок за вклад в развитие проекта",
             colorArgb = 0xFF10B981.toInt(),
             isDonation = true,
             drawableRes = R.drawable.ic_badge_emerald
         );
+
+        val title: String
+            get() = when (this) {
+                DEVELOPER -> BalgramLocale.tr("Разработчик", "Developer")
+                SUPPORTER -> BalgramLocale.tr("Поддержавший разработку", "Supporter")
+                OFFICIAL -> BalgramLocale.tr("Официальный ресурс", "Official")
+                GOLD -> BalgramLocale.tr("Золото", "Gold")
+                DIAMOND -> BalgramLocale.tr("Алмаз", "Diamond")
+                EMERALD -> BalgramLocale.tr("Изумруд", "Emerald")
+            }
+
+        val description: String
+            get() = when (this) {
+                DEVELOPER -> BalgramLocale.tr("Участник разработки balGram Pure", "balGram Pure contributor")
+                SUPPORTER -> BalgramLocale.tr("Помог в развитии balGram Pure", "Supported balGram Pure development")
+                OFFICIAL -> BalgramLocale.tr("Официальный канал или бот balGram Pure", "Official balGram Pure channel or bot")
+                GOLD, DIAMOND, EMERALD -> BalgramLocale.tr("Значок за вклад в развитие проекта", "Badge for supporting the project")
+            }
 
         companion object {
             @JvmStatic
@@ -211,7 +223,7 @@ object BalgramBadgeManager {
     @JvmStatic
     fun formatLastUpdated(): String {
         val ts = getLastUpdatedMillis()
-        if (ts <= 0L) return "Никогда"
+        if (ts <= 0L) return BalgramLocale.tr("Никогда", "Never")
         return try {
             SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date(ts))
         } catch (_: Throwable) {
@@ -222,11 +234,26 @@ object BalgramBadgeManager {
     @JvmStatic
     fun getLastStatus(): String {
         val saved = if (BalgramConfig.isInitialized()) BalgramConfig.getBadgesLastStatus() else ""
-        if (saved.isNotEmpty()) return saved
         return when {
-            remoteBadges.isNotEmpty() -> "Загружен из кэша (${remoteBadges.size})"
-            localBadges.isNotEmpty() -> "Локальный список (${localBadges.size})"
-            else -> "Локальный резерв"
+            saved == STATUS_NO_URL -> BalgramLocale.tr("Локальный список (URL не задан)", "Local list (no URL set)")
+            saved.startsWith(STATUS_UPDATED_PREFIX) -> {
+                val count = saved.removePrefix(STATUS_UPDATED_PREFIX).toIntOrNull() ?: remoteBadges.size
+                BalgramLocale.trFmt("Обновлено (%d)", "Updated (%d)", count)
+            }
+            saved == STATUS_EMPTY -> BalgramLocale.tr("Реестр пуст · локальный резерв", "Registry empty · local fallback")
+            saved == STATUS_TOO_LARGE -> BalgramLocale.tr("Ошибка: файл слишком велик", "Error: file too large")
+            saved.startsWith(STATUS_HTTP_PREFIX) -> {
+                val code = saved.removePrefix(STATUS_HTTP_PREFIX).toIntOrNull() ?: 0
+                BalgramLocale.trFmt("Локальный резерв (HTTP %d)", "Local fallback (HTTP %d)", code)
+            }
+            saved.startsWith(STATUS_CACHE_OFFLINE_PREFIX) -> {
+                val count = saved.removePrefix(STATUS_CACHE_OFFLINE_PREFIX).toIntOrNull() ?: remoteBadges.size
+                BalgramLocale.trFmt("Кэш (%d) · нет сети", "Cached (%d) · offline", count)
+            }
+            saved == STATUS_OFFLINE -> BalgramLocale.tr("Локальный резерв · нет сети", "Local fallback · offline")
+            remoteBadges.isNotEmpty() -> BalgramLocale.trFmt("Загружен из кэша (%d)", "Loaded from cache (%d)", remoteBadges.size)
+            localBadges.isNotEmpty() -> BalgramLocale.trFmt("Локальный список (%d)", "Local list (%d)", localBadges.size)
+            else -> BalgramLocale.tr("Локальный резерв", "Local fallback")
         }
     }
 
@@ -322,7 +349,7 @@ object BalgramBadgeManager {
         val url = (urlOverride ?: getEffectiveRegistryUrl()).trim()
         if (url.isEmpty() || (!url.startsWith("https://") && !url.startsWith("http://"))) {
             if (BalgramConfig.isInitialized()) {
-                BalgramConfig.setBadgesLastStatus("Локальный список (URL не задан)")
+                BalgramConfig.setBadgesLastStatus(STATUS_NO_URL)
             }
             notifyListeners()
             onComplete?.let { cb -> AndroidUtilities.runOnUIThread { cb(getTotalBadgeCount()) } }
@@ -357,21 +384,21 @@ object BalgramBadgeManager {
                             BalgramConfig.setBadgesLastUpdated(System.currentTimeMillis())
                         }
                         statusMessage = if (parsed.isNotEmpty()) {
-                            "Обновлено (${parsed.size})"
+                            "$STATUS_UPDATED_PREFIX${parsed.size}"
                         } else {
-                            "Реестр пуст · локальный резерв"
+                            STATUS_EMPTY
                         }
                     } else {
-                        statusMessage = "Ошибка: файл слишком велик"
+                        statusMessage = STATUS_TOO_LARGE
                     }
                 } else {
-                    statusMessage = "Локальный резерв (HTTP $code)"
+                    statusMessage = "$STATUS_HTTP_PREFIX$code"
                 }
             } catch (_: Throwable) {
                 statusMessage = if (remoteBadges.isNotEmpty()) {
-                    "Кэш (${remoteBadges.size}) · нет сети"
+                    "$STATUS_CACHE_OFFLINE_PREFIX${remoteBadges.size}"
                 } else {
-                    "Локальный резерв · нет сети"
+                    STATUS_OFFLINE
                 }
             } finally {
                 conn?.disconnect()
@@ -497,7 +524,7 @@ object BalgramBadgeManager {
             root.addView(
                 BalgramSettingsUi.createTag(
                     context = context,
-                    text = "Поддержка проекта от \$5",
+                    text = BalgramLocale.tr("Поддержка проекта от \$5", "Project support (\$5+)"),
                     bgColor = PureThemePalette.withAlpha(accent, if (BalgramSettingsUi.isDark()) 0x2C else 0x18),
                     textColor = accent
                 ),
@@ -510,7 +537,7 @@ object BalgramBadgeManager {
 
         val closeBtn = BalgramSettingsUi.createPrimaryButton(
             context = context,
-            label = "Закрыть",
+            label = BalgramLocale.tr("Закрыть", "Close"),
             bgColor = accent,
             fgColor = PureThemePalette.contrastOnColor(accent)
         ) {}

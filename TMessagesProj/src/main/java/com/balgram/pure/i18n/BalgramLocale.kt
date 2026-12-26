@@ -10,6 +10,24 @@ import java.util.Locale
 object BalgramLocale {
 
     @JvmStatic
+    fun getLanguageCode(): String {
+        try {
+            val shortName = LocaleController.getInstance()?.currentLocaleInfo?.shortName
+            if (!shortName.isNullOrBlank()) {
+                val norm = shortName.trim().lowercase(Locale.ROOT)
+                return if (norm.startsWith("ru")) "ru" else norm.substringBefore('-').substringBefore('_').ifBlank { "en" }
+            }
+        } catch (_: Throwable) {
+        }
+        return try {
+            val lang = Locale.getDefault().language.lowercase(Locale.ROOT)
+            if (lang.isBlank()) "en" else lang
+        } catch (_: Throwable) {
+            "en"
+        }
+    }
+
+    @JvmStatic
     fun isRussian(): Boolean {
         try {
             val shortName = LocaleController.getInstance()?.currentLocaleInfo?.shortName
@@ -26,6 +44,9 @@ object BalgramLocale {
     }
 
     @JvmStatic
+    fun getDefaultCurrencyCode(): String = if (isRussian()) "rub" else "usd"
+
+    @JvmStatic
     fun tr(ru: String, en: String): String = if (isRussian()) ru else en
 
     @JvmStatic
@@ -38,4 +59,7 @@ object BalgramLocale {
             template
         }
     }
+
+    @JvmStatic
+    fun activeLocale(): Locale = if (isRussian()) Locale.forLanguageTag("ru-RU") else Locale.US
 }

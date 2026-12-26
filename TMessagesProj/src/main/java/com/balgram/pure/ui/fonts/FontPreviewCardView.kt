@@ -14,6 +14,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.theme.PureDrawableFactory
 import com.balgram.pure.ui.theme.PureThemeManager
 import com.balgram.pure.ui.theme.PureUiStyleHelper
@@ -72,7 +73,7 @@ class FontPreviewCardView(
         addView(cardContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT.toFloat()))
 
         datePill = TextView(context).apply {
-            text = "Сегодня"
+            text = BalgramLocale.tr("Сегодня", "Today")
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f)
             gravity = Gravity.CENTER
             setPadding(
@@ -191,6 +192,7 @@ class FontPreviewCardView(
         val boldTf = PureFontManager.resolveTypefaceForPreview(fontMode, familyId, FontWeight.BOLD)
         val italicTf = PureFontManager.resolveTypefaceForPreview(fontMode, familyId, FontWeight.ITALIC)
 
+        datePill.text = BalgramLocale.tr("Сегодня", "Today")
         datePill.typeface = PureFontManager.resolveTypefaceForPreview(fontMode, familyId, FontWeight.MEDIUM)
         inTimeView.typeface = regularTf
         outTimeView.typeface = regularTf
@@ -199,20 +201,28 @@ class FontPreviewCardView(
 
         // Build incoming rich text
         val inSource = if (neutralMessages) {
-            "Добрый день! Как смотрится эта палитра? Ссылка: t.me/balgram"
+            BalgramLocale.tr(
+                "Добрый день! Как смотрится эта палитра? Ссылка: t.me/balgram",
+                "Good afternoon! How does this palette look? Link: t.me/balgram"
+            )
         } else {
-            "Как тебе новый шрифт? Вот жирный, вот курсив, а вот ссылка: t.me/balgram"
+            BalgramLocale.tr(
+                "Как тебе новый шрифт? Вот жирный, вот курсив, а вот ссылка: t.me/balgram",
+                "How do you like the new font? Here is bold, here is italic, and a link: t.me/balgram"
+            )
         }
         val inSpannable = SpannableStringBuilder(inSource)
         inSpannable.setSpan(CustomTypefaceSpan(regularTf), 0, inSource.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         if (!neutralMessages) {
-            val boldStart = inSource.indexOf("жирный")
+            val boldWord = BalgramLocale.tr("жирный", "bold")
+            val boldStart = inSource.indexOf(boldWord)
             if (boldStart >= 0) {
-                inSpannable.setSpan(CustomTypefaceSpan(boldTf), boldStart, boldStart + "жирный".length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                inSpannable.setSpan(CustomTypefaceSpan(boldTf), boldStart, boldStart + boldWord.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
-            val italicStart = inSource.indexOf("курсив")
+            val italicWord = BalgramLocale.tr("курсив", "italic")
+            val italicStart = inSource.indexOf(italicWord)
             if (italicStart >= 0) {
-                inSpannable.setSpan(CustomTypefaceSpan(italicTf), italicStart, italicStart + "курсив".length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                inSpannable.setSpan(CustomTypefaceSpan(italicTf), italicStart, italicStart + italicWord.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
         }
         val linkStart = inSource.indexOf("t.me/balgram")
@@ -226,9 +236,15 @@ class FontPreviewCardView(
         // Outgoing text
         outTextView.typeface = regularTf
         outTextView.text = if (neutralMessages) {
-            "Очень чисто и контрастно, читается отлично."
+            BalgramLocale.tr(
+                "Очень чисто и контрастно, читается отлично.",
+                "Very clean and crisp — super easy to read."
+            )
         } else {
-            "Съешь ещё этих мягких французских булок, да выпей чаю. 0123456789"
+            BalgramLocale.tr(
+                "Съешь ещё этих мягких французских булок, да выпей чаю. 0123456789",
+                "The quick brown fox jumps over the lazy dog. 0123456789"
+            )
         }
         outTextView.setTextColor(outText)
     }

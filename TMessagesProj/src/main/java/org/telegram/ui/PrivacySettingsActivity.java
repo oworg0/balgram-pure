@@ -755,7 +755,8 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
         forwardsRow = rowCount++;
         callsRow = rowCount++;
         groupsDetailRow = -1;
-        if (!getMessagesController().premiumFeaturesBlocked() || getUserConfig().isPremium()) {
+        final boolean hidePrivacyPromo = com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSubPrivacyPromo();
+        if (!hidePrivacyPromo && (!getMessagesController().premiumFeaturesBlocked() || getUserConfig().isPremium())) {
             voicesRow = rowCount++;
             noncontactsRow = rowCount++;
         } else {
@@ -763,13 +764,13 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
             noncontactsRow = -1;
         }
         birthdayRow = rowCount++;
-        giftsRow = rowCount++;
+        giftsRow = hidePrivacyPromo ? -1 : rowCount++;
         bioRow = rowCount++;
-        musicRow = rowCount++;
+        musicRow = hidePrivacyPromo ? -1 : rowCount++;
         groupsRow = rowCount++;
         privacyShadowRow = rowCount++;
 
-        if (getMessagesController().config.autoarchiveAvailable.get() || getUserConfig().isPremium()) {
+        if (!hidePrivacyPromo && (getMessagesController().config.autoarchiveAvailable.get() || getUserConfig().isPremium())) {
             newChatsHeaderRow = rowCount++;
             newChatsRow = rowCount++;
             newChatsSectionRow = rowCount++;

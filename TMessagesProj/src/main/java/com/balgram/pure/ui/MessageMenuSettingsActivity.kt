@@ -15,6 +15,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.config.BalgramConfig.MessageMenuStyle
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.theme.PureDrawableFactory
 import com.balgram.pure.ui.theme.PureThemeManager
@@ -41,13 +42,14 @@ class MessageMenuSettingsActivity : BaseFragment() {
 
     override fun onResume() {
         super.onResume()
+        actionBar?.setTitle(BalgramLocale.tr("Меню сообщения", "Message menu"))
         parentActivity?.let { rebuildUi(it) }
     }
 
     override fun createView(context: Context): View {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back)
         actionBar.setAllowOverlayTitle(true)
-        actionBar.setTitle("Меню сообщения")
+        actionBar.setTitle(BalgramLocale.tr("Меню сообщения", "Message menu"))
         actionBar.setActionBarMenuOnItemClick(object : ActionBar.ActionBarMenuOnItemClick() {
             override fun onItemClick(id: Int) {
                 if (id == -1) finishFragment()
@@ -81,7 +83,6 @@ class MessageMenuSettingsActivity : BaseFragment() {
         val lift = BalgramConfig.isMsgMenuLiftMessage()
         val grouped = BalgramConfig.isMsgMenuGroupActions()
         val isDark = BalgramSettingsUi.isDark()
-        val accent = BalgramSettingsUi.accentColor()
         val palette = PureThemeManager.getActivePalette()
         val baseChatBg = palette?.background ?: BalgramSettingsUi.screenBackgroundColor()
         val inBg = palette?.inBubble ?: Theme.getColor(Theme.key_chat_inBubble)
@@ -150,7 +151,10 @@ class MessageMenuSettingsActivity : BaseFragment() {
             scaleY = if (lift) 1.02f else 1f
             alpha = if (lift) 1f else 0.78f
             addView(TextView(context).apply {
-                text = "Привет! Посмотри, как выглядит меню."
+                text = BalgramLocale.tr(
+                    "Привет! Посмотри, как выглядит меню.",
+                    "Hi! Check out how the menu looks."
+                )
                 setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f)
                 setTextColor(inText)
             })
@@ -179,56 +183,56 @@ class MessageMenuSettingsActivity : BaseFragment() {
 
         val entries = ArrayList<Triple<Int, String, Int>>()
         if (!grouped) {
-            entries.add(Triple(R.drawable.menu_reply, "Ответить", textColor))
-            entries.add(Triple(R.drawable.msg_copy, "Копировать", textColor))
-            entries.add(Triple(R.drawable.msg_forward, "Переслать", textColor))
+            entries.add(Triple(R.drawable.menu_reply, BalgramLocale.tr("Ответить", "Reply"), textColor))
+            entries.add(Triple(R.drawable.msg_copy, BalgramLocale.tr("Копировать", "Copy"), textColor))
+            entries.add(Triple(R.drawable.msg_forward, BalgramLocale.tr("Переслать", "Forward"), textColor))
         }
         if (BalgramConfig.isMsgMenuPin()) {
-            entries.add(Triple(R.drawable.msg_pin, "Закрепить", textColor))
+            entries.add(Triple(R.drawable.msg_pin, BalgramLocale.tr("Закрепить", "Pin"), textColor))
         }
         if (BalgramConfig.isMsgMenuTranslate()) {
-            entries.add(Triple(R.drawable.msg_translate, "Перевести", textColor))
+            entries.add(Triple(R.drawable.msg_translate, BalgramLocale.tr("Перевести", "Translate"), textColor))
         }
         if (BalgramConfig.isMsgMenuCopyLink()) {
-            entries.add(Triple(R.drawable.msg_link, "Копировать ссылку", textColor))
+            entries.add(Triple(R.drawable.msg_link, BalgramLocale.tr("Копировать ссылку", "Copy link"), textColor))
         }
         if (BalgramConfig.isMsgMenuAi()) {
-            entries.add(Triple(R.drawable.input_ai_star, "Спросить AI", textColor))
+            entries.add(Triple(R.drawable.input_ai_star, BalgramLocale.tr("Спросить AI", "Ask AI"), textColor))
         }
         if (BalgramConfig.isMsgMenuStt()) {
-            entries.add(Triple(R.drawable.msg_filled_data_voice, "Расшифровать (STT)", textColor))
+            entries.add(Triple(R.drawable.msg_filled_data_voice, BalgramLocale.tr("Расшифровать (STT)", "Transcribe (STT)"), textColor))
         }
         if (BalgramConfig.isMsgMenuTts()) {
-            entries.add(Triple(R.drawable.msg_voice_speaker, "Озвучить (TTS)", textColor))
+            entries.add(Triple(R.drawable.msg_voice_speaker, BalgramLocale.tr("Озвучить (TTS)", "Read aloud (TTS)"), textColor))
         }
         if (BalgramConfig.isMsgMenuCopyPhoto()) {
-            entries.add(Triple(R.drawable.msg_photos, "Копировать фото", textColor))
+            entries.add(Triple(R.drawable.msg_photos, BalgramLocale.tr("Копировать фото", "Copy photo"), textColor))
         }
         if (BalgramConfig.isMsgMenuSave()) {
-            entries.add(Triple(R.drawable.msg_download, "Сохранить", textColor))
+            entries.add(Triple(R.drawable.msg_download, BalgramLocale.tr("Сохранить", "Save"), textColor))
         }
         if (BalgramConfig.isMsgMenuRepeat()) {
-            entries.add(Triple(R.drawable.msg_retry, "Повторить (+1)", textColor))
+            entries.add(Triple(R.drawable.msg_retry, BalgramLocale.tr("Повторить (+1)", "Repeat (+1)"), textColor))
         }
         if (BalgramConfig.isMsgMenuClear()) {
-            entries.add(Triple(R.drawable.msg_clear, "Очистить", textColor))
+            entries.add(Triple(R.drawable.msg_clear, BalgramLocale.tr("Очистить", "Clear"), textColor))
         }
         if (BalgramConfig.isMsgMenuHistory()) {
-            entries.add(Triple(R.drawable.msg_edit, "История сообщений", textColor))
+            entries.add(Triple(R.drawable.msg_edit, BalgramLocale.tr("История сообщений", "Message history"), textColor))
         }
         if (BalgramConfig.isMsgMenuReport()) {
-            entries.add(Triple(R.drawable.msg_report, "Пожаловаться", textColor))
+            entries.add(Triple(R.drawable.msg_report, BalgramLocale.tr("Пожаловаться", "Report"), textColor))
         }
         if (BalgramConfig.isMsgMenuDetails()) {
-            entries.add(Triple(R.drawable.msg_info, "Детали", textColor))
+            entries.add(Triple(R.drawable.msg_info, BalgramLocale.tr("Детали", "Details"), textColor))
         }
         if (!grouped) {
-            entries.add(Triple(R.drawable.msg_delete, "Удалить", BalgramSettingsUi.dangerColor()))
+            entries.add(Triple(R.drawable.msg_delete, BalgramLocale.tr("Удалить", "Delete"), BalgramSettingsUi.dangerColor()))
         }
 
         if (entries.isEmpty()) {
             menuCard.addView(TextView(context).apply {
-                text = "Нет активных пунктов"
+                text = BalgramLocale.tr("Нет активных пунктов", "No active items")
                 setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f)
                 setTextColor(iconColor)
                 gravity = Gravity.CENTER
@@ -297,6 +301,7 @@ class MessageMenuSettingsActivity : BaseFragment() {
     private fun rebuildUi(context: Context) {
         val container = contentLayout ?: return
         container.removeAllViews()
+        actionBar?.setTitle(BalgramLocale.tr("Меню сообщения", "Message menu"))
         BalgramSettingsUi.refreshScaffold(rootScroll, actionBar)
 
         val accent = BalgramSettingsUi.accentColor()
@@ -322,13 +327,13 @@ class MessageMenuSettingsActivity : BaseFragment() {
         })
 
         // 2. Внешний вид
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Внешний вид"))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Внешний вид", "Appearance")))
         val appearanceCard = BalgramSettingsUi.createCard(context)
 
         val styleValueRef = arrayOfNulls<TextView>(1)
         val styleRow = BalgramSettingsUi.createNavRow(
             context = context,
-            title = "Стиль меню сообщения",
+            title = BalgramLocale.tr("Стиль меню сообщения", "Message menu style"),
             value = BalgramConfig.getMessageMenuStyle().title,
             valueColor = accent,
             showDivider = true
@@ -336,7 +341,12 @@ class MessageMenuSettingsActivity : BaseFragment() {
             val styles = MessageMenuStyle.values()
             val labels = styles.map { it.title }.toTypedArray()
             val currentIdx = styles.indexOf(BalgramConfig.getMessageMenuStyle()).coerceAtLeast(0)
-            BalgramSettingsUi.showSingleChoiceDialog(context, "Стиль меню сообщения", labels, currentIdx) { which ->
+            BalgramSettingsUi.showSingleChoiceDialog(
+                context,
+                BalgramLocale.tr("Стиль меню сообщения", "Message menu style"),
+                labels,
+                currentIdx
+            ) { which ->
                 BalgramConfig.setMessageMenuStyle(styles[which])
                 styleValueRef[0]?.text = styles[which].title
                 refreshPreview(context)
@@ -349,8 +359,8 @@ class MessageMenuSettingsActivity : BaseFragment() {
         appearanceCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Поднимать сообщение",
-                subtitle = "Над меню на размытом фоне",
+                title = BalgramLocale.tr("Поднимать сообщение", "Lift message"),
+                subtitle = BalgramLocale.tr("Над меню на размытом фоне", "Above menu over blurred backdrop"),
                 checked = BalgramConfig.isMsgMenuLiftMessage(),
                 showDivider = true
             ) {
@@ -361,8 +371,8 @@ class MessageMenuSettingsActivity : BaseFragment() {
         appearanceCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Группировать меню сообщения",
-                subtitle = "Быстрые действия в нижней панели",
+                title = BalgramLocale.tr("Группировать меню сообщения", "Group message menu"),
+                subtitle = BalgramLocale.tr("Быстрые действия в нижней панели", "Quick actions in a bottom bar"),
                 checked = BalgramConfig.isMsgMenuGroupActions(),
                 showDivider = false
             ) {
@@ -373,14 +383,14 @@ class MessageMenuSettingsActivity : BaseFragment() {
         BalgramSettingsUi.addCardWithEdges(container, appearanceCard)
 
         // 3. Пункты меню (with native outline icons)
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Пункты меню"))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Пункты меню", "Menu items")))
         val itemsCard = BalgramSettingsUi.createCard(context)
 
         itemsCard.addView(
             BalgramSettingsUi.createIconSwitchRow(
                 context = context,
                 iconRes = R.drawable.msg_voice_speaker,
-                title = "Озвучить (TTS)",
+                title = BalgramLocale.tr("Озвучить (TTS)", "Read aloud (TTS)"),
                 checked = BalgramConfig.isMsgMenuTts(),
                 showDivider = true
             ) {
@@ -392,7 +402,7 @@ class MessageMenuSettingsActivity : BaseFragment() {
             BalgramSettingsUi.createIconSwitchRow(
                 context = context,
                 iconRes = R.drawable.msg_filled_data_voice,
-                title = "Расшифровать (STT)",
+                title = BalgramLocale.tr("Расшифровать (STT)", "Transcribe (STT)"),
                 checked = BalgramConfig.isMsgMenuStt(),
                 showDivider = true
             ) {
@@ -404,7 +414,7 @@ class MessageMenuSettingsActivity : BaseFragment() {
             BalgramSettingsUi.createIconSwitchRow(
                 context = context,
                 iconRes = R.drawable.input_ai_star,
-                title = "Спросить AI",
+                title = BalgramLocale.tr("Спросить AI", "Ask AI"),
                 checked = BalgramConfig.isMsgMenuAi(),
                 showDivider = true
             ) {
@@ -416,7 +426,7 @@ class MessageMenuSettingsActivity : BaseFragment() {
             BalgramSettingsUi.createIconSwitchRow(
                 context = context,
                 iconRes = R.drawable.msg_translate,
-                title = "Перевести",
+                title = BalgramLocale.tr("Перевести", "Translate"),
                 checked = BalgramConfig.isMsgMenuTranslate(),
                 showDivider = true
             ) {
@@ -428,7 +438,7 @@ class MessageMenuSettingsActivity : BaseFragment() {
             BalgramSettingsUi.createIconSwitchRow(
                 context = context,
                 iconRes = R.drawable.msg_pin,
-                title = "Закрепить",
+                title = BalgramLocale.tr("Закрепить", "Pin"),
                 checked = BalgramConfig.isMsgMenuPin(),
                 showDivider = true
             ) {
@@ -440,7 +450,7 @@ class MessageMenuSettingsActivity : BaseFragment() {
             BalgramSettingsUi.createIconSwitchRow(
                 context = context,
                 iconRes = R.drawable.msg_link,
-                title = "Копировать ссылку",
+                title = BalgramLocale.tr("Копировать ссылку", "Copy link"),
                 checked = BalgramConfig.isMsgMenuCopyLink(),
                 showDivider = true
             ) {
@@ -452,7 +462,7 @@ class MessageMenuSettingsActivity : BaseFragment() {
             BalgramSettingsUi.createIconSwitchRow(
                 context = context,
                 iconRes = R.drawable.msg_photos,
-                title = "Копировать фото",
+                title = BalgramLocale.tr("Копировать фото", "Copy photo"),
                 checked = BalgramConfig.isMsgMenuCopyPhoto(),
                 showDivider = true
             ) {
@@ -464,7 +474,7 @@ class MessageMenuSettingsActivity : BaseFragment() {
             BalgramSettingsUi.createIconSwitchRow(
                 context = context,
                 iconRes = R.drawable.msg_download,
-                title = "Сохранить",
+                title = BalgramLocale.tr("Сохранить", "Save"),
                 checked = BalgramConfig.isMsgMenuSave(),
                 showDivider = true
             ) {
@@ -476,8 +486,8 @@ class MessageMenuSettingsActivity : BaseFragment() {
             BalgramSettingsUi.createIconSwitchRow(
                 context = context,
                 iconRes = R.drawable.msg_retry,
-                title = "Повторить",
-                subtitle = "+1 в текущий чат",
+                title = BalgramLocale.tr("Повторить", "Repeat"),
+                subtitle = BalgramLocale.tr("+1 в текущий чат", "+1 to current chat"),
                 checked = BalgramConfig.isMsgMenuRepeat(),
                 showDivider = true
             ) {
@@ -489,7 +499,7 @@ class MessageMenuSettingsActivity : BaseFragment() {
             BalgramSettingsUi.createIconSwitchRow(
                 context = context,
                 iconRes = R.drawable.msg_clear,
-                title = "Очистить",
+                title = BalgramLocale.tr("Очистить", "Clear"),
                 checked = BalgramConfig.isMsgMenuClear(),
                 showDivider = true
             ) {
@@ -501,7 +511,7 @@ class MessageMenuSettingsActivity : BaseFragment() {
             BalgramSettingsUi.createIconSwitchRow(
                 context = context,
                 iconRes = R.drawable.msg_edit,
-                title = "История сообщений",
+                title = BalgramLocale.tr("История сообщений", "Message history"),
                 checked = BalgramConfig.isMsgMenuHistory(),
                 showDivider = true
             ) {
@@ -513,7 +523,7 @@ class MessageMenuSettingsActivity : BaseFragment() {
             BalgramSettingsUi.createIconSwitchRow(
                 context = context,
                 iconRes = R.drawable.msg_report,
-                title = "Пожаловаться",
+                title = BalgramLocale.tr("Пожаловаться", "Report"),
                 checked = BalgramConfig.isMsgMenuReport(),
                 showDivider = true
             ) {
@@ -525,7 +535,7 @@ class MessageMenuSettingsActivity : BaseFragment() {
             BalgramSettingsUi.createIconSwitchRow(
                 context = context,
                 iconRes = R.drawable.msg_info,
-                title = "Детали",
+                title = BalgramLocale.tr("Детали", "Details"),
                 checked = BalgramConfig.isMsgMenuDetails(),
                 showDivider = false
             ) {

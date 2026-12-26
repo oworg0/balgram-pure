@@ -3,8 +3,10 @@ package com.balgram.pure.analytics
 import android.content.Context
 import android.os.Build
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.theme.PureGraphicsHelper
 import org.json.JSONObject
+import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.BuildVars
 import org.telegram.messenger.SharedConfig
 import java.io.OutputStreamWriter
@@ -24,14 +26,29 @@ object BalgramAnalyticsManager {
 
     /**
      * Configure analytics and crashlog endpoints here in one place.
-     * Leave empty to disable outbound network transmission while keeping local JSON preview and logs active.
+     * Leave URL empty to disable outbound network transmission while keeping local JSON preview and logs active.
+     *
+     * Optional API key header (convenient for Supabase / Vercel / Cloudflare Workers):
+     * - Sends `Authorization: Bearer <API_KEY>` on every outbound POST.
+     * - For Supabase endpoints (`*.supabase.co`), also sends `apikey: <API_KEY>`.
      */
     const val ANALYTICS_ENDPOINT_URL = ""
     const val CRASH_ENDPOINT_URL = ""
+    const val ANALYTICS_API_KEY = ""
+    const val CRASH_API_KEY = ""
 
     private const val CONNECT_TIMEOUT_MS = 5000
     private const val READ_TIMEOUT_MS = 5000
+    private const val MAX_RETRIES = 2
     private const val APP_START_COOLDOWN_MS = 24L * 60L * 60L * 1000L
+
+    data class SendResult(
+        val success: Boolean,
+        val httpCode: Int = 0,
+        val attempts: Int = 0,
+        val latencyMs: Long = 0L,
+        val errorMessage: String = ""
+    )
 
     private val executor = Executors.newSingleThreadExecutor { r ->
         Thread(r, "BalgramAnalytics").apply { isDaemon = true }
@@ -62,7 +79,7 @@ object BalgramAnalyticsManager {
         if (BalgramConfig.isInitialized()) {
             BalgramConfig.setAnalyticsInstallId(fresh)
             BalgramConfig.setAnalyticsLastAppStart(0L)
-            BalgramConfig.setAnalyticsLastStatus("ID сброшен")
+            BalgramConfig.setAnalyticsLastStatus("reset")
         }
         appStartCheckedThisProcess = false
         return fresh
@@ -116,17 +133,8 @@ object BalgramAnalyticsManager {
     }
 
     @JvmStatic
-    fun getLanguageCode(): String {
-        return try {
-            Locale.getDefault().language.ifBlank { "en" }
-        } catch (_: Throwable) {
-            "en"
-        }
-    }
+    fun getLanguageCode(): String = BalgramLocale.getLanguageCode()
 
-    /**
-     * Builds the exact anonymized JSON payload that is sent on app_start and previewed in UI.
-     */
     @JvmStatic
     fun buildPayloadJson(context: Context, event: String = "app_start"): JSONObject {
         val (appVersion, versionCode) = getAppVersionInfo(context)
@@ -137,7 +145,7 @@ object BalgramAnalyticsManager {
         }
 
         val config = JSONObject().apply {
-            put("design_style", BalgramConfig.getDesignStyle().title)
+            put("design_style", BalgramConfig.getDesignStyle().key)
             put("theme_mode", BalgramConfig.getPureThemeMode().key)
             put("proxy_enabled", BalgramConfig.isTgWsEnabled())
             put("ai_enabled", BalgramConfig.isAiEnabled())
@@ -172,19 +180,28 @@ object BalgramAnalyticsManager {
     @JvmStatic
     fun getStatusSummary(): String {
         if (!BalgramConfig.isInitialized() || !BalgramConfig.isAnalyticsEnabled()) {
-            return "Выкл."
+            return BalgramLocale.tr("Выкл.", "Off")
         }
-        val saved = BalgramConfig.getAnalyticsLastStatus()
-        if (saved.isNotBlank()) return saved
-        return if (ANALYTICS_ENDPOINT_URL.isBlank()) "URL не задан" else "Вкл."
+        return when (val saved = BalgramConfig.getAnalyticsLastStatus()) {
+            "sent", "Отправлено" -> BalgramLocale.tr("Отправлено", "Sent")
+            "net_error", "Ошибка сети" -> BalgramLocale.tr("Ошибка сети", "Network error")
+            "no_url", "URL не задан" -> BalgramLocale.tr("URL не задан", "URL not set")
+            "reset", "ID сброшен" -> BalgramLocale.tr("ID сброшен", "ID reset")
+            "" -> if (ANALYTICS_ENDPOINT_URL.isBlank()) {
+                BalgramLocale.tr("URL не задан", "URL not set")
+            } else {
+                BalgramLocale.tr("Вкл.", "On")
+            }
+            else -> saved
+        }
     }
 
     @JvmStatic
     fun getLastSentFormatted(): String {
         val ts = if (BalgramConfig.isInitialized()) BalgramConfig.getAnalyticsLastAppStart() else 0L
-        if (ts <= 0L) return "Не отправлялось"
+        if (ts <= 0L) return BalgramLocale.tr("Не отправлялось", "Never sent")
         return try {
-            SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date(ts))
+            SimpleDateFormat("dd.MM.yyyy HH:mm", BalgramLocale.activeLocale()).format(Date(ts))
         } catch (_: Throwable) {
             "—"
         }
@@ -192,7 +209,6 @@ object BalgramAnalyticsManager {
 
     /**
      * Sends an anonymized app_start event once per 24h in a background thread.
-     * Fails silently if offline, unreachable, or endpoint URL is blank.
      */
     @JvmStatic
     fun trackAppStartIfAllowed(context: Context) {
@@ -202,7 +218,7 @@ object BalgramAnalyticsManager {
 
         val endpoint = ANALYTICS_ENDPOINT_URL.trim()
         if (endpoint.isEmpty()) {
-            BalgramConfig.setAnalyticsLastStatus("URL не задан")
+            BalgramConfig.setAnalyticsLastStatus("no_url")
             return
         }
 
@@ -220,47 +236,142 @@ object BalgramAnalyticsManager {
         }
 
         executor.execute {
-            val ok = postJsonSilently(endpoint, payloadStr)
-            if (ok) {
+            val res = postJsonWithRetry(endpoint, payloadStr, ANALYTICS_API_KEY)
+            if (res.success) {
                 BalgramConfig.setAnalyticsLastAppStart(System.currentTimeMillis())
-                BalgramConfig.setAnalyticsLastStatus("Отправлено")
+                BalgramConfig.setAnalyticsLastStatus("sent")
             } else {
-                BalgramConfig.setAnalyticsLastStatus("Ошибка сети")
+                BalgramConfig.setAnalyticsLastStatus(
+                    if (res.httpCode > 0) "HTTP ${res.httpCode}" else "net_error"
+                )
             }
         }
     }
 
     /**
-     * Shared HTTP POST helper with 5s connect/read timeouts and silent failure.
+     * Manual test upload used by "Send test report" in System & Diagnostics.
      */
     @JvmStatic
-    fun postJsonSilently(endpointUrl: String, jsonBody: String): Boolean {
-        val urlStr = endpointUrl.trim()
-        if (urlStr.isEmpty()) return false
-        var conn: HttpURLConnection? = null
-        return try {
-            val url = URL(urlStr)
-            conn = (url.openConnection() as? HttpURLConnection) ?: return false
-            conn.requestMethod = "POST"
-            conn.connectTimeout = CONNECT_TIMEOUT_MS
-            conn.readTimeout = READ_TIMEOUT_MS
-            conn.doOutput = true
-            conn.useCaches = false
-            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
-            conn.setRequestProperty("Accept", "application/json")
-            OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
-                writer.write(jsonBody)
-                writer.flush()
+    fun sendTestReportAsync(context: Context, callback: (SendResult) -> Unit) {
+        val endpoint = ANALYTICS_ENDPOINT_URL.trim()
+        if (endpoint.isEmpty()) {
+            AndroidUtilities.runOnUIThread {
+                callback(
+                    SendResult(
+                        success = false,
+                        errorMessage = BalgramLocale.tr(
+                            "URL не задан. Укажите ANALYTICS_ENDPOINT_URL (и опционально ANALYTICS_API_KEY) в BalgramAnalyticsManager.kt.",
+                            "URL not configured. Set ANALYTICS_ENDPOINT_URL (and optionally ANALYTICS_API_KEY) in BalgramAnalyticsManager.kt."
+                        )
+                    )
+                )
             }
-            val code = conn.responseCode
-            code in 200..299
-        } catch (_: Throwable) {
-            false
-        } finally {
+            return
+        }
+        val appCtx = context.applicationContext
+        val payloadStr = try {
+            buildPayloadJson(appCtx, "test_report").toString()
+        } catch (t: Throwable) {
+            AndroidUtilities.runOnUIThread {
+                callback(SendResult(success = false, errorMessage = t.message ?: "JSON error"))
+            }
+            return
+        }
+        executor.execute {
+            val res = postJsonWithRetry(endpoint, payloadStr, ANALYTICS_API_KEY)
+            if (res.success && BalgramConfig.isInitialized()) {
+                BalgramConfig.setAnalyticsLastAppStart(System.currentTimeMillis())
+                BalgramConfig.setAnalyticsLastStatus("sent")
+            } else if (BalgramConfig.isInitialized()) {
+                BalgramConfig.setAnalyticsLastStatus(if (res.httpCode > 0) "HTTP ${res.httpCode}" else "net_error")
+            }
+            AndroidUtilities.runOnUIThread { callback(res) }
+        }
+    }
+
+    @JvmStatic
+    fun postJsonSilently(endpointUrl: String, jsonBody: String, apiKey: String = ""): Boolean {
+        return postJsonWithRetry(endpointUrl, jsonBody, apiKey).success
+    }
+
+    /**
+     * Shared HTTP POST helper with optional Bearer/apikey auth header, safe retries on transient errors,
+     * 5s connect/read timeouts, and strict HTTP 2xx validation.
+     */
+    @JvmStatic
+    fun postJsonWithRetry(endpointUrl: String, jsonBody: String, apiKey: String = ""): SendResult {
+        val urlStr = endpointUrl.trim()
+        if (urlStr.isEmpty()) {
+            return SendResult(success = false, errorMessage = "Empty URL")
+        }
+        val cleanKey = apiKey.trim()
+        val isSupabase = urlStr.contains("supabase.co", ignoreCase = true)
+        val totalStart = System.currentTimeMillis()
+        var lastCode = 0
+        var lastErr = ""
+
+        for (attempt in 1..(MAX_RETRIES + 1)) {
+            var conn: HttpURLConnection? = null
             try {
-                conn?.disconnect()
-            } catch (_: Throwable) {
+                val url = URL(urlStr)
+                conn = (url.openConnection() as? HttpURLConnection)
+                    ?: return SendResult(false, 0, attempt, System.currentTimeMillis() - totalStart, "Not HTTP(S)")
+                conn.requestMethod = "POST"
+                conn.connectTimeout = CONNECT_TIMEOUT_MS
+                conn.readTimeout = READ_TIMEOUT_MS
+                conn.doOutput = true
+                conn.useCaches = false
+                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                conn.setRequestProperty("Accept", "application/json")
+                conn.setRequestProperty("User-Agent", "balGram-Pure/1.0")
+                if (cleanKey.isNotEmpty()) {
+                    conn.setRequestProperty("Authorization", "Bearer $cleanKey")
+                    if (isSupabase) {
+                        conn.setRequestProperty("apikey", cleanKey)
+                    }
+                }
+                OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
+                    writer.write(jsonBody)
+                    writer.flush()
+                }
+                val code = conn.responseCode
+                lastCode = code
+                if (code in 200..299) {
+                    return SendResult(
+                        success = true,
+                        httpCode = code,
+                        attempts = attempt,
+                        latencyMs = (System.currentTimeMillis() - totalStart).coerceAtLeast(1L)
+                    )
+                }
+                lastErr = "HTTP $code"
+                // Do not retry client errors except 429 rate-limit.
+                if (code in 400..499 && code != 429) {
+                    return SendResult(false, code, attempt, System.currentTimeMillis() - totalStart, lastErr)
+                }
+            } catch (t: Throwable) {
+                lastCode = 0
+                lastErr = t.message?.take(120) ?: t.javaClass.simpleName
+            } finally {
+                try {
+                    conn?.disconnect()
+                } catch (_: Throwable) {
+                }
+            }
+            if (attempt <= MAX_RETRIES) {
+                try {
+                    Thread.sleep(400L * attempt)
+                } catch (_: InterruptedException) {
+                    break
+                }
             }
         }
+        return SendResult(
+            success = false,
+            httpCode = lastCode,
+            attempts = MAX_RETRIES + 1,
+            latencyMs = (System.currentTimeMillis() - totalStart).coerceAtLeast(1L),
+            errorMessage = lastErr.ifBlank { "Network error" }
+        )
     }
 }

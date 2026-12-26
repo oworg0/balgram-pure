@@ -494,6 +494,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private FragmentSearchField fragmentSearchField;
     private SearchTextWatcher fragmentSearchFieldWatcher;
+    private com.balgram.pure.pillstack.PillStackBadgeView pillStackBadgeView;
 
     private SearchTabsAndFiltersLayout searchTabsAndFiltersLayout;
     private ViewPagerFixed.TabsView searchTabsView;
@@ -3251,6 +3252,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             speedItem.setOnClickListener(v -> showDialog(new PremiumFeatureBottomSheet(DialogsActivity.this, PremiumPreviewFragment.PREMIUM_FEATURE_DOWNLOAD_SPEED, true)));
 
             fragmentSearchField.addAdditionalIcon(speedItem);
+            pillStackBadgeView = new com.balgram.pure.pillstack.PillStackBadgeView(context, this, fragmentSearchField, false);
+            fragmentSearchField.setEndOverlayView(pillStackBadgeView);
             fragmentSearchField.updateColors();
         }
 
@@ -3314,6 +3317,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     }
                 }
                 fragmentSearchField.setCloseButtonVisible(true);
+                if (pillStackBadgeView != null) pillStackBadgeView.setSearchModeActive(true);
                 updateFloatingButtonVisibility(true);
                 checkUi_mainTabsVisible();
             }
@@ -3345,6 +3349,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 updateProxyButton(false, false);
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.needCheckSystemBarColors, true);
                 fragmentSearchField.setCloseButtonVisible(false);
+                if (pillStackBadgeView != null) pillStackBadgeView.setSearchModeActive(false);
                 updateFloatingButtonVisibility(true);
                 checkUi_mainTabsVisible();
                 glassEngine.invalidate();
@@ -14100,6 +14105,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private void checkUi_searchFieldVisibility() {
         if (fragmentSearchField == null) {
             return;
+        }
+        if (pillStackBadgeView != null) {
+            pillStackBadgeView.refreshState();
         }
         if (com.balgram.pure.ui.theme.PureUiStyleHelper.shouldHideFloatingSearchField()) {
             final boolean showInline = animatorSearchVisible.getValue() || searching;

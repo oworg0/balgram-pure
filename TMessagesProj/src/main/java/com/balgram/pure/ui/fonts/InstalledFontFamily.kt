@@ -1,5 +1,6 @@
 package com.balgram.pure.ui.fonts
 
+import com.balgram.pure.i18n.BalgramLocale
 import java.io.File
 
 /**
@@ -30,10 +31,11 @@ data class InstalledFontFamily(
             }
         }
         val count = variants.size
+        val enWord = if (count == 1) "weight" else "weights"
         val word = when {
-            count % 10 == 1 && count % 100 != 11 -> "начертание"
-            count % 10 in 2..4 && count % 100 !in 12..14 -> "начертания"
-            else -> "начертаний"
+            count % 10 == 1 && count % 100 != 11 -> BalgramLocale.tr("начертание", enWord)
+            count % 10 in 2..4 && count % 100 !in 12..14 -> BalgramLocale.tr("начертания", enWord)
+            else -> BalgramLocale.tr("начертаний", enWord)
         }
         return "$count $word"
     }

@@ -107,10 +107,13 @@ class BalgramProxyService : Service() {
         if (nm.getNotificationChannel(CHANNEL_ID) != null) return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Обход блокировок",
+            com.balgram.pure.i18n.BalgramLocale.tr("Обход блокировок", "Proxy bypass"),
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Поддержание работы встроенного прокси в фоне"
+            description = com.balgram.pure.i18n.BalgramLocale.tr(
+                "Поддержание работы встроенного прокси в фоне",
+                "Keeps the built-in proxy running in the background"
+            )
             setShowBadge(false)
             enableLights(false)
             enableVibration(false)
@@ -158,14 +161,19 @@ class BalgramProxyService : Service() {
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.notification)
-            .setContentTitle("balGram Pure • Обход блокировок")
+            .setContentTitle(
+                com.balgram.pure.i18n.BalgramLocale.tr(
+                    "balGram Pure • Обход блокировок",
+                    "balGram Pure • Proxy bypass"
+                )
+            )
             .setContentText(statusText)
             .setOngoing(true)
             .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setContentIntent(openPendingIntent)
-            .addAction(0, "Отключить", stopPendingIntent)
+            .addAction(0, com.balgram.pure.i18n.BalgramLocale.tr("Отключить", "Disable"), stopPendingIntent)
             .build()
     }
 }

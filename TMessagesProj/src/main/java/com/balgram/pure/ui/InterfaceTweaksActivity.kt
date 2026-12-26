@@ -18,6 +18,9 @@ import android.widget.Toast
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.config.BalgramConfig.DialogDividerStyle
 import com.balgram.pure.config.BalgramConfig.DialogsHeaderTitle
+import com.balgram.pure.i18n.BalgramLocale
+import com.balgram.pure.pillstack.PillStackManager
+import com.balgram.pure.pillstack.PillStackSettingsActivity
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.theme.PureDrawableFactory
 import com.balgram.pure.ui.theme.PureGraphicsHelper
@@ -57,7 +60,7 @@ class InterfaceTweaksActivity : BaseFragment() {
     override fun createView(context: Context): View {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back)
         actionBar.setAllowOverlayTitle(true)
-        actionBar.setTitle("Список чатов и папки")
+        actionBar.setTitle(BalgramLocale.tr("Список чатов и папки", "Chat list & folders"))
         actionBar.setActionBarMenuOnItemClick(object : ActionBar.ActionBarMenuOnItemClick() {
             override fun onItemClick(id: Int) {
                 if (id == -1) finishFragment()
@@ -86,15 +89,39 @@ class InterfaceTweaksActivity : BaseFragment() {
         val container = contentLayout ?: return
         container.removeAllViews()
         BalgramSettingsUi.refreshScaffold(rootScroll, actionBar)
+        actionBar.setTitle(BalgramLocale.tr("Список чатов и папки", "Chat list & folders"))
 
         val accent = BalgramSettingsUi.accentColor()
 
         // Live chat list preview
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Предпросмотр списка", topDp = 10f))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Предпросмотр списка", "List preview"), topDp = 10f))
         BalgramSettingsUi.addCardWithEdges(container, buildChatRowPreview(context), bottomDp = 2f)
 
-        // 1. Верхняя панель и заголовок
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Верхняя панель и заголовок"))
+        // Pill Stack entry row
+        val pillCard = BalgramSettingsUi.createCard(context)
+        val pillCount = PillStackManager.getActiveWidgets().size
+        val pillVal = if (PillStackManager.isEnabled()) {
+            BalgramLocale.tr("Вкл. · $pillCount", "On · $pillCount")
+        } else {
+            BalgramLocale.tr("Выкл.", "Off")
+        }
+        pillCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = "Pill Stack",
+                subtitle = BalgramLocale.tr(
+                    "Интерактивные виджеты в строке поиска",
+                    "Interactive widgets inside the search bar"
+                ),
+                value = pillVal,
+                valueColor = accent,
+                showDivider = false
+            ) { presentFragment(PillStackSettingsActivity()) }
+        )
+        BalgramSettingsUi.addCardWithEdges(container, pillCard, topDp = 10f)
+
+        // 1. Top bar & header
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Верхняя панель и заголовок", "Top bar & title")))
         val headerCard = BalgramSettingsUi.createCard(context)
         val currentHeader = BalgramConfig.getDialogsHeaderTitle()
         DialogsHeaderTitle.values().forEachIndexed { idx, option ->
@@ -116,7 +143,7 @@ class InterfaceTweaksActivity : BaseFragment() {
         headerCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Заголовок по центру",
+                title = BalgramLocale.tr("Заголовок по центру", "Center title"),
                 checked = BalgramConfig.isCenterTitle(),
                 showDivider = true
             ) {
@@ -128,7 +155,7 @@ class InterfaceTweaksActivity : BaseFragment() {
         headerCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Размытие шапки и блик",
+                title = BalgramLocale.tr("Размытие шапки и блик", "Header blur & sheen"),
                 checked = BalgramConfig.isGlassStrokeHeaderBlur(),
                 showDivider = false
             ) {
@@ -139,13 +166,13 @@ class InterfaceTweaksActivity : BaseFragment() {
         )
         BalgramSettingsUi.addCardWithEdges(container, headerCard)
 
-        // 2. Список чатов
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Список чатов"))
+        // 2. Chat list
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Список чатов", "Chat list")))
         val listCard = BalgramSettingsUi.createCard(context)
         listCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Компактный список",
+                title = BalgramLocale.tr("Компактный список", "Compact list"),
                 checked = BalgramConfig.isCompactChatList(),
                 showDivider = true
             ) {
@@ -156,7 +183,7 @@ class InterfaceTweaksActivity : BaseFragment() {
         listCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Мини-аватарки в группах",
+                title = BalgramLocale.tr("Мини-аватарки в группах", "Mini sender avatars in groups"),
                 checked = BalgramConfig.isMiniSenderAvatars(),
                 showDivider = true
             ) {
@@ -167,7 +194,7 @@ class InterfaceTweaksActivity : BaseFragment() {
         listCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Минималистичные бейджи возле ника",
+                title = BalgramLocale.tr("Минималистичные бейджи возле ника", "Minimal nickname badges"),
                 subtitle = "Verified, Bot, Scam, Fake, GiD",
                 checked = BalgramConfig.isMinimalBadgesEnabled(),
                 showDivider = false
@@ -183,8 +210,8 @@ class InterfaceTweaksActivity : BaseFragment() {
         pinnedCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Линия после закреплённых",
-                subtitle = "Отделяет закреплённые чаты от остальных",
+                title = BalgramLocale.tr("Линия после закреплённых", "Pinned chats separator"),
+                subtitle = BalgramLocale.tr("Отделяет закреплённые чаты от остальных", "Separates pinned chats from the rest"),
                 checked = BalgramConfig.isPinnedChatsSeparatorEnabled(),
                 showDivider = false
             ) {
@@ -195,7 +222,7 @@ class InterfaceTweaksActivity : BaseFragment() {
         BalgramSettingsUi.addCardWithEdges(container, pinnedCard, topDp = 10f)
 
         // Dividers radio group
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Разделители чатов", topDp = 14f))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Разделители чатов", "Chat dividers"), topDp = 14f))
         val dividerCard = BalgramSettingsUi.createCard(context)
         val currentDivider = BalgramConfig.getDialogDividerStyle()
         DialogDividerStyle.values().forEachIndexed { idx, style ->
@@ -203,7 +230,7 @@ class InterfaceTweaksActivity : BaseFragment() {
                 BalgramSettingsUi.createRadioRow(
                     context = context,
                     title = style.title,
-                    subtitle = if (style == DialogDividerStyle.SPACING) "Карточки с отступом" else null,
+                    subtitle = if (style == DialogDividerStyle.SPACING) BalgramLocale.tr("Карточки с отступом", "Cards with spacing") else null,
                     selected = style == currentDivider,
                     accent = accent,
                     showDivider = idx < DialogDividerStyle.values().lastIndex
@@ -217,8 +244,8 @@ class InterfaceTweaksActivity : BaseFragment() {
         }
         BalgramSettingsUi.addCardWithEdges(container, dividerCard)
 
-        // 3. Вкладки папок
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Вкладки папок"))
+        // 3. Folder tabs
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Вкладки папок", "Folder tabs")))
         val foldersCard = BalgramSettingsUi.createCard(context)
         foldersCard.addView(buildFoldersPreview(context))
         foldersCard.addView(BalgramSettingsUi.createDivider(context, 0f))
@@ -230,9 +257,9 @@ class InterfaceTweaksActivity : BaseFragment() {
             setPadding(AndroidUtilities.dp(16f), AndroidUtilities.dp(12f), AndroidUtilities.dp(16f), AndroidUtilities.dp(12f))
         }
         listOf(
-            BalgramConfig.FOLDER_TITLES_ICON_AND_TEXT to "Иконки и текст",
-            BalgramConfig.FOLDER_TITLES_TEXT_ONLY to "Текст",
-            BalgramConfig.FOLDER_TITLES_ICON_ONLY to "Иконки"
+            BalgramConfig.FOLDER_TITLES_ICON_AND_TEXT to BalgramLocale.tr("Иконки и текст", "Icons & text"),
+            BalgramConfig.FOLDER_TITLES_TEXT_ONLY to BalgramLocale.tr("Текст", "Text"),
+            BalgramConfig.FOLDER_TITLES_ICON_ONLY to BalgramLocale.tr("Иконки", "Icons")
         ).forEachIndexed { idx, (styleId, label) ->
             folderStyleRow.addView(
                 BalgramSettingsUi.createQuickChip(
@@ -254,7 +281,7 @@ class InterfaceTweaksActivity : BaseFragment() {
         foldersCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Счётчик уведомлений",
+                title = BalgramLocale.tr("Счётчик уведомлений", "Unread counters"),
                 checked = BalgramConfig.isShowFolderCounters(),
                 showDivider = false
             ) {
@@ -264,13 +291,13 @@ class InterfaceTweaksActivity : BaseFragment() {
         )
         BalgramSettingsUi.addCardWithEdges(container, foldersCard)
 
-        // 4. Аватарки
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Аватарки"))
+        // 4. Avatars
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Аватарки", "Avatars")))
         val avatarCard = BalgramSettingsUi.createCard(context)
         val avatarPct = BalgramConfig.getAvatarRadiusPercent()
         val (avatarRow, avatarValueView) = BalgramSettingsUi.createSliderRow(
             context = context,
-            title = "Скругление аватарок",
+            title = BalgramLocale.tr("Скругление аватарок", "Avatar corner radius"),
             valueText = formatAvatarRadiusLabel(avatarPct),
             min = 0,
             max = 100,
@@ -290,10 +317,14 @@ class InterfaceTweaksActivity : BaseFragment() {
         val m = BalgramSettingsUi.sideMarginPx()
         val applyBtn = BalgramSettingsUi.createPrimaryButton(
             context = context,
-            label = "Применить к списку чатов"
+            label = BalgramLocale.tr("Применить к списку чатов", "Apply to chat list")
         ) {
             PureGraphicsHelper.notifyUiReload(rebuildAll = true)
-            Toast.makeText(context, "Настройки списка применены", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                BalgramLocale.tr("Настройки списка применены", "Chat list settings applied"),
+                Toast.LENGTH_SHORT
+            ).show()
         }
         container.addView(applyBtn, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -359,7 +390,7 @@ class InterfaceTweaksActivity : BaseFragment() {
             }
         }
         val av1 = TextView(context).apply {
-            text = "К"
+            text = BalgramLocale.tr("К", "U")
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16f)
             typeface = AndroidUtilities.bold()
             setTextColor(onAccent)
@@ -374,7 +405,7 @@ class InterfaceTweaksActivity : BaseFragment() {
         val top1 = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val name1Row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         name1Row.addView(TextView(context).apply {
-            text = "Канал обновлений"
+            text = BalgramLocale.tr("Канал обновлений", "Updates channel")
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, if (compact) 15f else 16f)
             typeface = AndroidUtilities.bold()
             setTextColor(textPrimary)
@@ -403,7 +434,7 @@ class InterfaceTweaksActivity : BaseFragment() {
         col1.addView(top1)
         val bot1 = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         bot1.addView(TextView(context).apply {
-            text = "Обновлённый вид списка чатов"
+            text = BalgramLocale.tr("Обновлённый вид списка чатов", "Refreshed chat list look")
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, if (compact) 13f else 14f)
             setTextColor(textSecondary)
             maxLines = 1
@@ -447,7 +478,7 @@ class InterfaceTweaksActivity : BaseFragment() {
         }
         val av2Color = if (isDark) 0xFF334155.toInt() else 0xFF64748B.toInt()
         val av2 = TextView(context).apply {
-            text = "Б"
+            text = BalgramLocale.tr("Б", "W")
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16f)
             typeface = AndroidUtilities.bold()
             setTextColor(Color.WHITE)
@@ -462,7 +493,7 @@ class InterfaceTweaksActivity : BaseFragment() {
         val top2 = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val nameRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         nameRow.addView(TextView(context).apply {
-            text = "Рабочий чат"
+            text = BalgramLocale.tr("Рабочий чат", "Work chat")
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, if (compact) 15f else 16f)
             typeface = AndroidUtilities.bold()
             setTextColor(textPrimary)
@@ -506,14 +537,14 @@ class InterfaceTweaksActivity : BaseFragment() {
         }
         top2.addView(nameRow, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         top2.addView(TextView(context).apply {
-            text = "вчера"
+            text = BalgramLocale.tr("вчера", "yesterday")
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f)
             setTextColor(textSecondary)
         })
         col2.addView(top2)
         val bot2 = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         bot2.addView(TextView(context).apply {
-            text = "Уведомления отключены"
+            text = BalgramLocale.tr("Уведомления отключены", "Notifications muted")
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, if (compact) 13f else 14f)
             setTextColor(textSecondary)
             maxLines = 1
@@ -577,9 +608,9 @@ class InterfaceTweaksActivity : BaseFragment() {
         }
 
         val tabs = listOf(
-            Triple(R.drawable.msg_discussion, "Все", "12"),
-            Triple(R.drawable.msg_contacts, "Личные", "3"),
-            Triple(R.drawable.msg_channel, "Каналы", "")
+            Triple(R.drawable.msg_discussion, BalgramLocale.tr("Все", "All"), "12"),
+            Triple(R.drawable.msg_contacts, BalgramLocale.tr("Личные", "Personal"), "3"),
+            Triple(R.drawable.msg_channel, BalgramLocale.tr("Каналы", "Channels"), "")
         )
         tabs.forEachIndexed { idx, (iconRes, label, count) ->
             val selected = idx == 0
@@ -781,8 +812,8 @@ class InterfaceTweaksActivity : BaseFragment() {
     }
 
     private fun formatAvatarRadiusLabel(percent: Int): String = when {
-        percent <= 5 -> "Квадрат"
-        percent >= 95 -> "Круг"
+        percent <= 5 -> BalgramLocale.tr("Квадрат", "Square")
+        percent >= 95 -> BalgramLocale.tr("Круг", "Circle")
         else -> "$percent%"
     }
 }

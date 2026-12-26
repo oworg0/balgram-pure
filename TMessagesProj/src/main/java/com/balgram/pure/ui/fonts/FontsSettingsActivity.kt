@@ -20,6 +20,7 @@ import android.widget.Toast
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.theme.PureDrawableFactory
 import com.balgram.pure.ui.theme.PureThemeManager
 import com.balgram.pure.ui.theme.PureThemePalette
@@ -109,6 +110,7 @@ class FontsSettingsActivity : BaseFragment() {
 
     private fun refreshAll() {
         reloadRows()
+        actionBar?.setTitle(BalgramLocale.tr("Google Fonts и импорт TTF/OTF", "Google Fonts & TTF/OTF Import"))
         previewCard?.updateColorsAndFont(BalgramConfig.getFontMode(), BalgramConfig.getCustomFontFamily())
         listAdapter?.notifyDataSetChanged()
         rootLayout?.setBackgroundColor(PureUiStyleHelper.getScreenBackgroundColor())
@@ -118,7 +120,7 @@ class FontsSettingsActivity : BaseFragment() {
     override fun createView(context: Context): View {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back)
         actionBar.setAllowOverlayTitle(true)
-        actionBar.setTitle("Google Fonts и импорт TTF/OTF")
+        actionBar.setTitle(BalgramLocale.tr("Google Fonts и импорт TTF/OTF", "Google Fonts & TTF/OTF Import"))
         actionBar.setActionBarMenuOnItemClick(object : ActionBar.ActionBarMenuOnItemClick() {
             override fun onItemClick(id: Int) {
                 if (id == -1) finishFragment()
@@ -177,30 +179,30 @@ class FontsSettingsActivity : BaseFragment() {
         listAdapter?.notifyItemChanged(previewRow)
         listAdapter?.notifyDataSetChanged()
         val label = when (mode) {
-            BalgramConfig.FONT_MODE_SYSTEM -> "Системный"
-            BalgramConfig.FONT_MODE_CUSTOM -> PureFontManager.getFamily(familyId, parentActivity)?.displayName ?: "Свой"
-            else -> "Встроенный"
+            BalgramConfig.FONT_MODE_SYSTEM -> BalgramLocale.tr("Системный", "System")
+            BalgramConfig.FONT_MODE_CUSTOM -> PureFontManager.getFamily(familyId, parentActivity)?.displayName ?: BalgramLocale.tr("Свой", "Custom")
+            else -> BalgramLocale.tr("Встроенный", "Built-in")
         }
         parentActivity?.let {
-            Toast.makeText(it, "Шрифт «$label» применён", Toast.LENGTH_SHORT).show()
+            Toast.makeText(it, BalgramLocale.trFmt("Шрифт «%s» применён", "Font “%s” applied", label), Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun showAddFontSourceDialog() {
         val activity = parentActivity ?: return
         val items = arrayOf(
-            "Из файла (TTF / OTF)",
+            BalgramLocale.tr("Из файла (TTF / OTF)", "From file (TTF / OTF)"),
             "Google Fonts"
         )
         AlertDialog.Builder(activity).apply {
-            setTitle("Добавить шрифт")
+            setTitle(BalgramLocale.tr("Добавить шрифт", "Add Font"))
             setItems(items) { _, which ->
                 when (which) {
                     0 -> launchFontFilePicker(multiSelect = true, requestCode = REQ_PICK_FONT_FILES)
                     1 -> presentFragment(GoogleFontsActivity())
                 }
             }
-            setNegativeButton("Отмена", null)
+            setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
         }.show()
     }
 
@@ -224,7 +226,7 @@ class FontsSettingsActivity : BaseFragment() {
             }
             startActivityForResult(intent, requestCode)
         } catch (t: Throwable) {
-            Toast.makeText(activity, "Не удалось открыть выбор файлов", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, BalgramLocale.tr("Не удалось открыть выбор файлов", "Failed to open file picker"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -253,9 +255,13 @@ class FontsSettingsActivity : BaseFragment() {
                     if (parentActivity == null) return@runOnUIThread
                     res.onSuccess { updated ->
                         refreshAll()
-                        Toast.makeText(activity, "Начертание «${weight.title}» обновлено (${updated.displayName})", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            activity,
+                            BalgramLocale.trFmt("Начертание «%s» обновлено (%s)", "Weight “%s” updated (%s)", weight.title, updated.displayName),
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }.onFailure { err ->
-                        Toast.makeText(activity, err.message ?: "Ошибка загрузки файла", Toast.LENGTH_LONG).show()
+                        Toast.makeText(activity, err.message ?: BalgramLocale.tr("Ошибка загрузки файла", "Failed to load file"), Toast.LENGTH_LONG).show()
                     }
                 }
             }
@@ -280,7 +286,7 @@ class FontsSettingsActivity : BaseFragment() {
         val input = EditText(activity).apply {
             setText(defaultName)
             setSelection(text.length)
-            hint = "Название семейства"
+            hint = BalgramLocale.tr("Название семейства", "Family name")
             setTextColor(Theme.getColor(Theme.key_dialogTextBlack))
             setHintTextColor(Theme.getColor(Theme.key_dialogTextHint))
         }
@@ -290,14 +296,19 @@ class FontsSettingsActivity : BaseFragment() {
             addView(input, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT.toFloat()))
         }
         AlertDialog.Builder(activity).apply {
-            setTitle("Импорт (${uris.size} файл.)")
-            setMessage("Введите название семейства шрифта. Начертания (Regular, Medium, Bold, Italic) определятся автоматически по именам файлов.")
+            setTitle(BalgramLocale.trFmt("Импорт (%d файл.)", "Import (%d file(s))", uris.size))
+            setMessage(
+                BalgramLocale.tr(
+                    "Введите название семейства шрифта. Начертания (Regular, Medium, Bold, Italic) определятся автоматически по именам файлов.",
+                    "Enter the font family name. Weights (Regular, Medium, Bold, Italic) are detected automatically from file names."
+                )
+            )
             setView(wrap)
-            setPositiveButton("Импортировать") { _, _ ->
+            setPositiveButton(BalgramLocale.tr("Импортировать", "Import")) { _, _ ->
                 val name = input.text.toString().trim().ifEmpty { defaultName }
                 importUrisInBackground(uris, name)
             }
-            setNegativeButton("Отмена", null)
+            setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
         }.show()
     }
 
@@ -319,17 +330,23 @@ class FontsSettingsActivity : BaseFragment() {
                     selectFont(BalgramConfig.FONT_MODE_CUSTOM, res.family.id)
                     refreshAll()
                     val msg = if (res.skippedErrors.isEmpty()) {
-                        "Установлен «${res.family.displayName}» (${res.importedCount} начерт.)"
+                        BalgramLocale.trFmt("Установлен «%s» (%d начерт.)", "Installed “%s” (%d weight(s))", res.family.displayName, res.importedCount)
                     } else {
-                        "Установлен «${res.family.displayName}» (${res.importedCount}), пропущено: ${res.skippedErrors.size}"
+                        BalgramLocale.trFmt(
+                            "Установлен «%s» (%d), пропущено: %d",
+                            "Installed “%s” (%d), skipped: %d",
+                            res.family.displayName,
+                            res.importedCount,
+                            res.skippedErrors.size
+                        )
                     }
                     Toast.makeText(activity, msg, Toast.LENGTH_LONG).show()
                 } else {
-                    val details = res.skippedErrors.joinToString("\n").ifEmpty { "Некорректные файлы шрифта" }
+                    val details = res.skippedErrors.joinToString("\n").ifEmpty { BalgramLocale.tr("Некорректные файлы шрифта", "Invalid font files") }
                     AlertDialog.Builder(activity).apply {
-                        setTitle("Не удалось импортировать")
+                        setTitle(BalgramLocale.tr("Не удалось импортировать", "Import failed"))
                         setMessage(details)
-                        setPositiveButton("ОК", null)
+                        setPositiveButton(BalgramLocale.tr("ОК", "OK"), null)
                     }.show()
                 }
             }
@@ -339,9 +356,9 @@ class FontsSettingsActivity : BaseFragment() {
     private fun showFontOptionsDialog(family: InstalledFontFamily) {
         val activity = parentActivity ?: return
         val options = arrayOf(
-            "Изменить начертания",
-            "Поделиться",
-            "Удалить"
+            BalgramLocale.tr("Изменить начертания", "Edit weights"),
+            BalgramLocale.tr("Поделиться", "Share"),
+            BalgramLocale.tr("Удалить", "Delete")
         )
         val icons = intArrayOf(
             R.drawable.msg_edit,
@@ -355,13 +372,13 @@ class FontsSettingsActivity : BaseFragment() {
                     0 -> showEditVariantsDialog(family)
                     1 -> {
                         if (!PureFontManager.shareFamily(activity, family.id)) {
-                            Toast.makeText(activity, "Не удалось поделиться файлом шрифта", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(activity, BalgramLocale.tr("Не удалось поделиться файлом шрифта", "Failed to share font file"), Toast.LENGTH_SHORT).show()
                         }
                     }
                     2 -> confirmDeleteFamily(family)
                 }
             }
-            setNegativeButton("Закрыть", null)
+            setNegativeButton(BalgramLocale.tr("Закрыть", "Close"), null)
         }.show()
     }
 
@@ -372,13 +389,14 @@ class FontsSettingsActivity : BaseFragment() {
             if (idx < weights.size) {
                 val w = weights[idx]
                 val file = family.variants[w]
-                if (file != null) "${w.title} — установлено" else "${w.title} — добавить"
+                if (file != null) BalgramLocale.trFmt("%s — установлено", "%s — installed", w.title)
+                else BalgramLocale.trFmt("%s — добавить", "%s — add", w.title)
             } else {
-                "Переименовать семейство…"
+                BalgramLocale.tr("Переименовать семейство…", "Rename family…")
             }
         }
         AlertDialog.Builder(activity).apply {
-            setTitle("Начертания: ${family.displayName}")
+            setTitle(BalgramLocale.trFmt("Начертания: %s", "Weights: %s", family.displayName))
             setItems(labels) { _, which ->
                 if (which < weights.size) {
                     val w = weights[which]
@@ -386,7 +404,7 @@ class FontsSettingsActivity : BaseFragment() {
                     if (exists && family.variants.size > 1) {
                         AlertDialog.Builder(activity).apply {
                             setTitle(w.title)
-                            setItems(arrayOf("Заменить файл", "Удалить начертание")) { _, action ->
+                            setItems(arrayOf(BalgramLocale.tr("Заменить файл", "Replace file"), BalgramLocale.tr("Удалить начертание", "Remove weight"))) { _, action ->
                                 if (action == 0) {
                                     pendingVariantFamilyId = family.id
                                     pendingVariantWeight = w
@@ -396,7 +414,7 @@ class FontsSettingsActivity : BaseFragment() {
                                     refreshAll()
                                 }
                             }
-                            setNegativeButton("Отмена", null)
+                            setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
                         }.show()
                     } else {
                         pendingVariantFamilyId = family.id
@@ -407,7 +425,7 @@ class FontsSettingsActivity : BaseFragment() {
                     showRenameFamilyDialog(family)
                 }
             }
-            setNegativeButton("Готово", null)
+            setNegativeButton(BalgramLocale.tr("Готово", "Done"), null)
         }.show()
     }
 
@@ -424,28 +442,28 @@ class FontsSettingsActivity : BaseFragment() {
             addView(input, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT.toFloat()))
         }
         AlertDialog.Builder(activity).apply {
-            setTitle("Переименовать шрифт")
+            setTitle(BalgramLocale.tr("Переименовать шрифт", "Rename Font"))
             setView(wrap)
-            setPositiveButton("Сохранить") { _, _ ->
+            setPositiveButton(BalgramLocale.tr("Сохранить", "Save")) { _, _ ->
                 if (PureFontManager.renameFamily(activity, family.id, input.text.toString())) {
                     refreshAll()
                 }
             }
-            setNegativeButton("Отмена", null)
+            setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
         }.show()
     }
 
     private fun confirmDeleteFamily(family: InstalledFontFamily) {
         val activity = parentActivity ?: return
         AlertDialog.Builder(activity).apply {
-            setTitle("Удалить шрифт?")
-            setMessage("Семейство «${family.displayName}» будет удалено с устройства.")
-            setPositiveButton("Удалить") { _, _ ->
+            setTitle(BalgramLocale.tr("Удалить шрифт?", "Delete font?"))
+            setMessage(BalgramLocale.trFmt("Семейство «%s» будет удалено с устройства.", "The family “%s” will be deleted from this device.", family.displayName))
+            setPositiveButton(BalgramLocale.tr("Удалить", "Delete")) { _, _ ->
                 PureFontManager.deleteFamily(activity, family.id)
                 refreshAll()
-                Toast.makeText(activity, "Шрифт «${family.displayName}» удалён", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, BalgramLocale.trFmt("Шрифт «%s» удалён", "Font “%s” deleted", family.displayName), Toast.LENGTH_SHORT).show()
             }
-            setNegativeButton("Отмена", null)
+            setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
         }.show()
     }
 
@@ -556,7 +574,7 @@ class FontsSettingsActivity : BaseFragment() {
             addView(iconView, LayoutHelper.createFrame(24, 24f, Gravity.START or Gravity.CENTER_VERTICAL, 9f, 0f, 0f, 0f))
 
             textView = TextView(context).apply {
-                text = "+ Добавить шрифт"
+                text = BalgramLocale.tr("+ Добавить шрифт", "+ Add Font")
                 setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15.5f)
                 typeface = AndroidUtilities.bold()
             }
@@ -567,6 +585,7 @@ class FontsSettingsActivity : BaseFragment() {
             val accent = PureThemeManager.getEffectiveAccentColor()
             background = PureUiStyleHelper.createSectionCardBackground(16f, isTop, isBottom)
             iconView.setColorFilter(accent)
+            textView.text = BalgramLocale.tr("+ Добавить шрифт", "+ Add Font")
             textView.setTextColor(accent)
         }
     }
@@ -621,14 +640,14 @@ class FontsSettingsActivity : BaseFragment() {
                 previewRow -> previewCard?.updateColorsAndFont(activeMode, activeFamilyId)
                 appFontsHeaderRow -> {
                     val hc = holder.itemView as HeaderCell
-                    hc.setText("Шрифт приложения")
+                    hc.setText(BalgramLocale.tr("Шрифт приложения", "App Font"))
                     hc.setBackgroundColor(if (PureUiStyleHelper.isMinimalPill()) android.graphics.Color.TRANSPARENT else PureUiStyleHelper.getCardBackgroundColor())
                     hc.textView?.setTextColor(PureThemeManager.getEffectiveAccentColor())
                 }
                 builtinFontRow -> {
                     val cell = holder.itemView as FontOptionCell
                     cell.bind(
-                        title = "Встроенный",
+                        title = BalgramLocale.tr("Встроенный", "Built-in"),
                         subtitle = "Roboto",
                         typeface = PureFontManager.getBuiltinTypeface(FontWeight.REGULAR),
                         selected = activeMode == BalgramConfig.FONT_MODE_BUILTIN,
@@ -641,8 +660,8 @@ class FontsSettingsActivity : BaseFragment() {
                 systemFontRow -> {
                     val cell = holder.itemView as FontOptionCell
                     cell.bind(
-                        title = "Системный",
-                        subtitle = "Шрифт Android",
+                        title = BalgramLocale.tr("Системный", "System"),
+                        subtitle = BalgramLocale.tr("Шрифт Android", "Android font"),
                         typeface = Typeface.DEFAULT,
                         selected = activeMode == BalgramConfig.FONT_MODE_SYSTEM,
                         needDivider = false,
@@ -656,7 +675,7 @@ class FontsSettingsActivity : BaseFragment() {
                 }
                 customHeaderRow -> {
                     val hc = holder.itemView as HeaderCell
-                    hc.setText("Свои шрифты")
+                    hc.setText(BalgramLocale.tr("Свои шрифты", "Custom Fonts"))
                     hc.setBackgroundColor(if (PureUiStyleHelper.isMinimalPill()) android.graphics.Color.TRANSPARENT else PureUiStyleHelper.getCardBackgroundColor())
                     hc.textView?.setTextColor(PureThemeManager.getEffectiveAccentColor())
                 }
@@ -686,7 +705,7 @@ class FontsSettingsActivity : BaseFragment() {
                 }
                 footerInfoRow -> {
                     val info = holder.itemView as TextInfoPrivacyCell
-                    info.setText("TTF/OTF, мультивыбор начертаний. Долгий тап — правка и удаление.")
+                    info.setText(BalgramLocale.tr("TTF/OTF, мультивыбор начертаний. Долгий тап — правка и удаление.", "TTF/OTF with multi-weight selection. Long-press to edit or delete."))
                     info.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText4))
                 }
             }

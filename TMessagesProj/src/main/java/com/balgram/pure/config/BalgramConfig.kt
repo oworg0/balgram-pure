@@ -154,9 +154,11 @@ object BalgramConfig {
     const val KEY_UNIFIED_TG_SETTINGS_STYLE = "pure_unified_tg_settings_style"
     const val KEY_SETTINGS_ICON_STYLE = "pure_settings_icon_style"
 
-    enum class SettingsIconStyle(val key: String, val title: String) {
-        STOCK("stock", "Стоковые цветные"),
-        MINIMAL_ACCENT("minimal_accent", "Минималистичные акцентные");
+    enum class SettingsIconStyle(val key: String, private val titleRu: String, private val titleEn: String) {
+        STOCK("stock", "Стоковые цветные", "Stock colored"),
+        MINIMAL_ACCENT("minimal_accent", "Минималистичные акцентные", "Minimal accent");
+
+        val title: String get() = com.balgram.pure.i18n.BalgramLocale.tr(titleRu, titleEn)
 
         companion object {
             @JvmStatic
@@ -244,6 +246,13 @@ object BalgramConfig {
     const val KEY_HIDE_SETTINGS_FAQ = "pure_hide_settings_faq"
     const val KEY_HIDE_SETTINGS_PRIVACY_POLICY = "pure_hide_settings_privacy_policy"
     const val KEY_HIDE_SETTINGS_FEATURES = "pure_hide_settings_features"
+
+    // --- Telegram Sub-Settings Hide keys ---
+    const val KEY_HIDE_SUB_THEME_BANNERS = "pure_hide_sub_theme_banners"
+    const val KEY_HIDE_SUB_THEME_DUPLICATES = "pure_hide_sub_theme_duplicates"
+    const val KEY_HIDE_SUB_LANG_TRANSLATE = "pure_hide_sub_lang_translate"
+    const val KEY_HIDE_SUB_PRIVACY_PROMO = "pure_hide_sub_privacy_promo"
+    const val KEY_HIDE_SUB_DATA_PROXY = "pure_hide_sub_data_proxy"
 
     // --- Badges keys ---
     const val KEY_BADGES_REGISTRY_URL = "pure_badges_registry_url"
@@ -439,9 +448,12 @@ object BalgramConfig {
     const val DEFAULT_TTS_RATE_PERCENT = 100
     const val DEFAULT_TTS_PITCH_PERCENT = 100
 
-    enum class SttEngine(val key: String, val title: String, val subtitle: String) {
-        GROQ("groq", "Groq Whisper API", "Быстрая облачная расшифровка через Whisper"),
-        LOCAL("local", "Локальный движок", "Системный распознаватель / локальная модель .bin");
+    enum class SttEngine(val key: String, private val titleRu: String, private val titleEn: String, private val subRu: String, private val subEn: String) {
+        GROQ("groq", "Groq Whisper API", "Groq Whisper API", "Быстрая облачная расшифровка через Whisper", "Fast cloud transcription via Whisper"),
+        LOCAL("local", "Локальный движок", "Local engine", "Системный распознаватель / локальная модель .bin", "System recognizer / local .bin model");
+
+        val title: String get() = com.balgram.pure.i18n.BalgramLocale.tr(titleRu, titleEn)
+        val subtitle: String get() = com.balgram.pure.i18n.BalgramLocale.tr(subRu, subEn)
 
         companion object {
             @JvmStatic
@@ -461,10 +473,12 @@ object BalgramConfig {
         }
     }
 
-    enum class SttLanguage(val code: String, val title: String) {
-        AUTO("auto", "Авто"),
-        RU("ru", "Русский"),
-        EN("en", "Английский");
+    enum class SttLanguage(val code: String, private val titleRu: String, private val titleEn: String) {
+        AUTO("auto", "Авто", "Auto"),
+        RU("ru", "Русский", "Russian"),
+        EN("en", "Английский", "English");
+
+        val title: String get() = com.balgram.pure.i18n.BalgramLocale.tr(titleRu, titleEn)
 
         companion object {
             @JvmStatic
@@ -473,13 +487,16 @@ object BalgramConfig {
         }
     }
 
-    enum class ScreenTransitionType(val key: String, val title: String, val subtitle: String) {
-        STANDARD("standard", "Стандартный", "Классический переход Telegram"),
-        IOS("ios", "iOS", "Плавный сдвиг с параллаксом"),
-        FADE("fade", "Растворение", "Мягкое появление и затухание"),
-        SCALE("scale", "Масштабирование", "Плавное увеличение и растворение"),
-        SLIDE_UP("slide_up", "Выезд снизу", "Подъём экрана снизу вверх"),
-        NONE("none", "Без анимации", "Мгновенная смена экранов");
+    enum class ScreenTransitionType(val key: String, private val titleRu: String, private val titleEn: String, private val subRu: String, private val subEn: String) {
+        STANDARD("standard", "Стандартный", "Standard", "Классический переход Telegram", "Classic Telegram transition"),
+        IOS("ios", "iOS", "iOS", "Плавный сдвиг с параллаксом", "Smooth slide with parallax"),
+        FADE("fade", "Растворение", "Fade", "Мягкое появление и затухание", "Soft fade in and out"),
+        SCALE("scale", "Масштабирование", "Scale", "Плавное увеличение и растворение", "Smooth zoom and fade"),
+        SLIDE_UP("slide_up", "Выезд снизу", "Slide up", "Подъём экрана снизу вверх", "Rises smoothly from the bottom"),
+        NONE("none", "Без анимации", "None", "Мгновенная смена экранов", "Instant screen switch");
+
+        val title: String get() = com.balgram.pure.i18n.BalgramLocale.tr(titleRu, titleEn)
+        val subtitle: String get() = com.balgram.pure.i18n.BalgramLocale.tr(subRu, subEn)
 
         companion object {
             @JvmStatic
@@ -499,12 +516,14 @@ object BalgramConfig {
     const val KEY_AI_TEMPERATURE_PERCENT = "ai_temperature_percent"
 
     const val DEFAULT_AI_SYSTEM_PROMPT =
-        "Ты лаконичный и полезный помощник. Отвечай ясно, структурированно и на языке запроса."
+        "You are a concise, helpful assistant. Respond clearly, with structure, in the language of the user's request."
     const val DEFAULT_AI_TEMPERATURE_PERCENT = 70
 
-    enum class AiProvider(val key: String, val title: String) {
-        OPENAI_COMPAT("openai_compat", "OpenAI-совместимый API"),
-        GEMINI("gemini", "Google Gemini API");
+    enum class AiProvider(val key: String, private val titleRu: String, private val titleEn: String) {
+        OPENAI_COMPAT("openai_compat", "OpenAI-совместимый API", "OpenAI-compatible API"),
+        GEMINI("gemini", "Google Gemini API", "Google Gemini API");
+
+        val title: String get() = com.balgram.pure.i18n.BalgramLocale.tr(titleRu, titleEn)
 
         companion object {
             @JvmStatic
@@ -515,47 +534,50 @@ object BalgramConfig {
 
     enum class AiPreset(
         val key: String,
-        val title: String,
+        private val titleRu: String,
+        private val titleEn: String,
         val provider: AiProvider,
         val defaultBaseUrl: String,
         val defaultModel: String,
         val suggestedModels: List<String>
     ) {
         OPENAI(
-            "openai", "OpenAI", AiProvider.OPENAI_COMPAT,
+            "openai", "OpenAI", "OpenAI", AiProvider.OPENAI_COMPAT,
             "https://api.openai.com/v1", "gpt-4o-mini",
             listOf("gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "gpt-4.1")
         ),
         GROQ(
-            "groq", "Groq", AiProvider.OPENAI_COMPAT,
+            "groq", "Groq", "Groq", AiProvider.OPENAI_COMPAT,
             "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile",
             listOf("llama-3.3-70b-versatile", "llama-3.1-8b-instant", "qwen/qwen3-32b")
         ),
         OPENROUTER(
-            "openrouter", "OpenRouter", AiProvider.OPENAI_COMPAT,
+            "openrouter", "OpenRouter", "OpenRouter", AiProvider.OPENAI_COMPAT,
             "https://openrouter.ai/api/v1", "openai/gpt-4o-mini",
             listOf("openai/gpt-4o-mini", "google/gemini-2.5-flash", "deepseek/deepseek-chat-v3-0324:free")
         ),
         DEEPSEEK(
-            "deepseek", "DeepSeek", AiProvider.OPENAI_COMPAT,
+            "deepseek", "DeepSeek", "DeepSeek", AiProvider.OPENAI_COMPAT,
             "https://api.deepseek.com/v1", "deepseek-chat",
             listOf("deepseek-chat", "deepseek-reasoner")
         ),
         OLLAMA(
-            "ollama", "Ollama (локально)", AiProvider.OPENAI_COMPAT,
+            "ollama", "Ollama (локально)", "Ollama (local)", AiProvider.OPENAI_COMPAT,
             "http://127.0.0.1:11434/v1", "llama3.2",
             listOf("llama3.2", "qwen2.5:7b", "gemma3:4b")
         ),
         CUSTOM(
-            "custom", "Свой URL", AiProvider.OPENAI_COMPAT,
+            "custom", "Свой URL", "Custom URL", AiProvider.OPENAI_COMPAT,
             "", "gpt-4o-mini",
             listOf("gpt-4o-mini", "gpt-4o")
         ),
         GEMINI(
-            "gemini", "Google Gemini", AiProvider.GEMINI,
+            "gemini", "Google Gemini", "Google Gemini", AiProvider.GEMINI,
             "https://generativelanguage.googleapis.com/v1beta", "gemini-2.5-flash",
             listOf("gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash")
         );
+
+        val title: String get() = com.balgram.pure.i18n.BalgramLocale.tr(titleRu, titleEn)
 
         companion object {
             @JvmStatic
@@ -586,11 +608,13 @@ object BalgramConfig {
     const val FOLDER_TITLES_TEXT_ONLY = 1
     const val FOLDER_TITLES_ICON_ONLY = 2
 
-    enum class TranslateProvider(val key: String, val title: String) {
-        TELEGRAM("telegram", "Telegram"),
-        GOOGLE("google", "Google"),
-        YANDEX("yandex", "Яндекс"),
-        DEEPL("deepl", "DeepL");
+    enum class TranslateProvider(val key: String, private val titleRu: String, private val titleEn: String) {
+        TELEGRAM("telegram", "Telegram", "Telegram"),
+        GOOGLE("google", "Google", "Google"),
+        YANDEX("yandex", "Яндекс", "Yandex"),
+        DEEPL("deepl", "DeepL", "DeepL");
+
+        val title: String get() = com.balgram.pure.i18n.BalgramLocale.tr(titleRu, titleEn)
 
         companion object {
             @JvmStatic
@@ -599,14 +623,16 @@ object BalgramConfig {
         }
     }
 
-    enum class ProfileTab(val index: Int, val title: String) {
-        MEDIA(0, "Медиа"),
-        FILES(1, "Файлы"),
-        VOICE(2, "Голосовые"),
-        LINKS(3, "Ссылки"),
-        MUSIC(4, "Музыка"),
-        GIFS(5, "GIF"),
-        GIFTS(6, "Подарки");
+    enum class ProfileTab(val index: Int, private val titleRu: String, private val titleEn: String) {
+        MEDIA(0, "Медиа", "Media"),
+        FILES(1, "Файлы", "Files"),
+        VOICE(2, "Голосовые", "Voice"),
+        LINKS(3, "Ссылки", "Links"),
+        MUSIC(4, "Музыка", "Music"),
+        GIFS(5, "GIF", "GIFs"),
+        GIFTS(6, "Подарки", "Gifts");
+
+        val title: String get() = com.balgram.pure.i18n.BalgramLocale.tr(titleRu, titleEn)
 
         companion object {
             @JvmStatic
@@ -615,13 +641,15 @@ object BalgramConfig {
         }
     }
 
-    enum class DeletedMarkStyle(val key: String, val title: String) {
-        TRASH("trash", "Корзина"),
-        CROSS("cross", "Крестик"),
-        GHOST("ghost", "Призрак"),
-        EYE("eye", "Глаз"),
-        TEXT("text", "Текст «удалено»"),
-        NONE("none", "Без иконки");
+    enum class DeletedMarkStyle(val key: String, private val titleRu: String, private val titleEn: String) {
+        TRASH("trash", "Корзина", "Trash"),
+        CROSS("cross", "Крестик", "Cross"),
+        GHOST("ghost", "Призрак", "Ghost"),
+        EYE("eye", "Глаз", "Eye"),
+        TEXT("text", "Текст «удалено»", "Text “deleted”"),
+        NONE("none", "Без иконки", "No icon");
+
+        val title: String get() = com.balgram.pure.i18n.BalgramLocale.tr(titleRu, titleEn)
 
         companion object {
             @JvmStatic
@@ -630,10 +658,12 @@ object BalgramConfig {
         }
     }
 
-    enum class MessageMenuStyle(val key: String, val title: String) {
-        GLASS("glass", "Стекло"),
-        CLASSIC("classic", "Классический"),
-        COMPACT("compact", "Компактный");
+    enum class MessageMenuStyle(val key: String, private val titleRu: String, private val titleEn: String) {
+        GLASS("glass", "Стекло", "Glass"),
+        CLASSIC("classic", "Классический", "Classic"),
+        COMPACT("compact", "Компактный", "Compact");
+
+        val title: String get() = com.balgram.pure.i18n.BalgramLocale.tr(titleRu, titleEn)
 
         companion object {
             @JvmStatic
@@ -642,16 +672,18 @@ object BalgramConfig {
         }
     }
 
-    enum class DoubleTapAction(val key: String, val title: String) {
-        NONE("none", "Отключить"),
-        REACTION("reaction", "Реакции"),
-        REPLY("reply", "Ответить"),
-        COPY("copy", "Копировать"),
-        FORWARD("forward", "Переслать"),
-        SAVE("save", "Сохранить"),
-        REPEAT("repeat", "Повторить"),
-        DELETE("delete", "Удалить"),
-        TRANSLATE("translate", "Перевести");
+    enum class DoubleTapAction(val key: String, private val titleRu: String, private val titleEn: String) {
+        NONE("none", "Отключить", "Disabled"),
+        REACTION("reaction", "Реакции", "Reaction"),
+        REPLY("reply", "Ответить", "Reply"),
+        COPY("copy", "Копировать", "Copy"),
+        FORWARD("forward", "Переслать", "Forward"),
+        SAVE("save", "Сохранить", "Save"),
+        REPEAT("repeat", "Повторить", "Repeat"),
+        DELETE("delete", "Удалить", "Delete"),
+        TRANSLATE("translate", "Перевести", "Translate");
+
+        val title: String get() = com.balgram.pure.i18n.BalgramLocale.tr(titleRu, titleEn)
 
         companion object {
             @JvmStatic
@@ -663,16 +695,18 @@ object BalgramConfig {
         }
     }
 
-    enum class SwipeAction(val key: String, val title: String) {
-        REPLY("reply", "Ответить"),
-        REACTION("reaction", "Быстрая реакция"),
-        COPY("copy", "Копировать"),
-        FORWARD("forward", "Переслать"),
-        EDIT("edit", "Изменить"),
-        SAVE("save", "Сохранить"),
-        REPEAT("repeat", "Повторить"),
-        DELETE("delete", "Удалить"),
-        TRANSLATE("translate", "Перевести");
+    enum class SwipeAction(val key: String, private val titleRu: String, private val titleEn: String) {
+        REPLY("reply", "Ответить", "Reply"),
+        REACTION("reaction", "Быстрая реакция", "Quick reaction"),
+        COPY("copy", "Копировать", "Copy"),
+        FORWARD("forward", "Переслать", "Forward"),
+        EDIT("edit", "Изменить", "Edit"),
+        SAVE("save", "Сохранить", "Save"),
+        REPEAT("repeat", "Повторить", "Repeat"),
+        DELETE("delete", "Удалить", "Delete"),
+        TRANSLATE("translate", "Перевести", "Translate");
+
+        val title: String get() = com.balgram.pure.i18n.BalgramLocale.tr(titleRu, titleEn)
 
         companion object {
             @JvmStatic
@@ -684,10 +718,12 @@ object BalgramConfig {
     const val DEFAULT_SWIPE_ENABLED = "reply,reaction,copy,forward"
     const val DEFAULT_SWIPE_DISABLED = "edit,save,repeat,delete,translate"
 
-    enum class VideoMsgCamera(val key: String, val title: String) {
-        FRONT("front", "Фронтальная"),
-        BACK("back", "Основная"),
-        REMEMBER("remember", "Последняя");
+    enum class VideoMsgCamera(val key: String, private val titleRu: String, private val titleEn: String) {
+        FRONT("front", "Фронтальная", "Front"),
+        BACK("back", "Основная", "Back"),
+        REMEMBER("remember", "Последняя", "Remember last");
+
+        val title: String get() = com.balgram.pure.i18n.BalgramLocale.tr(titleRu, titleEn)
 
         companion object {
             @JvmStatic
@@ -696,11 +732,14 @@ object BalgramConfig {
         }
     }
 
-    enum class DialogDividerStyle(val key: String, val title: String, val subtitle: String) {
-        DEFAULT("default", "По умолчанию", "Как в выбранном режиме дизайна"),
-        NONE("none", "Без разделителей", "Чистый список без линий и зазоров"),
-        THIN_LINE("thin_line", "Тонкая линия", "Аккуратная линия между чатами"),
-        SPACING("spacing", "Отступ между чатами", "Карточки с мягким вертикальным отступом");
+    enum class DialogDividerStyle(val key: String, private val titleRu: String, private val titleEn: String, private val subRu: String, private val subEn: String) {
+        DEFAULT("default", "По умолчанию", "Default", "Как в выбранном режиме дизайна", "Follows active design style"),
+        NONE("none", "Без разделителей", "None", "Чистый список без линий и зазоров", "Clean list without lines or gaps"),
+        THIN_LINE("thin_line", "Тонкая линия", "Thin line", "Аккуратная линия между чатами", "Subtle hairline between chats"),
+        SPACING("spacing", "Отступ между чатами", "Card spacing", "Карточки с мягким вертикальным отступом", "Cards with soft vertical gaps");
+
+        val title: String get() = com.balgram.pure.i18n.BalgramLocale.tr(titleRu, titleEn)
+        val subtitle: String get() = com.balgram.pure.i18n.BalgramLocale.tr(subRu, subEn)
 
         companion object {
             @JvmStatic
@@ -709,12 +748,15 @@ object BalgramConfig {
         }
     }
 
-    enum class InputBgStyle(val key: String, val title: String, val subtitle: String) {
-        STOCK("stock", "Стоковый", "Стандартный фон выбранного режима"),
-        FROSTED("frosted", "Полупрозрачный / матовый", "Мягкая матовая подложка под тему"),
-        CONTRAST("contrast", "Контрастный", "Плотная выделенная капсула ввода"),
-        TRANSPARENT("transparent", "Прозрачный", "Минимальная заметность поля ввода"),
-        CUSTOM_MEDIA("custom_media", "Своё фото или видео", "Фото или зацикленное видео без звука");
+    enum class InputBgStyle(val key: String, private val titleRu: String, private val titleEn: String, private val subRu: String, private val subEn: String) {
+        STOCK("stock", "Стоковый", "Stock", "Стандартный фон выбранного режима", "Default surface for active style"),
+        FROSTED("frosted", "Полупрозрачный / матовый", "Frosted matte", "Мягкая матовая подложка под тему", "Soft matte backdrop matching theme"),
+        CONTRAST("contrast", "Контрастный", "High contrast", "Плотная выделенная капсула ввода", "Solid accented input capsule"),
+        TRANSPARENT("transparent", "Прозрачный", "Transparent", "Минимальная заметность поля ввода", "Minimal visible input backdrop"),
+        CUSTOM_MEDIA("custom_media", "Своё фото или видео", "Custom photo or video", "Фото или зацикленное видео без звука", "Photo or muted looping video");
+
+        val title: String get() = com.balgram.pure.i18n.BalgramLocale.tr(titleRu, titleEn)
+        val subtitle: String get() = com.balgram.pure.i18n.BalgramLocale.tr(subRu, subEn)
 
         companion object {
             @JvmStatic
@@ -723,10 +765,12 @@ object BalgramConfig {
         }
     }
 
-    enum class DialogsHeaderTitle(val key: String, val title: String) {
-        TELEGRAM("telegram", "Telegram"),
-        ACCOUNT_NAME("account_name", "Имя аккаунта"),
-        BALGRAM_PURE("balgram_pure", "balGram Pure");
+    enum class DialogsHeaderTitle(val key: String, private val titleRu: String, private val titleEn: String) {
+        TELEGRAM("telegram", "Telegram", "Telegram"),
+        ACCOUNT_NAME("account_name", "Имя аккаунта", "Account name"),
+        BALGRAM_PURE("balgram_pure", "balGram Pure", "balGram Pure");
+
+        val title: String get() = com.balgram.pure.i18n.BalgramLocale.tr(titleRu, titleEn)
 
         companion object {
             @JvmStatic
@@ -735,10 +779,12 @@ object BalgramConfig {
         }
     }
 
-    enum class DesignStyle(val key: String, val title: String, val subtitle: String) {
-        CLASSIC("classic", "Classic", "Стоковый внешний вид Telegram"),
-        OLD_CLASSIC("old_classic", "Old Classic", "Классическая геометрия, плотные строки и разделители"),
-        MINIMAL_PILL("minimal_pill", "Minimal Pill", "Пилюли, матовые поверхности и мягкие отступы");
+    enum class DesignStyle(val key: String, val title: String, private val subRu: String, private val subEn: String) {
+        CLASSIC("classic", "Classic", "Стоковый внешний вид Telegram", "Stock Telegram appearance"),
+        OLD_CLASSIC("old_classic", "Old Classic", "Классическая геометрия, плотные строки и разделители", "Classic geometry, dense rows, and dividers"),
+        MINIMAL_PILL("minimal_pill", "Minimal Pill", "Пилюли, матовые поверхности и мягкие отступы", "Pills, matte surfaces, and soft spacing");
+
+        val subtitle: String get() = com.balgram.pure.i18n.BalgramLocale.tr(subRu, subEn)
 
         companion object {
             @JvmStatic
@@ -747,11 +793,14 @@ object BalgramConfig {
         }
     }
 
-    enum class PureThemeMode(val key: String, val title: String, val subtitle: String) {
-        SYSTEM("system", "Системная / Стоковая", "Текущая тема Telegram без подмены палитры"),
-        BLACK("black", "Black (AMOLED)", "Глубокий чёрный фон и матовые тёмные поверхности"),
-        WHITE("white", "White", "Светлый минималистичный интерфейс и чистый контраст"),
-        EMERALD("emerald", "Emerald", "Тёмно-изумрудная палитра с акцентом #10B981");
+    enum class PureThemeMode(val key: String, private val titleRu: String, private val titleEn: String, private val subRu: String, private val subEn: String) {
+        SYSTEM("system", "Системная / Стоковая", "System / Stock", "Текущая тема Telegram без подмены палитры", "Current Telegram theme without palette override"),
+        BLACK("black", "Black (AMOLED)", "Black (AMOLED)", "Глубокий чёрный фон и матовые тёмные поверхности", "Deep black background and matte dark surfaces"),
+        WHITE("white", "White", "White", "Светлый минималистичный интерфейс и чистый контраст", "Minimal light interface with crisp contrast"),
+        EMERALD("emerald", "Emerald", "Emerald", "Тёмно-изумрудная палитра с акцентом #10B981", "Dark emerald palette with #10B981 accent");
+
+        val title: String get() = com.balgram.pure.i18n.BalgramLocale.tr(titleRu, titleEn)
+        val subtitle: String get() = com.balgram.pure.i18n.BalgramLocale.tr(subRu, subEn)
 
         companion object {
             @JvmStatic
@@ -2037,6 +2086,42 @@ object BalgramConfig {
 
     @JvmStatic
     fun setHideSettingsFeatures(value: Boolean) = setBoolean(KEY_HIDE_SETTINGS_FEATURES, value)
+
+    // --- Typed Telegram Sub-Settings Hide getters/setters ---
+    @JvmStatic
+    fun isHideSubThemeBanners(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_SUB_THEME_BANNERS, false) else false
+
+    @JvmStatic
+    fun setHideSubThemeBanners(value: Boolean) = setBoolean(KEY_HIDE_SUB_THEME_BANNERS, value)
+
+    @JvmStatic
+    fun isHideSubThemeDuplicates(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_SUB_THEME_DUPLICATES, false) else false
+
+    @JvmStatic
+    fun setHideSubThemeDuplicates(value: Boolean) = setBoolean(KEY_HIDE_SUB_THEME_DUPLICATES, value)
+
+    @JvmStatic
+    fun isHideSubLangTranslate(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_SUB_LANG_TRANSLATE, false) else false
+
+    @JvmStatic
+    fun setHideSubLangTranslate(value: Boolean) = setBoolean(KEY_HIDE_SUB_LANG_TRANSLATE, value)
+
+    @JvmStatic
+    fun isHideSubPrivacyPromo(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_SUB_PRIVACY_PROMO, false) else false
+
+    @JvmStatic
+    fun setHideSubPrivacyPromo(value: Boolean) = setBoolean(KEY_HIDE_SUB_PRIVACY_PROMO, value)
+
+    @JvmStatic
+    fun isHideSubDataProxy(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_SUB_DATA_PROXY, false) else false
+
+    @JvmStatic
+    fun setHideSubDataProxy(value: Boolean) = setBoolean(KEY_HIDE_SUB_DATA_PROXY, value)
 
     // --- Typed Badges getters/setters ---
     @JvmStatic

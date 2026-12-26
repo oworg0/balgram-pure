@@ -19,6 +19,7 @@ import com.balgram.pure.badges.BalgramBadgeDrawable
 import com.balgram.pure.badges.BalgramBadgeManager
 import com.balgram.pure.badges.BalgramBadgeManager.BadgeType
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.theme.PureDrawableFactory
 import com.balgram.pure.ui.theme.PureThemePalette
@@ -66,7 +67,7 @@ class BadgesSettingsActivity : BaseFragment(), BalgramBadgeManager.Listener {
     override fun createView(context: Context): View {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back)
         actionBar.setAllowOverlayTitle(true)
-        actionBar.setTitle("Значки balGram Pure")
+        actionBar.setTitle(BalgramLocale.tr("Значки balGram Pure", "balGram Pure Badges"))
         actionBar.setActionBarMenuOnItemClick(object : ActionBar.ActionBarMenuOnItemClick() {
             override fun onItemClick(id: Int) {
                 if (id == -1) finishFragment()
@@ -93,6 +94,7 @@ class BadgesSettingsActivity : BaseFragment(), BalgramBadgeManager.Listener {
     private fun rebuildUi(context: Context) {
         val container = contentLayout ?: return
         container.removeAllViews()
+        actionBar.setTitle(BalgramLocale.tr("Значки balGram Pure", "balGram Pure Badges"))
         BalgramSettingsUi.refreshScaffold(rootScroll, actionBar)
 
         val accent = BalgramSettingsUi.accentColor()
@@ -101,12 +103,19 @@ class BadgesSettingsActivity : BaseFragment(), BalgramBadgeManager.Listener {
         val isDark = BalgramSettingsUi.isDark()
 
         val selfUser = UserConfig.getInstance(currentAccount).currentUser
-        val selfName = selfUser?.let { UserObject.getUserName(it)?.takeIf { n -> n.isNotBlank() } } ?: "Ваш профиль"
+        val selfName = selfUser?.let { UserObject.getUserName(it)?.takeIf { n -> n.isNotBlank() } }
+            ?: BalgramLocale.tr("Ваш профиль", "Your profile")
         val selfBadge = selfUser?.let { BalgramBadgeManager.getBadgeForUser(it.id) }
         val previewBadge = resolvePreviewBadge(selfBadge)
 
         // 1. Live preview next to own nickname
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Предпросмотр возле ника", topDp = 10f))
+        container.addView(
+            BalgramSettingsUi.createSectionHeader(
+                context,
+                BalgramLocale.tr("Предпросмотр возле ника", "Name preview"),
+                topDp = 10f
+            )
+        )
         val previewCard = BalgramSettingsUi.createCard(context)
 
         val previewRow = LinearLayout(context).apply {
@@ -157,9 +166,13 @@ class BadgesSettingsActivity : BaseFragment(), BalgramBadgeManager.Listener {
         previewTextCol.addView(nameLine, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
         previewTextCol.addView(TextView(context).apply {
             text = when {
-                previewBadge == null -> "Предпросмотр без значка"
-                selfBadge == previewBadge -> "Ваш активный значок: ${previewBadge.title}"
-                else -> "Пример: ${previewBadge.title}"
+                previewBadge == null -> BalgramLocale.tr("Предпросмотр без значка", "Preview without badge")
+                selfBadge == previewBadge -> BalgramLocale.trFmt(
+                    "Ваш активный значок: %s",
+                    "Your active badge: %s",
+                    previewBadge.title
+                )
+                else -> BalgramLocale.trFmt("Пример: %s", "Preview: %s", previewBadge.title)
             }
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f)
             setTextColor(previewBadge?.colorArgb ?: textSecondary)
@@ -205,7 +218,7 @@ class BadgesSettingsActivity : BaseFragment(), BalgramBadgeManager.Listener {
         BalgramSettingsUi.addCardWithEdges(container, previewCard)
 
         // 2. Gallery of all 6 badges
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Все значки"))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Все значки", "All badges")))
         val galleryCard = BalgramSettingsUi.createCard(context)
         val badges = BadgeType.values()
         badges.forEachIndexed { idx, badge ->
@@ -226,14 +239,17 @@ class BadgesSettingsActivity : BaseFragment(), BalgramBadgeManager.Listener {
         container.addView(
             BalgramSettingsUi.createHintText(
                 context,
-                "Отображаются в списке чатов, поиске, шапке чата и профиле. Предупреждения GiD имеют приоритет.",
+                BalgramLocale.tr(
+                    "Отображаются в списке чатов, поиске, шапке чата и профиле. Предупреждения GiD имеют приоритет.",
+                    "Shown in chat list, search, chat header, and profile. GiD warnings take priority."
+                ),
                 topDp = 6f,
                 bottomDp = 2f
             )
         )
 
         // 3. Registry status & sync
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Реестр значков"))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Реестр значков", "Badge registry")))
         val registryCard = BalgramSettingsUi.createCard(context)
         val refreshing = BalgramBadgeManager.isRefreshing()
         val remoteCount = BalgramBadgeManager.getRemoteBadgeCount()
@@ -245,9 +261,13 @@ class BadgesSettingsActivity : BaseFragment(), BalgramBadgeManager.Listener {
         registryCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Статус",
+                title = BalgramLocale.tr("Статус", "Status"),
                 subtitle = BalgramBadgeManager.getLastStatus(),
-                value = if (refreshing) "Загрузка…" else "$totalCount зап.",
+                value = if (refreshing) {
+                    BalgramLocale.tr("Загрузка…", "Loading…")
+                } else {
+                    BalgramLocale.trFmt("%d зап.", "%d entries", totalCount)
+                },
                 valueColor = if (totalCount > 0) BalgramSettingsUi.successColor() else textSecondary,
                 showChevron = false,
                 showDivider = true
@@ -256,9 +276,15 @@ class BadgesSettingsActivity : BaseFragment(), BalgramBadgeManager.Listener {
         registryCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Источник",
-                subtitle = if (customUrl.isNotEmpty()) customUrl else if (url.isNotEmpty()) "Встроенный JSON" else "Локальный список",
-                value = "Лок. $localCount / Сетев. $remoteCount",
+                title = BalgramLocale.tr("Источник", "Source"),
+                subtitle = if (customUrl.isNotEmpty()) {
+                    customUrl
+                } else if (url.isNotEmpty()) {
+                    BalgramLocale.tr("Встроенный JSON", "Built-in JSON")
+                } else {
+                    BalgramLocale.tr("Локальный список", "Local list")
+                },
+                value = BalgramLocale.trFmt("Лок. %d / Сетев. %d", "Local %d / Remote %d", localCount, remoteCount),
                 valueColor = textSecondary,
                 showChevron = false,
                 showDivider = true
@@ -267,7 +293,7 @@ class BadgesSettingsActivity : BaseFragment(), BalgramBadgeManager.Listener {
         registryCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Последнее обновление",
+                title = BalgramLocale.tr("Последнее обновление", "Last updated"),
                 value = BalgramBadgeManager.formatLastUpdated(),
                 valueColor = textSecondary,
                 showChevron = false,
@@ -277,8 +303,10 @@ class BadgesSettingsActivity : BaseFragment(), BalgramBadgeManager.Listener {
         registryCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "URL JSON-реестра",
-                subtitle = url.ifEmpty { "Не задан (только локальный список)" },
+                title = BalgramLocale.tr("URL JSON-реестра", "JSON registry URL"),
+                subtitle = url.ifEmpty {
+                    BalgramLocale.tr("Не задан (только локальный список)", "Not set (local list only)")
+                },
                 showDivider = false
             ) { showRegistryUrlDialog(context, customUrl) }
         )
@@ -287,7 +315,11 @@ class BadgesSettingsActivity : BaseFragment(), BalgramBadgeManager.Listener {
         val m = BalgramSettingsUi.sideMarginPx()
         val refreshBtn = BalgramSettingsUi.createPrimaryButton(
             context = context,
-            label = if (refreshing) "Обновление…" else "Обновить реестр",
+            label = if (refreshing) {
+                BalgramLocale.tr("Обновление…", "Refreshing…")
+            } else {
+                BalgramLocale.tr("Обновить реестр", "Refresh registry")
+            },
             bgColor = accent,
             fgColor = BalgramSettingsUi.onAccentColor(accent),
             loading = refreshing,
@@ -295,7 +327,11 @@ class BadgesSettingsActivity : BaseFragment(), BalgramBadgeManager.Listener {
         ) {
             BalgramBadgeManager.refreshRemoteRegistryAsync { count ->
                 parentActivity?.let {
-                    Toast.makeText(it, "Реестр проверен: $count записей", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        it,
+                        BalgramLocale.trFmt("Реестр проверен: %d записей", "Registry checked: %d entries", count),
+                        Toast.LENGTH_SHORT
+                    ).show()
                     rebuildUi(it)
                 }
             }
@@ -308,7 +344,7 @@ class BadgesSettingsActivity : BaseFragment(), BalgramBadgeManager.Listener {
         })
 
         // 4. Conditions summary
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Условия получения"))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Условия получения", "How to earn badges")))
         val infoCard = BalgramSettingsUi.createCard(context)
         val infoWrap = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -316,10 +352,16 @@ class BadgesSettingsActivity : BaseFragment(), BalgramBadgeManager.Listener {
         }
         infoWrap.addView(BalgramSettingsUi.createBodyText(
             context,
-            "• Разработчик — участники разработки balGram Pure.\n" +
-                "• Поддержавший разработку — помощь проекту.\n" +
-                "• Официальный ресурс — официальные каналы и боты.\n" +
-                "• Золото / Алмаз / Изумруд — выбор одного значка при поддержке от \$5.",
+            BalgramLocale.tr(
+                "• Разработчик — участники разработки balGram Pure.\n" +
+                    "• Поддержавший разработку — помощь проекту.\n" +
+                    "• Официальный ресурс — официальные каналы и боты.\n" +
+                    "• Золото / Алмаз / Изумруд — выбор одного значка при поддержке от \$5.",
+                "• Developer — balGram Pure contributors.\n" +
+                    "• Supporter — helped support the project.\n" +
+                    "• Official — official channels and bots.\n" +
+                    "• Gold / Diamond / Emerald — pick one badge with a \$5+ donation."
+            ),
             sizeSp = 13.5f,
             color = textSecondary
         ))
@@ -329,7 +371,10 @@ class BadgesSettingsActivity : BaseFragment(), BalgramBadgeManager.Listener {
         container.addView(
             BalgramSettingsUi.createHintText(
                 context,
-                "Предпросмотр выше меняет только отображение на этом экране и не выдаёт значок в чатах.",
+                BalgramLocale.tr(
+                    "Предпросмотр выше меняет только отображение на этом экране и не выдаёт значок в чатах.",
+                    "The preview above only affects this screen and does not grant a badge in chats."
+                ),
                 topDp = 6f,
                 bottomDp = 8f
             )
@@ -380,7 +425,11 @@ class BadgesSettingsActivity : BaseFragment(), BalgramBadgeManager.Listener {
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, BalgramSettingsUi.ROW_TITLE_SP)
             setTextColor(BalgramSettingsUi.textPrimary())
         })
-        val cond = if (badge.isDonation) "Поддержка от \$5 (выбор из 3)" else badge.description
+        val cond = if (badge.isDonation) {
+            BalgramLocale.tr("Поддержка от \$5 (выбор из 3)", "Donation \$5+ (pick 1 of 3)")
+        } else {
+            badge.description
+        }
         col.addView(TextView(context).apply {
             text = cond
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, BalgramSettingsUi.ROW_SUBTITLE_SP)
@@ -397,7 +446,7 @@ class BadgesSettingsActivity : BaseFragment(), BalgramBadgeManager.Listener {
             row.addView(
                 BalgramSettingsUi.createTag(
                     context,
-                    "от \$5",
+                    BalgramLocale.tr("от \$5", "\$5+"),
                     PureThemePalette.withAlpha(badge.colorArgb, if (isDark) 0x2C else 0x1A),
                     badge.colorArgb
                 ),
@@ -430,15 +479,20 @@ class BadgesSettingsActivity : BaseFragment(), BalgramBadgeManager.Listener {
         }
         wrap.addView(input, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
         AlertDialog.Builder(context)
-            .setTitle("URL JSON-реестра значков")
-            .setMessage("Формат: { \"userId\": \"developer\", \"-100channelId\": \"official\" }.")
+            .setTitle(BalgramLocale.tr("URL JSON-реестра значков", "Badge registry JSON URL"))
+            .setMessage(
+                BalgramLocale.tr(
+                    "Формат: { \"userId\": \"developer\", \"-100channelId\": \"official\" }.",
+                    "Format: { \"userId\": \"developer\", \"-100channelId\": \"official\" }."
+                )
+            )
             .setView(wrap)
-            .setNeutralButton("Сбросить") { _, _ ->
+            .setNeutralButton(BalgramLocale.tr("Сбросить", "Reset")) { _, _ ->
                 BalgramConfig.setBadgesRegistryUrl("")
                 rebuildUi(context)
             }
-            .setNegativeButton("Отмена", null)
-            .setPositiveButton("Сохранить") { _, _ ->
+            .setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
+            .setPositiveButton(BalgramLocale.tr("Сохранить", "Save")) { _, _ ->
                 BalgramConfig.setBadgesRegistryUrl(input.text?.toString()?.trim().orEmpty())
                 rebuildUi(context)
             }

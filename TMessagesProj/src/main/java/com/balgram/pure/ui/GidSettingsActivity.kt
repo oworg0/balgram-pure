@@ -13,6 +13,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.data.gid.GidScamBaseManager
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.theme.PureDrawableFactory
 import com.balgram.pure.ui.theme.PureThemePalette
@@ -63,7 +64,7 @@ class GidSettingsActivity : BaseFragment(), GidScamBaseManager.Listener {
     override fun createView(context: Context): View {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back)
         actionBar.setAllowOverlayTitle(true)
-        actionBar.setTitle("Защита от скама")
+        actionBar.setTitle(BalgramLocale.tr("Защита от скама", "Scam protection"))
         actionBar.setActionBarMenuOnItemClick(object : ActionBar.ActionBarMenuOnItemClick() {
             override fun onItemClick(id: Int) {
                 if (id == -1) finishFragment()
@@ -82,6 +83,7 @@ class GidSettingsActivity : BaseFragment(), GidScamBaseManager.Listener {
     private fun rebuildUi(context: Context) {
         val container = contentLayout ?: return
         container.removeAllViews()
+        actionBar?.setTitle(BalgramLocale.tr("Защита от скама", "Scam protection"))
         BalgramSettingsUi.refreshScaffold(rootScroll, actionBar)
 
         val accent = BalgramSettingsUi.accentColor()
@@ -111,7 +113,7 @@ class GidSettingsActivity : BaseFragment(), GidScamBaseManager.Listener {
         val avatar = FrameLayout(context).apply {
             background = PureDrawableFactory.createCircle(PureThemePalette.withAlpha(if (enabled) danger else textSecondary, 0x30))
             addView(TextView(context).apply {
-                text = "Д"
+                text = BalgramLocale.tr("Д", "D")
                 setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16f)
                 typeface = AndroidUtilities.bold()
                 setTextColor(if (enabled) danger else textSecondary)
@@ -127,7 +129,7 @@ class GidSettingsActivity : BaseFragment(), GidScamBaseManager.Listener {
             gravity = Gravity.CENTER_VERTICAL
         }
         nameLine.addView(TextView(context).apply {
-            text = "Демо-аккаунт"
+            text = BalgramLocale.tr("Демо-аккаунт", "Demo account")
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15.5f)
             typeface = AndroidUtilities.bold()
             setTextColor(textPrimary)
@@ -142,7 +144,11 @@ class GidSettingsActivity : BaseFragment(), GidScamBaseManager.Listener {
         }
         previewCol.addView(nameLine)
         previewCol.addView(TextView(context).apply {
-            text = if (enabled) "Метка отображается в профиле и чате" else "Проверка отключена"
+            text = if (enabled) {
+                BalgramLocale.tr("Метка отображается в профиле и чате", "Badge shown in profile and chat")
+            } else {
+                BalgramLocale.tr("Проверка отключена", "Protection disabled")
+            }
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f)
             setTextColor(textSecondary)
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -163,7 +169,7 @@ class GidSettingsActivity : BaseFragment(), GidScamBaseManager.Listener {
             setTextColor(textPrimary)
         })
         countCol.addView(TextView(context).apply {
-            text = "записей в кэше"
+            text = BalgramLocale.tr("записей в кэше", "cached entries")
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f)
             setTextColor(textSecondary)
         })
@@ -175,7 +181,7 @@ class GidSettingsActivity : BaseFragment(), GidScamBaseManager.Listener {
         }
         val badgeColor = when {
             operationInProgress -> BalgramSettingsUi.warningColor()
-            count > 0 && statusText.contains("Ошибка", ignoreCase = true) -> danger
+            count > 0 && GidScamBaseManager.isLastStatusError() -> danger
             count > 0 -> BalgramSettingsUi.successColor()
             else -> textSecondary
         }
@@ -188,7 +194,7 @@ class GidSettingsActivity : BaseFragment(), GidScamBaseManager.Listener {
             )
         )
         statusCol.addView(TextView(context).apply {
-            text = "Обновлено: $lastUpdated"
+            text = BalgramLocale.trFmt("Обновлено: %s", "Updated: %s", lastUpdated)
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f)
             setTextColor(textSecondary)
             gravity = Gravity.END
@@ -203,7 +209,11 @@ class GidSettingsActivity : BaseFragment(), GidScamBaseManager.Listener {
 
         val updateBtn = BalgramSettingsUi.createPrimaryButton(
             context = context,
-            label = if (operationInProgress) "Обновление базы…" else "Обновить базу",
+            label = if (operationInProgress) {
+                BalgramLocale.tr("Обновление базы…", "Updating database…")
+            } else {
+                BalgramLocale.tr("Обновить базу", "Update database")
+            },
             bgColor = accent,
             fgColor = BalgramSettingsUi.onAccentColor(accent),
             loading = operationInProgress,
@@ -220,13 +230,13 @@ class GidSettingsActivity : BaseFragment(), GidScamBaseManager.Listener {
         BalgramSettingsUi.addCardWithEdges(container, heroCard, topDp = 8f, bottomDp = 2f)
 
         // 2. Проверка
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Проверка"))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Проверка", "Protection")))
         val mainCard = BalgramSettingsUi.createCard(context)
         mainCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Проверка по базе GiD",
-                subtitle = "Официальная база @GID_ScamBase",
+                title = BalgramLocale.tr("Проверка по базе GiD", "GiD database check"),
+                subtitle = BalgramLocale.tr("Официальная база @GID_ScamBase", "Official @GID_ScamBase list"),
                 checked = enabled,
                 showDivider = true
             ) {
@@ -238,8 +248,8 @@ class GidSettingsActivity : BaseFragment(), GidScamBaseManager.Listener {
         gidDeps.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Автообновление при запуске",
-                subtitle = "Тихая проверка раз в 30 мин.",
+                title = BalgramLocale.tr("Автообновление при запуске", "Auto-update on launch"),
+                subtitle = BalgramLocale.tr("Тихая проверка раз в 30 мин.", "Silent check every 30 min"),
                 checked = BalgramConfig.isGidAutoUpdateEnabled(),
                 showDivider = true
             ) { BalgramConfig.setGidAutoUpdateEnabled(it) }
@@ -247,7 +257,7 @@ class GidSettingsActivity : BaseFragment(), GidScamBaseManager.Listener {
         gidDeps.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Проверить ID вручную",
+                title = BalgramLocale.tr("Проверить ID вручную", "Check ID manually"),
                 showDivider = false
             ) { showCheckIdDialog() }
         )
@@ -258,13 +268,13 @@ class GidSettingsActivity : BaseFragment(), GidScamBaseManager.Listener {
         // 3. Дополнительно (без пользовательских источников)
         val advCard = BalgramSettingsUi.createCollapsibleCard(
             context = context,
-            title = "Дополнительно",
+            title = BalgramLocale.tr("Дополнительно", "Advanced"),
             expandedInitial = advancedExpanded,
             onToggle = { advancedExpanded = it }
         ) { body ->
             val clearRow = BalgramSettingsUi.createActionRow(
                 context = context,
-                title = "Очистить кэш базы",
+                title = BalgramLocale.tr("Очистить кэш базы", "Clear database cache"),
                 titleColor = danger,
                 showDivider = true
             ) { if (!operationInProgress && count > 0) confirmClearCache() }
@@ -274,7 +284,7 @@ class GidSettingsActivity : BaseFragment(), GidScamBaseManager.Listener {
             body.addView(
                 BalgramSettingsUi.createBodyText(
                     context,
-                    "Путь: ${GidScamBaseManager.getCacheDirectoryPath()}",
+                    BalgramLocale.trFmt("Путь: %s", "Path: %s", GidScamBaseManager.getCacheDirectoryPath()),
                     sizeSp = 12f
                 ).apply {
                     setPadding(AndroidUtilities.dp(16f), AndroidUtilities.dp(10f), AndroidUtilities.dp(16f), AndroidUtilities.dp(12f))
@@ -292,14 +302,18 @@ class GidSettingsActivity : BaseFragment(), GidScamBaseManager.Listener {
             override fun onSuccess(importedCount: Int, notModified: Boolean) {
                 operationInProgress = false
                 parentActivity?.let { rebuildUi(it) }
-                val message = if (notModified) "База актуальна ($importedCount ID)" else "Обновлено: $importedCount ID"
+                val message = if (notModified) {
+                    BalgramLocale.trFmt("База актуальна (%d ID)", "Database is up to date (%d IDs)", importedCount)
+                } else {
+                    BalgramLocale.trFmt("Обновлено: %d ID", "Updated: %d IDs", importedCount)
+                }
                 BulletinFactory.of(this@GidSettingsActivity).createSimpleBulletin(R.raw.info, message).show()
             }
 
             override fun onError(message: String) {
                 operationInProgress = false
                 parentActivity?.let { rebuildUi(it) }
-                showErrorDialog("Ошибка обновления", message)
+                showErrorDialog(BalgramLocale.tr("Ошибка обновления", "Update failed"), message)
             }
         })
     }
@@ -319,39 +333,53 @@ class GidSettingsActivity : BaseFragment(), GidScamBaseManager.Listener {
         wrap.addView(input, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
 
         AlertDialog.Builder(context)
-            .setTitle("Проверить ID")
+            .setTitle(BalgramLocale.tr("Проверить ID", "Check ID"))
             .setView(wrap)
-            .setPositiveButton("Проверить") { _, _ ->
+            .setPositiveButton(BalgramLocale.tr("Проверить", "Check")) { _, _ ->
                 val id = input.text.toString().trim().toLongOrNull()
                 if (id == null || id <= 0L) {
-                    showErrorDialog("Некорректный ID", "Введите положительное число.")
+                    showErrorDialog(
+                        BalgramLocale.tr("Некорректный ID", "Invalid ID"),
+                        BalgramLocale.tr("Введите положительное число.", "Enter a positive number.")
+                    )
                     return@setPositiveButton
                 }
                 if (GidScamBaseManager.isScammer(id)) {
                     GidScamBaseManager.showDetailsDialog(this@GidSettingsActivity, id, null)
                 } else {
                     AlertDialog.Builder(context)
-                        .setTitle("Результат проверки")
-                        .setMessage("ID $id не найден в локальной базе GiD.")
-                        .setPositiveButton("ОК", null)
+                        .setTitle(BalgramLocale.tr("Результат проверки", "Check result"))
+                        .setMessage(
+                            BalgramLocale.trFmt(
+                                "ID %d не найден в локальной базе GiD.",
+                                "ID %d was not found in the local GiD database.",
+                                id
+                            )
+                        )
+                        .setPositiveButton(BalgramLocale.tr("ОК", "OK"), null)
                         .show()
                 }
             }
-            .setNegativeButton("Отмена", null)
+            .setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
             .show()
     }
 
     private fun confirmClearCache() {
         val ctx = parentActivity ?: return
         AlertDialog.Builder(ctx)
-            .setTitle("Очистить кэш GiD?")
-            .setMessage("Локальный файл базы на устройстве будет удалён.")
-            .setPositiveButton("Очистить") { _, _ ->
+            .setTitle(BalgramLocale.tr("Очистить кэш GiD?", "Clear GiD cache?"))
+            .setMessage(
+                BalgramLocale.tr(
+                    "Локальный файл базы на устройстве будет удалён.",
+                    "The local database file on this device will be deleted."
+                )
+            )
+            .setPositiveButton(BalgramLocale.tr("Очистить", "Clear")) { _, _ ->
                 GidScamBaseManager.clearCache()
                 rebuildUi(ctx)
-                BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Кэш GiD очищен").show()
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.info, BalgramLocale.tr("Кэш GiD очищен", "GiD cache cleared")).show()
             }
-            .setNegativeButton("Отмена", null)
+            .setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
             .show()
     }
 
@@ -360,7 +388,7 @@ class GidSettingsActivity : BaseFragment(), GidScamBaseManager.Listener {
         AlertDialog.Builder(ctx)
             .setTitle(title)
             .setMessage(message)
-            .setPositiveButton("ОК", null)
+            .setPositiveButton(BalgramLocale.tr("ОК", "OK"), null)
             .show()
     }
 }

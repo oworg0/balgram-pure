@@ -64,6 +64,7 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
     private final ImageView searchIcon;
     private final ImageView closeIcon;
     private final LinearLayout additionalIconsLayout;
+    private View endOverlayView;
     private boolean closeButtonForcedVisible;
     public final EditTextBoldCursor editText;
     private BlurredBackgroundDrawable blurredBackgroundDrawable;
@@ -183,6 +184,22 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
         additionalIconsLayout.addView(icon);
     }
 
+    public void setEndOverlayView(View overlay) {
+        if (endOverlayView != null) {
+            removeView(endOverlayView);
+        }
+        endOverlayView = overlay;
+        if (overlay != null) {
+            addView(overlay, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL | (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT), 6, 0, 6, 0));
+        }
+        updateEndOverlayPadding();
+    }
+
+    public void updateEndOverlayPadding() {
+        checkUi_editTextPaddings();
+        requestLayout();
+    }
+
     private Drawable bg;
 
     @Override
@@ -244,7 +261,10 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
     private void checkUi_editTextPaddings() {
         final int filtersWidth = (int) animatorSearchFiltersWidth.getFactor() + dp(6); //searchFilterLayout.getWidth();
         final int pStart = Math.max(filtersWidth, dp(48));
-        final int pEnd = dp(48) + additionalIconsLayout.getMeasuredWidth();
+        final int overlayW = (endOverlayView != null && endOverlayView.getVisibility() == View.VISIBLE)
+            ? (endOverlayView.getMeasuredWidth() > 0 ? endOverlayView.getMeasuredWidth() + dp(14) : dp(84))
+            : 0;
+        final int pEnd = Math.max(dp(48) + additionalIconsLayout.getMeasuredWidth(), overlayW);
 
         final int pLeft = LocaleController.isRTL ? pEnd : pStart;
         final int pRight = LocaleController.isRTL ? pStart : pEnd;

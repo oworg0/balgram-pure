@@ -196,9 +196,15 @@ public class DataSettingsActivity extends BaseFragment {
         useLessDataForCallsRow = rowCount++;
 //        quickRepliesRow = rowCount++;
         callsSection2Row = rowCount++;
-        proxySectionRow = rowCount++;
-        proxyRow = rowCount++;
-        proxySection2Row = rowCount++;
+        if (com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSubDataProxy()) {
+            proxySectionRow = -1;
+            proxyRow = -1;
+            proxySection2Row = -1;
+        } else {
+            proxySectionRow = rowCount++;
+            proxyRow = rowCount++;
+            proxySection2Row = rowCount++;
+        }
         clearDraftsRow = rowCount++;
         clearDraftsSectionRow = rowCount++;
 

@@ -18,6 +18,7 @@ import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.config.BalgramConfig.SttEngine
 import com.balgram.pure.config.BalgramConfig.SttGroqModel
 import com.balgram.pure.config.BalgramConfig.SttLanguage
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.speech.BalgramSttManager
 import com.balgram.pure.speech.BalgramTtsManager
 import com.balgram.pure.ui.common.BalgramSettingsUi
@@ -84,7 +85,7 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
     override fun createView(context: Context): View {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back)
         actionBar.setAllowOverlayTitle(true)
-        actionBar.setTitle("Речь (STT и TTS)")
+        actionBar.setTitle(BalgramLocale.tr("Речь (STT и TTS)", "Speech (STT & TTS)"))
         actionBar.setActionBarMenuOnItemClick(object : ActionBar.ActionBarMenuOnItemClick() {
             override fun onItemClick(id: Int) {
                 if (id == -1) finishFragment()
@@ -124,13 +125,16 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
                 result.onSuccess { (name, sizeBytes) ->
                     Toast.makeText(
                         ctx,
-                        "Модель загружена: $name (${BalgramSttManager.formatSizeMb(sizeBytes)})",
+                        BalgramLocale.tr(
+                            "Модель загружена: $name (${BalgramSttManager.formatSizeMb(sizeBytes)})",
+                            "Model loaded: $name (${BalgramSttManager.formatSizeMb(sizeBytes)})"
+                        ),
                         Toast.LENGTH_LONG
                     ).show()
                 }.onFailure { err ->
                     Toast.makeText(
                         ctx,
-                        err.message ?: "Не удалось импортировать модель",
+                        err.message ?: BalgramLocale.tr("Не удалось импортировать модель", "Failed to import model"),
                         Toast.LENGTH_LONG
                     ).show()
                 }
@@ -140,6 +144,7 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
     }
 
     private fun rebuildUi(context: Context) {
+        actionBar.setTitle(BalgramLocale.tr("Речь (STT и TTS)", "Speech (STT & TTS)"))
         val container = contentLayout ?: return
         container.removeAllViews()
         BalgramSettingsUi.refreshScaffold(rootScroll, actionBar)
@@ -150,7 +155,10 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
         container.addView(
             BalgramSettingsUi.createHintText(
                 context,
-                "Расшифровка голосовых/кружков и озвучка текста (отдельно от системной диктовки Telegram).",
+                BalgramLocale.tr(
+                    "Расшифровка голосовых/кружков и озвучка текста (отдельно от системной диктовки Telegram).",
+                    "Voice/video message transcription and text-to-speech (separate from Telegram's built-in dictation)."
+                ),
                 topDp = 8f,
                 bottomDp = 0f
             )
@@ -161,13 +169,22 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
         val sttEngine = BalgramConfig.getSttEngine()
         val sttDependent = ArrayList<View>()
 
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Распознавание речи (STT)", topDp = 10f))
+        container.addView(
+            BalgramSettingsUi.createSectionHeader(
+                context,
+                BalgramLocale.tr("Распознавание речи (STT)", "Speech-to-Text (STT)"),
+                topDp = 10f
+            )
+        )
         val sttMainCard = BalgramSettingsUi.createCard(context)
         sttMainCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Распознавание речи (STT)",
-                subtitle = "Пункт «Расшифровать (STT)» для голосовых и кружков",
+                title = BalgramLocale.tr("Распознавание речи (STT)", "Speech-to-Text (STT)"),
+                subtitle = BalgramLocale.tr(
+                    "Пункт «Расшифровать (STT)» для голосовых и кружков",
+                    "\"Transcribe (STT)\" action for voice and video messages"
+                ),
                 checked = sttEnabled,
                 showDivider = false
             ) { on ->
@@ -178,7 +195,7 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
         BalgramSettingsUi.addCardWithEdges(container, sttMainCard)
 
         val sttSettingsCard = BalgramSettingsUi.createCard(context)
-        SttEngine.values().forEachIndexed { idx, eng ->
+        SttEngine.values().forEach { eng ->
             sttSettingsCard.addView(
                 BalgramSettingsUi.createRadioRow(
                     context = context,
@@ -186,7 +203,7 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
                     subtitle = eng.subtitle,
                     selected = eng == sttEngine,
                     accent = accent,
-                    showDivider = idx < SttEngine.values().lastIndex || true
+                    showDivider = true
                 ) {
                     if (BalgramConfig.getSttEngine() != eng) {
                         BalgramConfig.setSttEngine(eng)
@@ -201,14 +218,21 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
             val reusingAi = BalgramSttManager.isReusingAiKey()
             val keyValue = when {
                 ownKey.isNotEmpty() -> maskApiKey(ownKey)
-                reusingAi -> "Из AI-настроек"
-                else -> "Не задан"
+                reusingAi -> BalgramLocale.tr("Из AI-настроек", "From AI settings")
+                else -> BalgramLocale.tr("Не задан", "Not set")
             }
             sttSettingsCard.addView(
                 BalgramSettingsUi.createNavRow(
                     context = context,
-                    title = "API-ключ Groq",
-                    subtitle = if (reusingAi) "Переиспользуется ключ из раздела «AI-ассистент»" else "api.groq.com/openai/v1/audio/transcriptions",
+                    title = BalgramLocale.tr("API-ключ Groq", "Groq API key"),
+                    subtitle = if (reusingAi) {
+                        BalgramLocale.tr(
+                            "Переиспользуется ключ из раздела «AI-ассистент»",
+                            "Reusing key from AI Assistant"
+                        )
+                    } else {
+                        "api.groq.com/openai/v1/audio/transcriptions"
+                    },
                     value = keyValue,
                     valueColor = if (ownKey.isNotEmpty() || reusingAi) accent else textSecondary,
                     showDivider = true
@@ -219,7 +243,7 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
             sttSettingsCard.addView(
                 BalgramSettingsUi.createNavRow(
                     context = context,
-                    title = "Модель Whisper",
+                    title = BalgramLocale.tr("Модель Whisper", "Whisper model"),
                     value = curModel.title,
                     valueColor = accent,
                     showDivider = true
@@ -228,7 +252,7 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
                     val labels = models.map { it.title }.toTypedArray()
                     BalgramSettingsUi.showSingleChoiceDialog(
                         context,
-                        "Модель Groq Whisper",
+                        BalgramLocale.tr("Модель Groq Whisper", "Groq Whisper model"),
                         labels,
                         models.indexOf(curModel)
                     ) { which ->
@@ -243,7 +267,14 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
                 orientation = LinearLayout.VERTICAL
                 setPadding(AndroidUtilities.dp(16f), AndroidUtilities.dp(11f), AndroidUtilities.dp(16f), AndroidUtilities.dp(13f))
             }
-            langRow.addView(BalgramSettingsUi.createBodyText(context, "Язык распознавания", 14f, textSecondary))
+            langRow.addView(
+                BalgramSettingsUi.createBodyText(
+                    context,
+                    BalgramLocale.tr("Язык распознавания", "Recognition language"),
+                    14f,
+                    textSecondary
+                )
+            )
             val chips = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -275,9 +306,24 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
             sttSettingsCard.addView(
                 BalgramSettingsUi.createNavRow(
                     context = context,
-                    title = if (loaded) "Модель загружена" else "Модель не загружена",
-                    subtitle = if (loaded) "$modelName · $modelSize" else "Выберите локальный .bin файл модели Whisper",
-                    value = if (loaded) "Готова" else "Нет файла",
+                    title = if (loaded) {
+                        BalgramLocale.tr("Модель загружена", "Model loaded")
+                    } else {
+                        BalgramLocale.tr("Модель не загружена", "Model not loaded")
+                    },
+                    subtitle = if (loaded) {
+                        "$modelName · $modelSize"
+                    } else {
+                        BalgramLocale.tr(
+                            "Выберите локальный .bin файл модели Whisper",
+                            "Select a local Whisper .bin model file"
+                        )
+                    },
+                    value = if (loaded) {
+                        BalgramLocale.tr("Готова", "Ready")
+                    } else {
+                        BalgramLocale.tr("Нет файла", "No file")
+                    },
                     valueColor = if (loaded) BalgramSettingsUi.successColor() else BalgramSettingsUi.warningColor(),
                     showChevron = false,
                     showDivider = true
@@ -286,9 +332,16 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
             sttSettingsCard.addView(
                 BalgramSettingsUi.createNavRow(
                     context = context,
-                    title = "Системный SpeechRecognizer",
-                    subtitle = "Встроенная служба распознавания речи Android",
-                    value = if (sysAvailable) "Доступен" else "Нет",
+                    title = BalgramLocale.tr("Системный SpeechRecognizer", "System SpeechRecognizer"),
+                    subtitle = BalgramLocale.tr(
+                        "Встроенная служба распознавания речи Android",
+                        "Built-in Android speech recognition service"
+                    ),
+                    value = if (sysAvailable) {
+                        BalgramLocale.tr("Доступен", "Available")
+                    } else {
+                        BalgramLocale.tr("Нет", "No")
+                    },
                     valueColor = if (sysAvailable) BalgramSettingsUi.successColor() else textSecondary,
                     showChevron = false,
                     showDivider = true
@@ -303,7 +356,11 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
             btnsWrap.addView(
                 BalgramSettingsUi.createPrimaryButton(
                     context = context,
-                    label = if (isImportingModel) "Импорт…" else "Импортировать .bin",
+                    label = if (isImportingModel) {
+                        BalgramLocale.tr("Импорт…", "Importing…")
+                    } else {
+                        BalgramLocale.tr("Импортировать .bin", "Import .bin")
+                    },
                     loading = isImportingModel,
                     enabled = !isImportingModel
                 ) { launchModelPicker() },
@@ -315,11 +372,15 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
                 btnsWrap.addView(
                     BalgramSettingsUi.createSecondaryButton(
                         context = context,
-                        label = "Удалить",
+                        label = BalgramLocale.tr("Удалить", "Delete"),
                         tintColor = BalgramSettingsUi.dangerColor()
                     ) {
                         BalgramSttManager.deleteLocalModel(context)
-                        Toast.makeText(context, "Локальная модель удалена", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            context,
+                            BalgramLocale.tr("Локальная модель удалена", "Local model deleted"),
+                            Toast.LENGTH_SHORT
+                        ).show()
                         rebuildUi(context)
                     },
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -336,9 +397,15 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
             BalgramSettingsUi.createHintText(
                 context,
                 if (sttEngine == SttEngine.LOCAL) {
-                    "Локальные веса не вшиваются в APK: файл .bin хранится во внутреннем хранилище приложения. Для мгновенной расшифровки файлов используйте Groq Whisper API."
+                    BalgramLocale.tr(
+                        "Локальные веса не вшиваются в APK: файл .bin хранится во внутреннем хранилище приложения. Для мгновенной расшифровки файлов используйте Groq Whisper API.",
+                        "Local weights are not bundled in the APK: the .bin file is stored in internal app storage. Use Groq Whisper API for instant file transcription."
+                    )
                 } else {
-                    "Голосовые (.ogg/.opus) и кружки отправляются напрямую на Groq Whisper API при нажатии «Расшифровать (STT)»."
+                    BalgramLocale.tr(
+                        "Голосовые (.ogg/.opus) и кружки отправляются напрямую на Groq Whisper API при нажатии «Расшифровать (STT)».",
+                        "Voice (.ogg/.opus) and video messages are sent directly to Groq Whisper API when you tap \"Transcribe (STT)\"."
+                    )
                 },
                 topDp = 6f,
                 bottomDp = 4f
@@ -349,13 +416,22 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
         val ttsEnabled = BalgramConfig.isTtsEnabled()
         val ttsDependent = ArrayList<View>()
 
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Локальная озвучка (TTS)", topDp = 14f))
+        container.addView(
+            BalgramSettingsUi.createSectionHeader(
+                context,
+                BalgramLocale.tr("Локальная озвучка (TTS)", "Local Text-to-Speech (TTS)"),
+                topDp = 14f
+            )
+        )
         val ttsMainCard = BalgramSettingsUi.createCard(context)
         ttsMainCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Локальная озвучка (TTS)",
-                subtitle = "Пункт «Озвучить» в меню текстовых сообщений",
+                title = BalgramLocale.tr("Локальная озвучка (TTS)", "Local Text-to-Speech (TTS)"),
+                subtitle = BalgramLocale.tr(
+                    "Пункт «Озвучить» в меню текстовых сообщений",
+                    "\"Speak\" action in text message menu"
+                ),
                 checked = ttsEnabled,
                 showDivider = false
             ) { on ->
@@ -370,7 +446,7 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
 
         val selectedVoiceName = BalgramConfig.getTtsVoiceName()
         val voiceLabel = if (selectedVoiceName.isEmpty()) {
-            "Системный по умолчанию"
+            BalgramLocale.tr("Системный по умолчанию", "System default")
         } else {
             cachedVoices.firstOrNull { it.voiceName == selectedVoiceName }?.displayTitle
                 ?: selectedVoiceName.takeLast(20)
@@ -378,7 +454,7 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
         ttsCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Голос и язык",
+                title = BalgramLocale.tr("Голос и язык", "Voice & language"),
                 subtitle = voiceLabel,
                 showDivider = true
             ) { showVoicePickerDialog(context) }
@@ -388,7 +464,7 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
         var rateValTv: TextView? = null
         val (rateRow, createdRateTv) = BalgramSettingsUi.createSliderRow(
             context = context,
-            title = "Скорость речи",
+            title = BalgramLocale.tr("Скорость речи", "Speech rate"),
             valueText = formatMultiplier(ratePct),
             min = 50,
             max = 200,
@@ -407,7 +483,7 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
         var pitchValTv: TextView? = null
         val (pitchRow, createdPitchTv) = BalgramSettingsUi.createSliderRow(
             context = context,
-            title = "Тон голоса",
+            title = BalgramLocale.tr("Тон голоса", "Voice pitch"),
             valueText = formatMultiplier(pitchPct),
             min = 50,
             max = 150,
@@ -428,7 +504,11 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
         }
         val testVoiceBtn = BalgramSettingsUi.createPrimaryButton(
             context = context,
-            label = if (isSpeakingSample) "Остановить проверку" else "Проверить голос",
+            label = if (isSpeakingSample) {
+                BalgramLocale.tr("Остановить проверку", "Stop test")
+            } else {
+                BalgramLocale.tr("Проверить голос", "Test voice")
+            },
             bgColor = if (isSpeakingSample) BalgramSettingsUi.dangerColor() else accent,
             fgColor = if (isSpeakingSample) 0xFFFFFFFF.toInt() else BalgramSettingsUi.onAccentColor(accent)
         ) {
@@ -450,7 +530,10 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
         container.addView(
             BalgramSettingsUi.createHintText(
                 context,
-                "Озвучка работает полностью локально через встроенный Android TextToSpeech и останавливается при выходе из чата.",
+                BalgramLocale.tr(
+                    "Озвучка работает полностью локально через встроенный Android TextToSpeech и останавливается при выходе из чата.",
+                    "Speech synthesis runs completely locally via Android TextToSpeech and stops when you leave the chat."
+                ),
                 topDp = 8f,
                 bottomDp = 8f
             )
@@ -462,7 +545,7 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
             cachedVoices = voices
             val currentName = BalgramConfig.getTtsVoiceName()
             val items = ArrayList<String>(voices.size + 1).apply {
-                add("Системный по умолчанию")
+                add(BalgramLocale.tr("Системный по умолчанию", "System default"))
                 voices.forEach { add(it.displayTitle) }
             }
             val selectedIdx = if (currentName.isEmpty()) 0 else {
@@ -471,7 +554,7 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
             }
             BalgramSettingsUi.showSingleChoiceDialog(
                 context,
-                "Голос и язык TTS",
+                BalgramLocale.tr("Голос и язык TTS", "TTS voice & language"),
                 items.toTypedArray(),
                 selectedIdx
             ) { which ->
@@ -495,7 +578,11 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
             startActivityForResult(intent, REQUEST_PICK_WHISPER_MODEL)
         } catch (_: Throwable) {
             parentActivity?.let {
-                Toast.makeText(it, "Не удалось открыть выбор файла", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    it,
+                    BalgramLocale.tr("Не удалось открыть выбор файла", "Failed to open file picker"),
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }
@@ -516,7 +603,7 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
             setSelection(text.length)
         }
         val showToggle = CheckBox(context).apply {
-            text = "Показать ключ"
+            text = BalgramLocale.tr("Показать ключ", "Show key")
             setTextColor(BalgramSettingsUi.textSecondary())
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f)
             setOnCheckedChangeListener { _, isChecked ->
@@ -533,15 +620,20 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
         wrap.addView(showToggle, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0f, 6f, 0f, 0f))
 
         AlertDialog.Builder(context)
-            .setTitle("API-ключ Groq")
-            .setMessage("Оставьте пустым, чтобы переиспользовать ключ из «AI-ассистент».")
+            .setTitle(BalgramLocale.tr("API-ключ Groq", "Groq API key"))
+            .setMessage(
+                BalgramLocale.tr(
+                    "Оставьте пустым, чтобы переиспользовать ключ из «AI-ассистент».",
+                    "Leave blank to reuse the key from AI Assistant."
+                )
+            )
             .setView(wrap)
-            .setNegativeButton("Отмена", null)
-            .setNeutralButton("Очистить") { _, _ ->
+            .setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
+            .setNeutralButton(BalgramLocale.tr("Очистить", "Clear")) { _, _ ->
                 BalgramConfig.setSttGroqApiKey("")
                 rebuildUi(context)
             }
-            .setPositiveButton("Сохранить") { _, _ ->
+            .setPositiveButton(BalgramLocale.tr("Сохранить", "Save")) { _, _ ->
                 BalgramConfig.setSttGroqApiKey(input.text?.toString()?.trim().orEmpty())
                 rebuildUi(context)
             }
@@ -550,7 +642,7 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
 
     private fun maskApiKey(key: String): String {
         val t = key.trim()
-        if (t.isEmpty()) return "Не задан"
+        if (t.isEmpty()) return BalgramLocale.tr("Не задан", "Not set")
         if (t.length <= 8) return "••••••••"
         return "${t.take(4)}••••${t.takeLast(4)}"
     }

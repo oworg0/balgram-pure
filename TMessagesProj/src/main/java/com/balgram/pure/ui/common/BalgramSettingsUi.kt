@@ -1462,7 +1462,7 @@ object BalgramSettingsUi {
         dialogRef = AlertDialog.Builder(context)
             .setTitle(title)
             .setView(scroll)
-            .setNegativeButton("Отмена", null)
+            .setNegativeButton(com.balgram.pure.i18n.BalgramLocale.tr("Отмена", "Cancel"), null)
             .create()
         dialogRef.show()
     }

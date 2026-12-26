@@ -12,6 +12,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.data.pins.LocalPinsManager
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.theme.PureThemePalette
 import org.telegram.messenger.AndroidUtilities
@@ -44,7 +45,7 @@ class LocalPinsSettingsActivity : BaseFragment() {
     override fun createView(context: Context): View {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back)
         actionBar.setAllowOverlayTitle(true)
-        actionBar.setTitle("Локальные закрепы")
+        actionBar.setTitle(BalgramLocale.tr("Локальные закрепы", "Local pins"))
         actionBar.setActionBarMenuOnItemClick(object : ActionBar.ActionBarMenuOnItemClick() {
             override fun onItemClick(id: Int) {
                 if (id == -1) finishFragment()
@@ -71,26 +72,31 @@ class LocalPinsSettingsActivity : BaseFragment() {
             DialogObject.isUserDialog(dialogId) -> {
                 val user = mc.getUser(dialogId)
                 if (user != null) {
-                    if (user.self) "Избранное" else UserObject.getUserName(user)
+                    if (user.self) BalgramLocale.tr("Избранное", "Saved Messages") else UserObject.getUserName(user)
                 } else {
-                    "Пользователь $dialogId"
+                    BalgramLocale.trFmt("Пользователь %d", "User %d", dialogId)
                 }
             }
             DialogObject.isChatDialog(dialogId) -> {
                 val chat = mc.getChat(-dialogId)
                 if (chat != null) {
-                    if (ChatObject.isChannelAndNotMegaGroup(chat)) "${chat.title} (канал)" else chat.title
+                    if (ChatObject.isChannelAndNotMegaGroup(chat)) {
+                        BalgramLocale.trFmt("%s (канал)", "%s (channel)", chat.title)
+                    } else {
+                        chat.title
+                    }
                 } else {
-                    "Чат $dialogId"
+                    BalgramLocale.trFmt("Чат %d", "Chat %d", dialogId)
                 }
             }
-            else -> "Диалог $dialogId"
+            else -> BalgramLocale.trFmt("Диалог %d", "Dialog %d", dialogId)
         }
     }
 
     private fun rebuildUi(context: Context) {
         val container = contentLayout ?: return
         container.removeAllViews()
+        actionBar?.setTitle(BalgramLocale.tr("Локальные закрепы", "Local pins"))
         BalgramSettingsUi.refreshScaffold(rootScroll, actionBar)
 
         val accent = BalgramSettingsUi.accentColor()
@@ -99,13 +105,13 @@ class LocalPinsSettingsActivity : BaseFragment() {
         val dependentViews = ArrayList<View>()
 
         // 1. Параметры
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Параметры", topDp = 10f))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Параметры", "Options"), topDp = 10f))
         val optionsCard = BalgramSettingsUi.createCard(context)
         optionsCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Локальные закрепы",
-                subtitle = "Без лимита Telegram",
+                title = BalgramLocale.tr("Локальные закрепы", "Local pins"),
+                subtitle = BalgramLocale.tr("Без лимита Telegram", "No Telegram limit"),
                 checked = pinsEnabled,
                 showDivider = true
             ) { on ->
@@ -118,7 +124,7 @@ class LocalPinsSettingsActivity : BaseFragment() {
         subOptions.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Показывать выше серверных",
+                title = BalgramLocale.tr("Показывать выше серверных", "Show above server pins"),
                 checked = BalgramConfig.isLocalPinsBeforeServer(),
                 showDivider = true
             ) {
@@ -129,7 +135,7 @@ class LocalPinsSettingsActivity : BaseFragment() {
         subOptions.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Иконка в списке чатов",
+                title = BalgramLocale.tr("Иконка в списке чатов", "Show icon in chat list"),
                 checked = BalgramConfig.isLocalPinsShowIcon(),
                 showDivider = false
             ) {
@@ -142,7 +148,10 @@ class LocalPinsSettingsActivity : BaseFragment() {
         BalgramSettingsUi.addCardWithEdges(container, optionsCard)
 
         // 2. Закреплённые чаты
-        val listHeader = BalgramSettingsUi.createSectionHeader(context, "Закреплённые чаты (${pinnedIds.size})")
+        val listHeader = BalgramSettingsUi.createSectionHeader(
+            context,
+            BalgramLocale.trFmt("Закреплённые чаты (%d)", "Pinned chats (%d)", pinnedIds.size)
+        )
         container.addView(listHeader)
         dependentViews.add(listHeader)
         if (pinnedIds.isEmpty()) {
@@ -150,7 +159,7 @@ class LocalPinsSettingsActivity : BaseFragment() {
                 setPadding(AndroidUtilities.dp(16f), AndroidUtilities.dp(16f), AndroidUtilities.dp(16f), AndroidUtilities.dp(16f))
             }
             emptyCard.addView(TextView(context).apply {
-                text = "Список пуст"
+                text = BalgramLocale.tr("Список пуст", "List is empty")
                 setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15.5f)
                 typeface = AndroidUtilities.bold()
                 setTextColor(BalgramSettingsUi.textPrimary())
@@ -158,7 +167,10 @@ class LocalPinsSettingsActivity : BaseFragment() {
             emptyCard.addView(
                 BalgramSettingsUi.createBodyText(
                     context,
-                    "Долгий тап по чату → «Закрепить локально».",
+                    BalgramLocale.tr(
+                        "Долгий тап по чату → «Закрепить локально».",
+                        "Long-press a chat → “Pin locally”."
+                    ),
                     sizeSp = 13f
                 ),
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -176,7 +188,7 @@ class LocalPinsSettingsActivity : BaseFragment() {
             pinsCard.addView(
                 BalgramSettingsUi.createActionRow(
                     context = context,
-                    title = "Очистить все закрепы",
+                    title = BalgramLocale.tr("Очистить все закрепы", "Clear all pins"),
                     titleColor = BalgramSettingsUi.dangerColor()
                 ) { confirmClearAll(pinnedIds.size) }
             )
@@ -189,7 +201,7 @@ class LocalPinsSettingsActivity : BaseFragment() {
         container.addView(
             BalgramSettingsUi.createHintText(
                 context,
-                "Хранится только на этом устройстве."
+                BalgramLocale.tr("Хранится только на этом устройстве.", "Stored on this device only.")
             )
         )
     }
@@ -275,7 +287,9 @@ class LocalPinsSettingsActivity : BaseFragment() {
             setOnClickListener {
                 LocalPinsManager.unpin(currentAccount, dialogId)
                 rebuildUi(context)
-                BulletinFactory.of(this@LocalPinsSettingsActivity).createSimpleBulletin(R.raw.info, "Чат откреплён").show()
+                BulletinFactory.of(this@LocalPinsSettingsActivity)
+                    .createSimpleBulletin(R.raw.info, BalgramLocale.tr("Чат откреплён", "Chat unpinned"))
+                    .show()
             }
         }
         row.addView(unpinBtn, LinearLayout.LayoutParams(AndroidUtilities.dp(32f), AndroidUtilities.dp(32f)))
@@ -288,14 +302,22 @@ class LocalPinsSettingsActivity : BaseFragment() {
     private fun confirmClearAll(count: Int) {
         val ctx = parentActivity ?: return
         AlertDialog.Builder(ctx)
-            .setTitle("Очистить локальные закрепы?")
-            .setMessage("Будут откреплены все локальные закрепы ($count). Серверные закрепы Telegram сохранятся.")
-            .setPositiveButton("Очистить") { _, _ ->
+            .setTitle(BalgramLocale.tr("Очистить локальные закрепы?", "Clear local pins?"))
+            .setMessage(
+                BalgramLocale.trFmt(
+                    "Будут откреплены все локальные закрепы (%d). Серверные закрепы Telegram сохранятся.",
+                    "All local pins (%d) will be unpinned. Telegram server pins will be kept.",
+                    count
+                )
+            )
+            .setPositiveButton(BalgramLocale.tr("Очистить", "Clear")) { _, _ ->
                 LocalPinsManager.clearAll(currentAccount)
                 rebuildUi(ctx)
-                BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Локальные закрепы очищены").show()
+                BulletinFactory.of(this)
+                    .createSimpleBulletin(R.raw.info, BalgramLocale.tr("Локальные закрепы очищены", "Local pins cleared"))
+                    .show()
             }
-            .setNegativeButton("Отмена", null)
+            .setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
             .show()
     }
 }

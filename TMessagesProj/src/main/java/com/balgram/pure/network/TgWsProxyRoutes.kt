@@ -2,6 +2,7 @@ package com.balgram.pure.network
 
 import android.net.Uri
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import java.net.IDN
 import java.util.Collections
 import java.util.Locale
@@ -11,11 +12,19 @@ import java.util.Locale
  * domain validation, Cloudflare Worker URL builder, and official Telegram DC IP mapping.
  */
 object TgWsProxyRoutes {
-    enum class RouteMode(val key: String, val title: String) {
-        CLOUDFLARE("CLOUDFLARE", "Cloudflare"),
-        CLOUDFLARE_WORKER("CLOUDFLARE_WORKER", "CF Worker"),
-        DIRECT_WSS("DIRECT_WSS", "Прямой WSS"),
-        TCP_FALLBACK("TCP_FALLBACK", "Прямой TCP");
+    enum class RouteMode(val key: String) {
+        CLOUDFLARE("CLOUDFLARE"),
+        CLOUDFLARE_WORKER("CLOUDFLARE_WORKER"),
+        DIRECT_WSS("DIRECT_WSS"),
+        TCP_FALLBACK("TCP_FALLBACK");
+
+        val title: String
+            get() = when (this) {
+                CLOUDFLARE -> "Cloudflare"
+                CLOUDFLARE_WORKER -> "CF Worker"
+                DIRECT_WSS -> BalgramLocale.tr("Прямой WSS", "Direct WSS")
+                TCP_FALLBACK -> BalgramLocale.tr("Прямой TCP", "Direct TCP")
+            }
 
         companion object {
             @JvmStatic
@@ -105,18 +114,27 @@ object TgWsProxyRoutes {
                 .substringBefore(':')
             val domain = IDN.toASCII(stripped, IDN.USE_STD3_ASCII_RULES).lowercase(Locale.US)
             if (domain.length > 253 || !domain.contains(".") || domain.endsWith(".")) {
-                throw IllegalArgumentException("Некорректный домен: $raw")
+                throw IllegalArgumentException(
+                    BalgramLocale.tr("Некорректный домен: $raw", "Invalid domain: $raw")
+                )
             }
             for (label in domain.split(".")) {
                 if (label.isEmpty() || label.length > 63 || label.startsWith("-") || label.endsWith("-")) {
-                    throw IllegalArgumentException("Некорректный домен: $raw")
+                    throw IllegalArgumentException(
+                        BalgramLocale.tr("Некорректный домен: $raw", "Invalid domain: $raw")
+                    )
                 }
             }
             if (!domains.contains(domain)) {
                 domains.add(domain)
             }
             if (domains.size > 20) {
-                throw IllegalArgumentException("Слишком много доменов (максимум 20)")
+                throw IllegalArgumentException(
+                    BalgramLocale.tr(
+                        "Слишком много доменов (максимум 20)",
+                        "Too many domains (max 20)"
+                    )
+                )
             }
         }
         return domains.joinToString(", ")
@@ -294,30 +312,39 @@ object TgWsProxyRoutes {
     fun classifyFailure(error: Throwable?, httpCode: Int? = null): String {
         if (httpCode != null) {
             return when (httpCode) {
-                429 -> "Лимит запросов (HTTP 429)"
-                403 -> "Доступ отклонён (HTTP 403)"
-                404 -> "Неверный путь /apiws (HTTP 404)"
-                502, 503, 504 -> "Сервер недоступен (HTTP $httpCode)"
-                520, 521, 522, 523, 524, 525, 526, 530 -> "Ошибка шлюза Cloudflare (HTTP $httpCode)"
-                else -> "Ошибка HTTP $httpCode"
+                429 -> BalgramLocale.tr("Лимит запросов (HTTP 429)", "Rate limited (HTTP 429)")
+                403 -> BalgramLocale.tr("Доступ отклонён (HTTP 403)", "Access denied (HTTP 403)")
+                404 -> BalgramLocale.tr("Неверный путь /apiws (HTTP 404)", "Invalid /apiws path (HTTP 404)")
+                502, 503, 504 -> BalgramLocale.tr("Сервер недоступен (HTTP $httpCode)", "Server unavailable (HTTP $httpCode)")
+                520, 521, 522, 523, 524, 525, 526, 530 -> BalgramLocale.tr(
+                    "Ошибка шлюза Cloudflare (HTTP $httpCode)",
+                    "Cloudflare gateway error (HTTP $httpCode)"
+                )
+                else -> BalgramLocale.tr("Ошибка HTTP $httpCode", "HTTP error $httpCode")
             }
         }
-        if (error == null) return "Нет ответа от сервера"
+        if (error == null) return BalgramLocale.tr("Нет ответа от сервера", "No response from server")
         val name = error.javaClass.simpleName
         val msg = error.message.orEmpty().lowercase(Locale.US)
         return when {
             name.contains("UnknownHost", true) || msg.contains("unable to resolve host") ->
-                "DNS не разрешил домен"
+                BalgramLocale.tr("DNS не разрешил домен", "DNS failed to resolve host")
             name.contains("SocketTimeout", true) || msg.contains("timed out") ->
-                "Тайм-аут соединения"
+                BalgramLocale.tr("Тайм-аут соединения", "Connection timed out")
             name.contains("SSL", true) || name.contains("Cert", true) || msg.contains("handshake") ->
-                "Сброс TLS / возможное ограничение провайдера"
+                BalgramLocale.tr(
+                    "Сброс TLS / возможное ограничение провайдера",
+                    "TLS reset / possible ISP restriction"
+                )
             name.contains("ConnectException", true) && msg.contains("refused") ->
-                "Соединение отклонено"
+                BalgramLocale.tr("Соединение отклонено", "Connection refused")
             msg.contains("connection reset") || msg.contains("broken pipe") ->
-                "Соединение сброшено (DPI / обрыв сети)"
+                BalgramLocale.tr(
+                    "Соединение сброшено (DPI / обрыв сети)",
+                    "Connection reset (DPI / network drop)"
+                )
             msg.contains("network is unreachable") || msg.contains("enetunreach") ->
-                "Нет подключения к сети"
+                BalgramLocale.tr("Нет подключения к сети", "No network connection")
             else -> "$name${error.message?.takeIf { it.isNotBlank() }?.let { ": ${it.take(80)}" } ?: ""}"
         }
     }

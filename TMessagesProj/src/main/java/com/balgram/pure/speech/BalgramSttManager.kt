@@ -7,6 +7,7 @@ import android.speech.SpeechRecognizer
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.config.BalgramConfig.SttEngine
 import com.balgram.pure.config.BalgramConfig.SttLanguage
+import com.balgram.pure.i18n.BalgramLocale
 import org.json.JSONObject
 import org.telegram.messenger.AndroidUtilities
 import java.io.BufferedReader
@@ -144,13 +145,23 @@ object BalgramSttManager {
 
                 val dir = File(appCtx.filesDir, MODEL_DIR_NAME)
                 if (!dir.exists() && !dir.mkdirs()) {
-                    throw SttException("Не удалось создать папку для локальной модели.")
+                    throw SttException(
+                        BalgramLocale.tr(
+                            "Не удалось создать папку для локальной модели.",
+                            "Failed to create folder for the local model."
+                        )
+                    )
                 }
 
                 val target = File(dir, sanitizedName)
                 var total = 0L
                 val input = cr.openInputStream(uri)
-                    ?: throw SttException("Не удалось открыть выбранный файл модели.")
+                    ?: throw SttException(
+                        BalgramLocale.tr(
+                            "Не удалось открыть выбранный файл модели.",
+                            "Failed to open the selected model file."
+                        )
+                    )
 
                 input.use { src ->
                     FileOutputStream(target).use { dst ->
@@ -161,7 +172,12 @@ object BalgramSttManager {
                             total += read
                             if (total > MAX_LOCAL_MODEL_BYTES) {
                                 target.delete()
-                                throw SttException("Файл модели слишком большой (>2 ГБ).")
+                                throw SttException(
+                                    BalgramLocale.tr(
+                                        "Файл модели слишком большой (>2 ГБ).",
+                                        "Model file is too large (>2 GB)."
+                                    )
+                                )
                             }
                             dst.write(buf, 0, read)
                         }
@@ -170,7 +186,12 @@ object BalgramSttManager {
                 }
                 if (total <= 0L) {
                     target.delete()
-                    throw SttException("Выбранный файл пуст.")
+                    throw SttException(
+                        BalgramLocale.tr(
+                            "Выбранный файл пуст.",
+                            "Selected file is empty."
+                        )
+                    )
                 }
 
                 dir.listFiles()?.forEach { f ->
@@ -189,7 +210,14 @@ object BalgramSttManager {
                 }
             } catch (e: Throwable) {
                 AndroidUtilities.runOnUIThread {
-                    callback(Result.failure(if (e is SttException) e else SttException(e.message ?: "Ошибка импорта модели", cause = e)))
+                    callback(
+                        Result.failure(
+                            if (e is SttException) e else SttException(
+                                e.message ?: BalgramLocale.tr("Ошибка импорта модели", "Model import error"),
+                                cause = e
+                            )
+                        )
+                    )
                 }
             }
         }
@@ -227,7 +255,12 @@ object BalgramSttManager {
             val startedAt = System.currentTimeMillis()
             try {
                 if (!audioFile.exists() || !audioFile.isFile || audioFile.length() <= 0L) {
-                    throw SttException("Аудиофайл сообщения не найден или ещё не загружен.")
+                    throw SttException(
+                        BalgramLocale.tr(
+                            "Аудиофайл сообщения не найден или ещё не загружен.",
+                            "Message audio file was not found or hasn't finished downloading."
+                        )
+                    )
                 }
 
                 val result = when (engine) {
@@ -269,10 +302,20 @@ object BalgramSttManager {
     ): SttResult {
         val apiKey = resolveEffectiveGroqKey()
         if (apiKey.isEmpty()) {
-            throw SttException("Укажите API-ключ Groq в настройках «Речь (STT и TTS)» или в AI-ассистенте.")
+            throw SttException(
+                BalgramLocale.tr(
+                    "Укажите API-ключ Groq в настройках «Речь (STT и TTS)» или в AI-ассистенте.",
+                    "Enter a Groq API key in \"Speech (STT & TTS)\" settings or in AI Assistant."
+                )
+            )
         }
         if (audioFile.length() > MAX_AUDIO_BYTES) {
-            throw SttException("Файл превышает лимит Groq Whisper (25 МБ).")
+            throw SttException(
+                BalgramLocale.tr(
+                    "Файл превышает лимит Groq Whisper (25 МБ).",
+                    "File exceeds the Groq Whisper limit (25 MB)."
+                )
+            )
         }
 
         val modelId = BalgramConfig.getSttGroqModel().id
@@ -280,7 +323,9 @@ object BalgramSttManager {
         val mime = guessAudioMime(audioFile.name)
         val safeFileName = ensureSupportedExtension(audioFile.name)
 
-        if (handle.isCancelled()) throw SttException("Распознавание отменено.")
+        if (handle.isCancelled()) {
+            throw SttException(BalgramLocale.tr("Распознавание отменено.", "Transcription cancelled."))
+        }
 
         val conn = (URL(GROQ_TRANSCRIPTION_URL).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
@@ -318,7 +363,9 @@ object BalgramSttManager {
             FileInputStream(audioFile).use { fis ->
                 val buf = ByteArray(16 * 1024)
                 while (true) {
-                    if (handle.isCancelled()) throw SttException("Распознавание отменено.")
+                    if (handle.isCancelled()) {
+                        throw SttException(BalgramLocale.tr("Распознавание отменено.", "Transcription cancelled."))
+                    }
                     val read = fis.read(buf)
                     if (read <= 0) break
                     out.write(buf, 0, read)
@@ -334,7 +381,7 @@ object BalgramSttManager {
             throw buildHttpError(code, raw)
         }
         if (raw.isBlank()) {
-            throw SttException("Сервер вернул пустой ответ.")
+            throw SttException(BalgramLocale.tr("Сервер вернул пустой ответ.", "Server returned an empty response."))
         }
         val text = try {
             JSONObject(raw).optString("text", "").trim()
@@ -342,7 +389,12 @@ object BalgramSttManager {
             raw.trim()
         }
         if (text.isEmpty()) {
-            throw SttException("Речь не распознана (пустой результат).")
+            throw SttException(
+                BalgramLocale.tr(
+                    "Речь не распознана (пустой результат).",
+                    "No speech detected (empty result)."
+                )
+            )
         }
         val latency = (System.currentTimeMillis() - startedAt).coerceAtLeast(1L)
         return SttResult(
@@ -365,13 +417,18 @@ object BalgramSttManager {
             val modelFile = File(BalgramConfig.getSttLocalModelPath())
             val text = nativeBridge.transcribe(modelFile, audioFile, if (lang == SttLanguage.AUTO) "" else lang.code).trim()
             if (text.isEmpty()) {
-                throw SttException("Локальная модель не распознала речь в этом сообщении.")
+                throw SttException(
+                    BalgramLocale.tr(
+                        "Локальная модель не распознала речь в этом сообщении.",
+                        "Local model did not detect any speech in this message."
+                    )
+                )
             }
             val latency = (System.currentTimeMillis() - startedAt).coerceAtLeast(1L)
             return SttResult(
                 text = text,
                 latencyMs = latency,
-                engineLabel = "Локальный Whisper",
+                engineLabel = BalgramLocale.tr("Локальный Whisper", "Local Whisper"),
                 modelLabel = BalgramConfig.getSttLocalModelName().ifBlank { modelFile.name }
             )
         }
@@ -380,18 +437,35 @@ object BalgramSttManager {
         if (!modelLoaded) {
             throw SttException(
                 buildString {
-                    append("Локальная модель Whisper (.bin) не загружена.")
-                    append("\nИмпортируйте файл модели в разделе «Речь (STT и TTS)»")
+                    append(
+                        BalgramLocale.tr(
+                            "Локальная модель Whisper (.bin) не загружена.\nИмпортируйте файл модели в разделе «Речь (STT и TTS)»",
+                            "Local Whisper model (.bin) is not loaded.\nImport a model file in \"Speech (STT & TTS)\""
+                        )
+                    )
                     if (hasSysRecognizer) {
-                        append(" (системный распознаватель доступен для живой диктовки)")
+                        append(
+                            BalgramLocale.tr(
+                                " (системный распознаватель доступен для живой диктовки)",
+                                " (system speech recognizer is available for live dictation)"
+                            )
+                        )
                     }
-                    append(" или выберите движок «Groq Whisper API» для мгновенной расшифровки файлов.")
+                    append(
+                        BalgramLocale.tr(
+                            " или выберите движок «Groq Whisper API» для мгновенной расшифровки файлов.",
+                            " or select \"Groq Whisper API\" for instant file transcription."
+                        )
+                    )
                 }
             )
         }
         val modelName = BalgramConfig.getSttLocalModelName().ifBlank { "model.bin" }
         throw SttException(
-            "Модель «$modelName» сохранена и готова во внутреннем хранилище, однако нативный модуль декодирования Whisper не встроен в этот APK. Переключитесь на «Groq Whisper API» для расшифровки аудиофайлов."
+            BalgramLocale.tr(
+                "Модель «$modelName» сохранена и готова во внутреннем хранилище, однако нативный модуль декодирования Whisper не встроен в этот APK. Переключитесь на «Groq Whisper API» для расшифровки аудиофайлов.",
+                "Model \"$modelName\" is saved in internal storage, but the native Whisper decoding module is not bundled in this APK. Switch to \"Groq Whisper API\" to transcribe audio files."
+            )
         )
     }
 
@@ -457,31 +531,73 @@ object BalgramSttManager {
             null
         }
         val base = when (code) {
-            401 -> "Ошибка авторизации Groq (HTTP 401): проверьте API-ключ"
-            403 -> "Доступ запрещён (HTTP 403): проверьте API-ключ или регион"
-            413 -> "Аудиофайл слишком большой (HTTP 413)"
-            429 -> "Превышен лимит запросов Groq (HTTP 429)"
-            in 500..599 -> "Ошибка сервера Groq (HTTP $code)"
-            else -> "Ошибка распознавания (HTTP $code)"
+            401 -> BalgramLocale.tr(
+                "Ошибка авторизации Groq (HTTP 401): проверьте API-ключ",
+                "Groq authentication error (HTTP 401): check your API key"
+            )
+            403 -> BalgramLocale.tr(
+                "Доступ запрещён (HTTP 403): проверьте API-ключ или регион",
+                "Access denied (HTTP 403): check your API key or region"
+            )
+            413 -> BalgramLocale.tr(
+                "Аудиофайл слишком большой (HTTP 413)",
+                "Audio file is too large (HTTP 413)"
+            )
+            429 -> BalgramLocale.tr(
+                "Превышен лимит запросов Groq (HTTP 429)",
+                "Groq rate limit exceeded (HTTP 429)"
+            )
+            in 500..599 -> BalgramLocale.tr(
+                "Ошибка сервера Groq (HTTP $code)",
+                "Groq server error (HTTP $code)"
+            )
+            else -> BalgramLocale.tr(
+                "Ошибка распознавания (HTTP $code)",
+                "Transcription error (HTTP $code)"
+            )
         }
         return SttException(if (!detail.isNullOrBlank()) "$base.\n$detail" else "$base.", httpCode = code)
     }
 
     private fun toFriendlyException(e: Throwable): SttException = when (e) {
         is SttException -> e
-        is SocketTimeoutException -> SttException("Превышено время ожидания ответа от Groq Whisper.", cause = e)
-        is UnknownHostException -> SttException("Нет доступа к серверу Groq. Проверьте интернет.", cause = e)
-        is ConnectException -> SttException("Не удалось подключиться к серверу распознавания.", cause = e)
-        else -> SttException(e.message?.takeIf { it.isNotBlank() } ?: "Неизвестная ошибка распознавания.", cause = e)
+        is SocketTimeoutException -> SttException(
+            BalgramLocale.tr(
+                "Превышено время ожидания ответа от Groq Whisper.",
+                "Timed out waiting for Groq Whisper response."
+            ),
+            cause = e
+        )
+        is UnknownHostException -> SttException(
+            BalgramLocale.tr(
+                "Нет доступа к серверу Groq. Проверьте интернет.",
+                "Cannot reach Groq server. Check your internet connection."
+            ),
+            cause = e
+        )
+        is ConnectException -> SttException(
+            BalgramLocale.tr(
+                "Не удалось подключиться к серверу распознавания.",
+                "Could not connect to the transcription server."
+            ),
+            cause = e
+        )
+        else -> SttException(
+            e.message?.takeIf { it.isNotBlank() } ?: BalgramLocale.tr(
+                "Неизвестная ошибка распознавания.",
+                "Unknown transcription error."
+            ),
+            cause = e
+        )
     }
 
     @JvmStatic
     fun formatSizeMb(bytes: Long): String {
-        if (bytes <= 0L) return "0 МБ"
+        if (bytes <= 0L) return BalgramLocale.tr("0 МБ", "0 MB")
         return if (bytes >= 1024L * 1024L) {
-            String.format("%.1f МБ", bytes / (1024.0 * 1024.0))
+            BalgramLocale.trFmt("%.1f МБ", "%.1f MB", bytes / (1024.0 * 1024.0))
         } else {
-            "${(bytes / 1024L).coerceAtLeast(1L)} КБ"
+            "${(bytes / 1024L).coerceAtLeast(1L)} ${BalgramLocale.tr("КБ", "KB")}"
         }
     }
 }

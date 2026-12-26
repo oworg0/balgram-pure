@@ -618,7 +618,8 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
             } else {
                 int count = 0;
                 count++;
-                if (getMessagesController().isTranslationsManualEnabled() || getMessagesController().isTranslationsAutoEnabled()) {
+                if (!com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSubLangTranslate()
+                        && (getMessagesController().isTranslationsManualEnabled() || getMessagesController().isTranslationsAutoEnabled())) {
                     count++;
                     if (getMessagesController().isTranslationsManualEnabled()) {
                         count++;
@@ -805,7 +806,7 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
                 }
                 case VIEW_TYPE_HEADER: {
                     HeaderCell header = (HeaderCell) holder.itemView;
-                    header.setText(position == 0 && (getMessagesController().isTranslationsManualEnabled() || getMessagesController().isTranslationsAutoEnabled()) ? LocaleController.getString(R.string.TranslateMessages) : LocaleController.getString(R.string.Language));
+                    header.setText(position == 0 && !com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSubLangTranslate() && (getMessagesController().isTranslationsManualEnabled() || getMessagesController().isTranslationsAutoEnabled()) ? LocaleController.getString(R.string.TranslateMessages) : LocaleController.getString(R.string.Language));
                     break;
                 }
             }
@@ -817,7 +818,8 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
             if (search) {
                 return VIEW_TYPE_LANGUAGE;
             } else {
-                if (getMessagesController().isTranslationsManualEnabled() || getMessagesController().isTranslationsAutoEnabled()) {
+                if (!com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSubLangTranslate()
+                        && (getMessagesController().isTranslationsManualEnabled() || getMessagesController().isTranslationsAutoEnabled())) {
                     settingsFromPosition = position - i;
                     if (i-- == 0) return VIEW_TYPE_HEADER;
                     if (getMessagesController().isTranslationsManualEnabled()) {
@@ -859,6 +861,10 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
                 } else {
                     settingsFromPosition = -1;
                     settingsToPosition = -1;
+                    manualTranslationPosition = -1;
+                    autoTranslationPosition = -1;
+                    doNotTranslatePosition = -1;
+                    infoPosition1 = -1;
                 }
                 if (i-- == 0) return VIEW_TYPE_HEADER;
                 if (!unofficialLanguages.isEmpty() && (i == unofficialLanguages.size() || i == unofficialLanguages.size() + sortedLanguages.size() + 1) || unofficialLanguages.isEmpty() && i == sortedLanguages.size()) {

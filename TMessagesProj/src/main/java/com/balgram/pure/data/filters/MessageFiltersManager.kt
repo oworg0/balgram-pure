@@ -5,6 +5,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.FilteredMessageBannerView
 import org.telegram.messenger.ChatObject
 import org.telegram.messenger.MessageObject
@@ -160,14 +161,15 @@ object MessageFiltersManager {
     @JvmStatic
     fun validateRegex(pattern: String): String? {
         val trimmed = pattern.trim()
-        if (trimmed.isEmpty()) return "Введите регулярное выражение"
+        if (trimmed.isEmpty()) return BalgramLocale.tr("Введите регулярное выражение", "Enter a regular expression")
         return try {
             Pattern.compile(trimmed, Pattern.CASE_INSENSITIVE or Pattern.UNICODE_CASE)
             null
         } catch (e: PatternSyntaxException) {
-            "Некорректный Regex: ${e.description}"
+            BalgramLocale.trFmt("Некорректный Regex: %s", "Invalid regex: %s", e.description ?: "")
         } catch (e: Exception) {
-            "Ошибка Regex: ${e.message ?: "невалидный шаблон"}"
+            val fallback = BalgramLocale.tr("невалидный шаблон", "invalid pattern")
+            BalgramLocale.trFmt("Ошибка Regex: %s", "Regex error: %s", e.message ?: fallback)
         }
     }
 
@@ -257,14 +259,14 @@ object MessageFiltersManager {
 
         // Quick toggle: forwards
         if (BalgramConfig.isFiltersHideForwards() && owner.fwd_from != null) {
-            return FilterMatch("репост", action)
+            return FilterMatch(BalgramLocale.tr("репост", "forward"), action)
         }
 
         val rawText = extractMessageText(messageObject)
 
         // Quick toggle: links
         if (BalgramConfig.isFiltersHideLinks() && containsLink(messageObject, rawText)) {
-            return FilterMatch("ссылка", action)
+            return FilterMatch(BalgramLocale.tr("ссылка", "link"), action)
         }
 
         if (rawText.isEmpty()) return null
@@ -278,7 +280,7 @@ object MessageFiltersManager {
             when (rule.type) {
                 MessageFilterRule.RuleType.KEYWORD -> {
                     if (lowerText.contains(rule.pattern.lowercase())) {
-                        return FilterMatch("слово: ${rule.pattern}", action)
+                        return FilterMatch(BalgramLocale.trFmt("слово: %s", "keyword: %s", rule.pattern), action)
                     }
                 }
                 MessageFilterRule.RuleType.REGEX -> {
@@ -350,7 +352,7 @@ object MessageFiltersManager {
     ): Boolean {
         if (view is FilteredMessageBannerView) {
             val match = matchMessage(account, dialogId, chat, messageObject)
-            val reason = match?.reason ?: "фильтр"
+            val reason = match?.reason ?: BalgramLocale.tr("фильтр", "filter")
             view.bind(reason) {
                 if (messageObject != null) {
                     setExpanded(account, dialogId, messageObject.id, true)
@@ -386,23 +388,23 @@ object MessageFiltersManager {
 
     @JvmStatic
     fun getScopeLabel(scope: Int): String = when (scope) {
-        BalgramConfig.FILTERS_SCOPE_CHANNELS -> "Только каналы"
-        BalgramConfig.FILTERS_SCOPE_GROUPS -> "Группы"
-        else -> "Все чаты"
+        BalgramConfig.FILTERS_SCOPE_CHANNELS -> BalgramLocale.tr("Только каналы", "Channels only")
+        BalgramConfig.FILTERS_SCOPE_GROUPS -> BalgramLocale.tr("Группы", "Groups")
+        else -> BalgramLocale.tr("Все чаты", "All chats")
     }
 
     @JvmStatic
     fun getActionLabel(action: Int): String = when (action) {
-        BalgramConfig.FILTERS_ACTION_HIDE -> "Скрывать полностью"
-        else -> "Сворачивать (плашка)"
+        BalgramConfig.FILTERS_ACTION_HIDE -> BalgramLocale.tr("Скрывать полностью", "Hide completely")
+        else -> BalgramLocale.tr("Сворачивать (плашка)", "Collapse (banner)")
     }
 
     @JvmStatic
     fun getStatusSummary(): String {
-        if (!isEnabled()) return "Выкл."
+        if (!isEnabled()) return BalgramLocale.tr("Выкл.", "Off")
         val count = getRules().count { it.enabled } +
             (if (isHideLinks()) 1 else 0) +
             (if (isHideForwards()) 1 else 0)
-        return "Вкл. ($count)"
+        return BalgramLocale.trFmt("Вкл. (%d)", "On (%d)", count)
     }
 }

@@ -2,6 +2,7 @@ package com.balgram.pure.data.ayu
 
 import android.content.Context
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import org.telegram.messenger.DialogObject
 import org.telegram.messenger.MessagesController
 import org.telegram.tgnet.ConnectionsManager
@@ -156,9 +157,14 @@ object AyuGhostManager {
     fun showStoryConfirmDialog(context: Context, onConfirm: Runnable) {
         try {
             val builder = AlertDialog.Builder(context)
-            builder.setTitle("Режим призрака")
-            builder.setMessage("Открыть историю? В режиме призрака просмотр не будет отправлен, если включено скрытие просмотров.")
-            builder.setPositiveButton("Открыть") { _, _ ->
+            builder.setTitle(BalgramLocale.tr("Режим призрака", "Ghost mode"))
+            builder.setMessage(
+                BalgramLocale.tr(
+                    "Открыть историю? В режиме призрака просмотр не будет отправлен, если включено скрытие просмотров.",
+                    "Open this story? In ghost mode, no view receipt is sent if hiding story views is enabled."
+                )
+            )
+            builder.setPositiveButton(BalgramLocale.tr("Открыть", "Open")) { _, _ ->
                 bypassStoryConfirm.set(true)
                 try {
                     onConfirm.run()
@@ -166,7 +172,7 @@ object AyuGhostManager {
                     bypassStoryConfirm.set(false)
                 }
             }
-            builder.setNegativeButton("Отмена", null)
+            builder.setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
             builder.show()
         } catch (_: Throwable) {
             onConfirm.run()

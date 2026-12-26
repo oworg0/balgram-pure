@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.webkit.MimeTypeMap
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.theme.PureGraphicsHelper
 import org.telegram.messenger.AndroidUtilities
 import java.io.File
@@ -81,13 +82,23 @@ object InputBgMediaManager {
 
                 val dir = File(appCtx.filesDir, DIR_NAME)
                 if (!dir.exists() && !dir.mkdirs()) {
-                    throw IllegalStateException("Не удалось создать папку для фона ввода")
+                    throw IllegalStateException(
+                        BalgramLocale.tr(
+                            "Не удалось создать папку для фона ввода",
+                            "Failed to create folder for input background"
+                        )
+                    )
                 }
 
                 val target = File(dir, "bg_${System.currentTimeMillis()}.$safeExt")
                 var totalBytes = 0L
                 val input = cr.openInputStream(uri)
-                    ?: throw IllegalStateException("Не удалось прочитать выбранный файл")
+                    ?: throw IllegalStateException(
+                        BalgramLocale.tr(
+                            "Не удалось прочитать выбранный файл",
+                            "Failed to read selected file"
+                        )
+                    )
 
                 input.use { src ->
                     FileOutputStream(target).use { dst ->
@@ -98,7 +109,12 @@ object InputBgMediaManager {
                             totalBytes += read
                             if (totalBytes > MAX_FILE_BYTES) {
                                 target.delete()
-                                throw IllegalStateException("Файл слишком большой (максимум 60 МБ)")
+                                throw IllegalStateException(
+                                    BalgramLocale.tr(
+                                        "Файл слишком большой (максимум 60 МБ)",
+                                        "File is too large (maximum 60 MB)"
+                                    )
+                                )
                             }
                             dst.write(buf, 0, read)
                         }
@@ -108,7 +124,9 @@ object InputBgMediaManager {
 
                 if (totalBytes <= 0L) {
                     target.delete()
-                    throw IllegalStateException("Выбранный файл пуст")
+                    throw IllegalStateException(
+                        BalgramLocale.tr("Выбранный файл пуст", "Selected file is empty")
+                    )
                 }
 
                 // Delete previous copied files to keep storage clean
@@ -232,11 +250,11 @@ object InputBgMediaManager {
 
     @JvmStatic
     fun formatFileSize(bytes: Long): String {
-        if (bytes <= 0L) return "0 КБ"
+        if (bytes <= 0L) return BalgramLocale.tr("0 КБ", "0 KB")
         return if (bytes >= 1024L * 1024L) {
-            String.format("%.1f МБ", bytes / (1024.0 * 1024.0))
+            BalgramLocale.trFmt("%.1f МБ", "%.1f MB", bytes / (1024.0 * 1024.0))
         } else {
-            "${(bytes / 1024L).coerceAtLeast(1L)} КБ"
+            BalgramLocale.trFmt("%d КБ", "%d KB", (bytes / 1024L).coerceAtLeast(1L))
         }
     }
 }

@@ -302,10 +302,10 @@ object BalgramTweaksHelper {
         val nowSec = System.currentTimeMillis() / 1000L
         val diffSec = (nowSec - dateSeconds).coerceAtLeast(0L)
         return when {
-            diffSec < 60L -> "был(а) только что"
-            diffSec < 3600L -> "был(а) ${diffSec / 60L} мин. назад"
-            diffSec < 86400L -> "был(а) ${diffSec / 3600L} ч. назад"
-            diffSec < 7L * 86400L -> "был(а) ${diffSec / 86400L} дн. назад"
+            diffSec < 60L -> com.balgram.pure.i18n.BalgramLocale.tr("был(а) только что", "last seen just now")
+            diffSec < 3600L -> com.balgram.pure.i18n.BalgramLocale.tr("был(а) ${diffSec / 60L} мин. назад", "last seen ${diffSec / 60L} min ago")
+            diffSec < 86400L -> com.balgram.pure.i18n.BalgramLocale.tr("был(а) ${diffSec / 3600L} ч. назад", "last seen ${diffSec / 3600L} hr ago")
+            diffSec < 7L * 86400L -> com.balgram.pure.i18n.BalgramLocale.tr("был(а) ${diffSec / 86400L} дн. назад", "last seen ${diffSec / 86400L} d ago")
             else -> null
         }
     }
@@ -434,7 +434,10 @@ object BalgramTweaksHelper {
             val isDark = PureThemeManager.isDarkThemeOverride() ?: Theme.isCurrentThemeDark()
             io.add(
                 if (isDark) R.drawable.ic_balgram_sun else R.drawable.ic_balgram_moon,
-                if (isDark) "Светлая тема" else "Тёмная тема"
+                com.balgram.pure.i18n.BalgramLocale.tr(
+                    if (isDark) "Светлая тема" else "Тёмная тема",
+                    if (isDark) "Light theme" else "Dark theme"
+                )
             ) {
                 val nextMode = if (isDark) BalgramConfig.PureThemeMode.WHITE else BalgramConfig.PureThemeMode.BLACK
                 BalgramConfig.setPureThemeMode(nextMode)
@@ -445,14 +448,20 @@ object BalgramTweaksHelper {
             val enabled = BalgramConfig.isTgWsEnabled()
             io.add(
                 R.drawable.settings_data,
-                if (enabled) "Выключить обход блокировок" else "Включить обход блокировок"
+                com.balgram.pure.i18n.BalgramLocale.tr(
+                    if (enabled) "Выключить обход блокировок" else "Включить обход блокировок",
+                    if (enabled) "Disable proxy bypass" else "Enable proxy bypass"
+                )
             ) {
                 val next = !BalgramConfig.isTgWsEnabled()
                 BalgramConfig.setTgWsEnabled(next)
                 TgWsProxyManager.onSettingsChanged(true)
                 Toast.makeText(
                     ctx,
-                    if (next) "Обход блокировок включён" else "Обход блокировок выключен",
+                    com.balgram.pure.i18n.BalgramLocale.tr(
+                        if (next) "Обход блокировок включён" else "Обход блокировок выключен",
+                        if (next) "Proxy bypass enabled" else "Proxy bypass disabled"
+                    ),
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -461,28 +470,41 @@ object BalgramTweaksHelper {
             val enabled = BalgramConfig.isAyuGhostEnabled()
             io.add(
                 R.drawable.msg_stories_stealth2,
-                if (enabled) "Выключить режим призрака" else "Включить режим призрака"
+                com.balgram.pure.i18n.BalgramLocale.tr(
+                    if (enabled) "Выключить режим призрака" else "Включить режим призрака",
+                    if (enabled) "Disable ghost mode" else "Enable ghost mode"
+                )
             ) {
                 val next = !BalgramConfig.isAyuGhostEnabled()
                 BalgramConfig.setAyuGhostEnabled(next)
                 Toast.makeText(
                     ctx,
-                    if (next) "Режим призрака включён" else "Режим призрака выключен",
+                    com.balgram.pure.i18n.BalgramLocale.tr(
+                        if (next) "Режим призрака включён" else "Режим призрака выключен",
+                        if (next) "Ghost mode enabled" else "Ghost mode disabled"
+                    ),
                     Toast.LENGTH_SHORT
                 ).show()
             }
         }
         if (addSaved) {
-            io.add(R.drawable.msg_saved, "Избранное") {
+            io.add(R.drawable.msg_saved, com.balgram.pure.i18n.BalgramLocale.tr("Избранное", "Saved Messages")) {
                 val selfId = UserConfig.getInstance(currentAccount).clientUserId
                 val args = Bundle().apply { putLong("user_id", selfId) }
                 fragment.presentFragment(ChatActivity(args))
             }
         }
         if (addReadAll) {
-            io.add(R.drawable.msg_markread, "Прочитать все чаты") {
+            io.add(R.drawable.msg_markread, com.balgram.pure.i18n.BalgramLocale.tr("Прочитать все чаты", "Mark all as read")) {
                 MessagesStorage.getInstance(currentAccount).readAllDialogs(-1)
-                Toast.makeText(ctx, "Все чаты отмечены прочитанными", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    ctx,
+                    com.balgram.pure.i18n.BalgramLocale.tr(
+                        "Все чаты отмечены прочитанными",
+                        "All chats marked as read"
+                    ),
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }
@@ -570,6 +592,28 @@ object BalgramTweaksHelper {
     @JvmStatic
     fun shouldHideSettingsFeatures(): Boolean =
         BalgramConfig.isInitialized() && BalgramConfig.isHideSettingsFeatures()
+
+    // --- Telegram Sub-Settings (hide inside child screens) ---
+
+    @JvmStatic
+    fun shouldHideSubThemeBanners(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideSubThemeBanners()
+
+    @JvmStatic
+    fun shouldHideSubThemeDuplicates(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideSubThemeDuplicates()
+
+    @JvmStatic
+    fun shouldHideSubLangTranslate(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideSubLangTranslate()
+
+    @JvmStatic
+    fun shouldHideSubPrivacyPromo(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideSubPrivacyPromo()
+
+    @JvmStatic
+    fun shouldHideSubDataProxy(): Boolean =
+        BalgramConfig.isInitialized() && BalgramConfig.isHideSubDataProxy()
 
     @JvmStatic
     fun getSettingsHideSignature(): Int {

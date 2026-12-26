@@ -11,6 +11,7 @@ import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.text.TextPaint
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.theme.PureNicknameBadgeDrawable
 import org.json.JSONArray
 import org.json.JSONObject
@@ -36,7 +37,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
 
@@ -53,9 +53,14 @@ object GidScamBaseManager {
     private const val AUTO_UPDATE_STARTUP_DELAY_MS = 3_500L
     private const val AUTO_UPDATE_COOLDOWN_MS = 30L * 60L * 1000L // 30 min cooldown
 
-    const val STATUS_UP_TO_DATE = "Актуально"
-    const val STATUS_UPDATED = "Обновлено"
-    const val STATUS_NETWORK_ERROR = "Ошибка сети"
+    const val STATUS_UP_TO_DATE = "up_to_date"
+    const val STATUS_UPDATED = "updated"
+    const val STATUS_NETWORK_ERROR = "network_error"
+
+    // Legacy persisted Russian status values for backward compatibility with existing prefs
+    private const val LEGACY_STATUS_UP_TO_DATE = "\u0410\u043A\u0442\u0443\u0430\u043B\u044C\u043D\u043E"
+    private const val LEGACY_STATUS_UPDATED = "\u041E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u043E"
+    private const val LEGACY_STATUS_NETWORK_ERROR = "\u041E\u0448\u0438\u0431\u043A\u0430 \u0441\u0435\u0442\u0438"
 
     const val BADGE_COLOR_DEFAULT = 0xFFD9383A.toInt()
 
@@ -133,23 +138,37 @@ object GidScamBaseManager {
     }
 
     @JvmStatic
-    fun getStatusText(): String {
-        if (isLoading) return "Обновление…"
+    fun isLastStatusError(): Boolean {
         val status = BalgramConfig.getGidLastStatus()
-        if (status.isNotEmpty()) return status
-        return if (getCachedCount() > 0) STATUS_UP_TO_DATE else "Не загружена"
+        return status == STATUS_NETWORK_ERROR || status == LEGACY_STATUS_NETWORK_ERROR
+    }
+
+    @JvmStatic
+    fun getStatusText(): String {
+        if (isLoading) return BalgramLocale.tr("Обновление…", "Updating…")
+        return when (val status = BalgramConfig.getGidLastStatus()) {
+            STATUS_UP_TO_DATE, LEGACY_STATUS_UP_TO_DATE -> BalgramLocale.tr("Актуально", "Up to date")
+            STATUS_UPDATED, LEGACY_STATUS_UPDATED -> BalgramLocale.tr("Обновлено", "Updated")
+            STATUS_NETWORK_ERROR, LEGACY_STATUS_NETWORK_ERROR -> BalgramLocale.tr("Ошибка сети", "Network error")
+            "" -> if (getCachedCount() > 0) {
+                BalgramLocale.tr("Актуально", "Up to date")
+            } else {
+                BalgramLocale.tr("Не загружена", "Not loaded")
+            }
+            else -> status
+        }
     }
 
     @JvmStatic
     fun getLastCheckMillis(): Long = BalgramConfig.getGidLastCheck()
 
     @JvmStatic
-    fun formatLastCheck(): String = formatTimestamp(getLastCheckMillis(), "Не проверялась")
+    fun formatLastCheck(): String = formatTimestamp(getLastCheckMillis(), BalgramLocale.tr("Не проверялась", "Never checked"))
 
     private fun formatTimestamp(ts: Long, emptyLabel: String): String {
         if (ts <= 0L) return emptyLabel
         return try {
-            SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date(ts))
+            SimpleDateFormat("dd.MM.yyyy HH:mm", BalgramLocale.activeLocale()).format(Date(ts))
         } catch (_: Exception) {
             emptyLabel
         }
@@ -188,7 +207,7 @@ object GidScamBaseManager {
     fun getLastUpdatedMillis(): Long = BalgramConfig.getGidLastUpdated()
 
     @JvmStatic
-    fun formatLastUpdated(): String = formatTimestamp(getLastUpdatedMillis(), "Не загружена")
+    fun formatLastUpdated(): String = formatTimestamp(getLastUpdatedMillis(), BalgramLocale.tr("Не загружена", "Not loaded"))
 
     @JvmStatic
     fun isBusy(): Boolean = isLoading
@@ -296,7 +315,7 @@ object GidScamBaseManager {
     @JvmStatic
     fun importFromUri(context: Context, uri: Uri, callback: OperationCallback) {
         if (isLoading) {
-            callback.onError("Операция уже выполняется")
+            callback.onError(BalgramLocale.tr("Операция уже выполняется", "An operation is already in progress"))
             return
         }
         isLoading = true
@@ -305,11 +324,18 @@ object GidScamBaseManager {
             try {
                 val content = resolver.openInputStream(uri)?.use { stream ->
                     readStreamWithLimit(stream, MAX_DOWNLOAD_BYTES)
-                } ?: throw IllegalStateException("Не удалось открыть выбранный файл")
+                } ?: throw IllegalStateException(
+                    BalgramLocale.tr("Не удалось открыть выбранный файл", "Could not open the selected file")
+                )
 
                 val parsed = parseEntries(content)
                 if (parsed.isEmpty()) {
-                    throw IllegalArgumentException("В файле не найдено ни одного корректного ID пользователя")
+                    throw IllegalArgumentException(
+                        BalgramLocale.tr(
+                            "В файле не найдено ни одного корректного ID пользователя",
+                            "No valid user IDs found in the file"
+                        )
+                    )
                 }
                 persistMap(parsed)
                 BalgramConfig.setGidEtag("")
@@ -321,7 +347,7 @@ object GidScamBaseManager {
             } catch (e: Exception) {
                 isLoading = false
                 notifyListeners()
-                val msg = e.message ?: "Ошибка импорта файла"
+                val msg = e.message ?: BalgramLocale.tr("Ошибка импорта файла", "File import failed")
                 AndroidUtilities.runOnUIThread { callback.onError(msg) }
             }
         }
@@ -341,11 +367,16 @@ object GidScamBaseManager {
     private fun downloadFromUrlInternal(rawUrl: String, callback: OperationCallback?) {
         val urlStr = rawUrl.trim()
         if (urlStr.isEmpty() || (!urlStr.startsWith("https://") && !urlStr.startsWith("http://"))) {
-            callback?.onError("Укажите корректный URL (http:// или https://)")
+            callback?.onError(
+                BalgramLocale.tr(
+                    "Укажите корректный URL (http:// или https://)",
+                    "Enter a valid URL (http:// or https://)"
+                )
+            )
             return
         }
         if (isLoading) {
-            callback?.onError("Операция уже выполняется")
+            callback?.onError(BalgramLocale.tr("Операция уже выполняется", "An operation is already in progress"))
             return
         }
         isLoading = true
@@ -380,7 +411,9 @@ object GidScamBaseManager {
                     return@execute
                 }
                 if (code !in 200..299) {
-                    throw IllegalStateException("Сервер вернул HTTP $code")
+                    throw IllegalStateException(
+                        BalgramLocale.trFmt("Сервер вернул HTTP %d", "Server returned HTTP %d", code)
+                    )
                 }
                 val newEtag = connection.getHeaderField("ETag")?.trim()
                 val content = connection.inputStream.use { stream ->
@@ -388,7 +421,12 @@ object GidScamBaseManager {
                 }
                 val parsed = parseEntries(content)
                 if (parsed.isEmpty()) {
-                    throw IllegalArgumentException("По ссылке не найдено корректных ID пользователей")
+                    throw IllegalArgumentException(
+                        BalgramLocale.tr(
+                            "По ссылке не найдено корректных ID пользователей",
+                            "No valid user IDs found at the link"
+                        )
+                    )
                 }
                 persistMap(parsed)
                 BalgramConfig.setGidEtag(newEtag ?: "")
@@ -404,7 +442,7 @@ object GidScamBaseManager {
                 BalgramConfig.setGidLastStatus(STATUS_NETWORK_ERROR)
                 notifyListeners()
                 if (callback != null) {
-                    val msg = e.message ?: "Ошибка загрузки базы"
+                    val msg = e.message ?: BalgramLocale.tr("Ошибка загрузки базы", "Failed to download database")
                     AndroidUtilities.runOnUIThread { callback.onError(msg) }
                 }
             } finally {
@@ -422,7 +460,13 @@ object GidScamBaseManager {
             if (read <= 0) break
             total += read
             if (total > maxBytes) {
-                throw IllegalArgumentException("Файл превышает допустимый размер (${maxBytes / (1024 * 1024)} МБ)")
+                throw IllegalArgumentException(
+                    BalgramLocale.trFmt(
+                        "Файл превышает допустимый размер (%d МБ)",
+                        "File exceeds the maximum size (%d MB)",
+                        maxBytes / (1024 * 1024)
+                    )
+                )
             }
             out.write(buffer, 0, read)
         }
@@ -619,21 +663,31 @@ object GidScamBaseManager {
         val reason = getReason(userId)
         val sb = StringBuilder()
         if (!displayName.isNullOrBlank()) {
-            sb.append("Пользователь: ").append(displayName).append('\n')
+            sb.append(BalgramLocale.tr("Пользователь: ", "User: ")).append(displayName).append('\n')
         }
         sb.append("ID: ").append(userId).append('\n')
         sb.append('\n')
         if (reason != null) {
-            sb.append("Причина: ").append(reason)
+            sb.append(BalgramLocale.tr("Причина: ", "Reason: ")).append(reason)
         } else {
-            sb.append("Причина не указана в локальной базе.")
+            sb.append(
+                BalgramLocale.tr(
+                    "Причина не указана в локальной базе.",
+                    "No reason listed in the local database."
+                )
+            )
         }
-        sb.append("\n\nИсточник: локальный кэш @GID_ScamBase")
+        sb.append(
+            BalgramLocale.tr(
+                "\n\nИсточник: локальный кэш @GID_ScamBase",
+                "\n\nSource: local @GID_ScamBase cache"
+            )
+        )
 
         val dialog = AlertDialog.Builder(context)
-            .setTitle("Отметка GiD ScamBase")
+            .setTitle(BalgramLocale.tr("Отметка GiD ScamBase", "GiD ScamBase flag"))
             .setMessage(sb.toString())
-            .setPositiveButton("Закрыть", null)
+            .setPositiveButton(BalgramLocale.tr("Закрыть", "Close"), null)
             .create()
         fragment.showDialog(dialog)
     }
@@ -683,8 +737,8 @@ object GidScamBaseManager {
 
     @JvmStatic
     fun getStatusSummary(): String {
-        if (!BalgramConfig.isGidEnabled()) return "Выкл."
+        if (!BalgramConfig.isGidEnabled()) return BalgramLocale.tr("Выкл.", "Off")
         val count = getCachedCount()
-        return if (count > 0) "$count ID" else "База пуста"
+        return if (count > 0) "$count ID" else BalgramLocale.tr("База пуста", "Database empty")
     }
 }

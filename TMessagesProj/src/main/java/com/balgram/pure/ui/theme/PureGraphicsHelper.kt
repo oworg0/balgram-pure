@@ -13,6 +13,7 @@ import com.balgram.pure.config.BalgramConfig.DialogDividerStyle
 import com.balgram.pure.config.BalgramConfig.DialogsHeaderTitle
 import com.balgram.pure.config.BalgramConfig.InputBgStyle
 import com.balgram.pure.data.pins.LocalPinsManager
+import com.balgram.pure.i18n.BalgramLocale
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.LiteMode
 import org.telegram.messenger.MessagesController
@@ -466,11 +467,11 @@ object PureGraphicsHelper {
 
     @JvmStatic
     fun perfClassTitle(perfClass: Int): String = when (perfClass) {
-        BalgramConfig.PERF_CLASS_AUTO -> "Авто"
-        SharedConfig.PERFORMANCE_CLASS_LOW -> "Низкий (LOW)"
-        SharedConfig.PERFORMANCE_CLASS_AVERAGE -> "Средний (AVERAGE)"
-        SharedConfig.PERFORMANCE_CLASS_HIGH -> "Высокий (HIGH)"
-        else -> "Средний (AVERAGE)"
+        BalgramConfig.PERF_CLASS_AUTO -> BalgramLocale.tr("Авто", "Auto")
+        SharedConfig.PERFORMANCE_CLASS_LOW -> BalgramLocale.tr("Низкий (LOW)", "Low (LOW)")
+        SharedConfig.PERFORMANCE_CLASS_AVERAGE -> BalgramLocale.tr("Средний (AVERAGE)", "Average (AVERAGE)")
+        SharedConfig.PERFORMANCE_CLASS_HIGH -> BalgramLocale.tr("Высокий (HIGH)", "High (HIGH)")
+        else -> BalgramLocale.tr("Средний (AVERAGE)", "Average (AVERAGE)")
     }
 
     @JvmStatic

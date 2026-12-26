@@ -7,6 +7,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.config.BalgramConfig.VideoMsgCamera
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import org.telegram.messenger.R
 import org.telegram.ui.ActionBar.ActionBar
@@ -26,13 +27,14 @@ class MediaCameraSettingsActivity : BaseFragment() {
 
     override fun onResume() {
         super.onResume()
+        actionBar?.setTitle(BalgramLocale.tr("Медиа и камера", "Media & Camera"))
         parentActivity?.let { rebuildUi(it) }
     }
 
     override fun createView(context: Context): View {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back)
         actionBar.setAllowOverlayTitle(true)
-        actionBar.setTitle("Медиа и камера")
+        actionBar.setTitle(BalgramLocale.tr("Медиа и камера", "Media & Camera"))
         actionBar.setActionBarMenuOnItemClick(object : ActionBar.ActionBarMenuOnItemClick() {
             override fun onItemClick(id: Int) {
                 if (id == -1) finishFragment()
@@ -60,17 +62,18 @@ class MediaCameraSettingsActivity : BaseFragment() {
     private fun rebuildUi(context: Context) {
         val container = contentLayout ?: return
         container.removeAllViews()
+        actionBar?.setTitle(BalgramLocale.tr("Медиа и камера", "Media & Camera"))
         BalgramSettingsUi.refreshScaffold(rootScroll, actionBar)
 
         val accent = BalgramSettingsUi.accentColor()
 
         // 1. Фото
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Фото", topDp = 10f))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Фото", "Photos"), topDp = 10f))
         val photoCard = BalgramSettingsUi.createCard(context)
         photoCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Всегда отправлять в HD",
+                title = BalgramLocale.tr("Всегда отправлять в HD", "Always send in HD"),
                 checked = BalgramConfig.isAlwaysSendHd(),
                 showDivider = true
             ) { BalgramConfig.setAlwaysSendHd(it) }
@@ -78,7 +81,7 @@ class MediaCameraSettingsActivity : BaseFragment() {
         photoCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Скрыть плитку камеры",
+                title = BalgramLocale.tr("Скрыть плитку камеры", "Hide camera tile"),
                 checked = BalgramConfig.isHideCameraTile(),
                 showDivider = false
             ) { BalgramConfig.setHideCameraTile(it) }
@@ -86,13 +89,13 @@ class MediaCameraSettingsActivity : BaseFragment() {
         BalgramSettingsUi.addCardWithEdges(container, photoCard)
 
         // 2. Видео
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Видео"))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Видео", "Video")))
         val videoCard = BalgramSettingsUi.createCard(context)
         videoCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Перемотка двойным тапом",
-                value = "${BalgramConfig.getDoubleTapSeekSeconds()} сек.",
+                title = BalgramLocale.tr("Перемотка двойным тапом", "Double-tap seek"),
+                value = BalgramLocale.trFmt("%d сек.", "%d sec", BalgramConfig.getDoubleTapSeekSeconds()),
                 valueColor = accent,
                 showDivider = true
             ) { showDoubleTapSeekDialog(context) }
@@ -100,7 +103,7 @@ class MediaCameraSettingsActivity : BaseFragment() {
         var videoCounterRef: TextView? = null
         val (videoGroup, counterTv) = BalgramSettingsUi.createCollapsibleRow(
             context = context,
-            title = "Поведение видео",
+            title = BalgramLocale.tr("Поведение видео", "Video behavior"),
             counterText = "${countVideoToggles()}/4",
             expandedInitial = videoOptionsExpanded,
             showDivider = false,
@@ -109,7 +112,7 @@ class MediaCameraSettingsActivity : BaseFragment() {
             body.addView(
                 BalgramSettingsUi.createSwitchRow(
                     context = context,
-                    title = "Исходное качество",
+                    title = BalgramLocale.tr("Исходное качество", "Original quality"),
                     checked = BalgramConfig.isPreferOriginalQuality(),
                     showDivider = true
                 ) {
@@ -120,7 +123,7 @@ class MediaCameraSettingsActivity : BaseFragment() {
             body.addView(
                 BalgramSettingsUi.createSwitchRow(
                     context = context,
-                    title = "Картинка-в-картинке свайпом",
+                    title = BalgramLocale.tr("Картинка-в-картинке свайпом", "Swipe for picture-in-picture"),
                     checked = BalgramConfig.isPipOnSwipe(),
                     showDivider = true
                 ) {
@@ -131,7 +134,7 @@ class MediaCameraSettingsActivity : BaseFragment() {
             body.addView(
                 BalgramSettingsUi.createSwitchRow(
                     context = context,
-                    title = "Звук кнопками громкости",
+                    title = BalgramLocale.tr("Звук кнопками громкости", "Unmute with volume keys"),
                     checked = BalgramConfig.isUnmuteWithVolume(),
                     showDivider = true
                 ) {
@@ -142,8 +145,8 @@ class MediaCameraSettingsActivity : BaseFragment() {
             body.addView(
                 BalgramSettingsUi.createSwitchRow(
                     context = context,
-                    title = "Автопауза",
-                    subtitle = "Пауза при выходе из чата",
+                    title = BalgramLocale.tr("Автопауза", "Auto-pause"),
+                    subtitle = BalgramLocale.tr("Пауза при выходе из чата", "Pause when leaving a chat"),
                     checked = BalgramConfig.isVideoAutoPause(),
                     showDivider = false
                 ) {
@@ -157,13 +160,13 @@ class MediaCameraSettingsActivity : BaseFragment() {
         BalgramSettingsUi.addCardWithEdges(container, videoCard)
 
         // 3. Камера
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Камера"))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Камера", "Camera")))
         val cameraCard = BalgramSettingsUi.createCard(context)
         cameraCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Использовать CameraX",
-                subtitle = "Новый движок камеры Android",
+                title = BalgramLocale.tr("Использовать CameraX", "Use CameraX"),
+                subtitle = BalgramLocale.tr("Новый движок камеры Android", "Modern Android camera engine"),
                 checked = BalgramConfig.isUseCameraX(),
                 showDivider = true
             ) { BalgramConfig.setUseCameraX(it) }
@@ -171,7 +174,7 @@ class MediaCameraSettingsActivity : BaseFragment() {
         cameraCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Камера в кружках",
+                title = BalgramLocale.tr("Камера в кружках", "Video message camera"),
                 value = BalgramConfig.getVideoMsgCamera().title,
                 valueColor = accent,
                 showDivider = true
@@ -180,7 +183,7 @@ class MediaCameraSettingsActivity : BaseFragment() {
         cameraCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Запоминать последнюю камеру",
+                title = BalgramLocale.tr("Запоминать последнюю камеру", "Remember last camera"),
                 checked = BalgramConfig.isRememberLastCamera(),
                 showDivider = true
             ) { BalgramConfig.setRememberLastCamera(it) }
@@ -188,7 +191,7 @@ class MediaCameraSettingsActivity : BaseFragment() {
         cameraCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Слайдер зума",
+                title = BalgramLocale.tr("Слайдер зума", "Zoom slider"),
                 checked = BalgramConfig.isShowZoomSlider(),
                 showDivider = true
             ) { BalgramConfig.setShowZoomSlider(it) }
@@ -196,8 +199,8 @@ class MediaCameraSettingsActivity : BaseFragment() {
         cameraCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Статичный зум",
-                subtitle = "Фиксированное приближение при съёмке",
+                title = BalgramLocale.tr("Статичный зум", "Static zoom"),
+                subtitle = BalgramLocale.tr("Фиксированное приближение при съёмке", "Fixed zoom level while recording"),
                 checked = BalgramConfig.isStaticZoom(),
                 showDivider = false
             ) { BalgramConfig.setStaticZoom(it) }
@@ -209,7 +212,12 @@ class MediaCameraSettingsActivity : BaseFragment() {
         val items = VideoMsgCamera.values()
         val labels = items.map { it.title }.toTypedArray()
         val currentIdx = items.indexOf(BalgramConfig.getVideoMsgCamera()).coerceAtLeast(0)
-        BalgramSettingsUi.showSingleChoiceDialog(context, "Камера в кружках", labels, currentIdx) { which ->
+        BalgramSettingsUi.showSingleChoiceDialog(
+            context,
+            BalgramLocale.tr("Камера в кружках", "Video message camera"),
+            labels,
+            currentIdx
+        ) { which ->
             BalgramConfig.setVideoMsgCamera(items[which])
             rebuildUi(context)
         }
@@ -217,9 +225,14 @@ class MediaCameraSettingsActivity : BaseFragment() {
 
     private fun showDoubleTapSeekDialog(context: Context) {
         val values = intArrayOf(5, 10, 15)
-        val labels = arrayOf("5 сек.", "10 сек.", "15 сек.")
+        val labels = Array(values.size) { BalgramLocale.trFmt("%d сек.", "%d sec", values[it]) }
         val currentIdx = values.indexOf(BalgramConfig.getDoubleTapSeekSeconds()).coerceAtLeast(1)
-        BalgramSettingsUi.showSingleChoiceDialog(context, "Перемотка двойным тапом", labels, currentIdx) { which ->
+        BalgramSettingsUi.showSingleChoiceDialog(
+            context,
+            BalgramLocale.tr("Перемотка двойным тапом", "Double-tap seek"),
+            labels,
+            currentIdx
+        ) { which ->
             BalgramConfig.setDoubleTapSeekSeconds(values[which])
             rebuildUi(context)
         }

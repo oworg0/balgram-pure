@@ -9,6 +9,7 @@ import android.os.Build
 import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import org.json.JSONObject
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
@@ -265,11 +266,11 @@ object PureFontManager {
     fun getActiveFontDisplayName(context: Context? = null): String {
         if (!initialized && BalgramConfig.isInitialized()) init()
         return when (cachedMode) {
-            BalgramConfig.FONT_MODE_SYSTEM -> "Системный"
+            BalgramConfig.FONT_MODE_SYSTEM -> BalgramLocale.tr("Системный", "System")
             BalgramConfig.FONT_MODE_CUSTOM -> {
-                getFamily(cachedFamilyId, context)?.displayName ?: "Встроенный"
+                getFamily(cachedFamilyId, context)?.displayName ?: BalgramLocale.tr("Встроенный", "Built-in")
             }
-            else -> "Встроенный"
+            else -> BalgramLocale.tr("Встроенный", "Built-in")
         }
     }
 
@@ -399,10 +400,10 @@ object PureFontManager {
 
     @JvmStatic
     fun validateFontFile(file: File): String? {
-        if (!file.exists() || !file.isFile) return "Файл не найден"
+        if (!file.exists() || !file.isFile) return BalgramLocale.tr("Файл не найден", "File not found")
         val size = file.length()
-        if (size < MIN_FONT_SIZE_BYTES) return "Файл слишком маленький или пустой"
-        if (size > MAX_FONT_SIZE_BYTES) return "Файл слишком большой (>40 МБ)"
+        if (size < MIN_FONT_SIZE_BYTES) return BalgramLocale.tr("Файл слишком маленький или пустой", "File is too small or empty")
+        if (size > MAX_FONT_SIZE_BYTES) return BalgramLocale.tr("Файл слишком большой (>40 МБ)", "File is too large (>40 MB)")
 
         // Check SFNT header signature (TTF, OTF, TrueType collection)
         val magicOk = try {
@@ -423,13 +424,13 @@ object PureFontManager {
         } catch (_: Throwable) {
             false
         }
-        if (!magicOk) return "Неподдерживаемый формат (ожидается TTF/OTF)"
+        if (!magicOk) return BalgramLocale.tr("Неподдерживаемый формат (ожидается TTF/OTF)", "Unsupported format (expected TTF/OTF)")
 
         return try {
             val tf = Typeface.createFromFile(file)
-            if (tf == null) "Android не смог загрузить шрифт" else null
+            if (tf == null) BalgramLocale.tr("Android не смог загрузить шрифт", "Android could not load this font") else null
         } catch (t: Throwable) {
-            "Повреждённый шрифт: ${t.message ?: "ошибка чтения"}"
+            BalgramLocale.trFmt("Повреждённый шрифт: %s", "Corrupted font: %s", t.message ?: BalgramLocale.tr("ошибка чтения", "read error"))
         }
     }
 
@@ -478,7 +479,7 @@ object PureFontManager {
         uris: List<Uri>,
         requestedFamilyName: String? = null
     ): ImportResult {
-        if (uris.isEmpty()) return ImportResult(null, 0, listOf("Файлы не выбраны"))
+        if (uris.isEmpty()) return ImportResult(null, 0, listOf(BalgramLocale.tr("Файлы не выбраны", "No files selected")))
 
         val tempDir = File(getFontsRootDir(context), ".tmp_${System.currentTimeMillis()}").apply { mkdirs() }
         val skipped = ArrayList<String>()
@@ -493,7 +494,7 @@ object PureFontManager {
                 }
                 val ext = origName.substringAfterLast('.', "ttf").lowercase(Locale.ROOT)
                 if (ext != "ttf" && ext != "otf") {
-                    skipped.add("$origName: нужен файл .ttf или .otf")
+                    skipped.add(BalgramLocale.trFmt("%s: нужен файл .ttf или .otf", "%s: expected a .ttf or .otf file", origName))
                     continue
                 }
 
@@ -509,14 +510,14 @@ object PureFontManager {
                                 if (read <= 0) break
                                 total += read
                                 if (total > MAX_FONT_SIZE_BYTES) {
-                                    throw IllegalStateException("Файл больше 40 МБ")
+                                    throw IllegalStateException(BalgramLocale.tr("Файл больше 40 МБ", "File exceeds 40 MB"))
                                 }
                                 output.write(buf, 0, read)
                             }
                         }
                     } != null
                 } catch (t: Throwable) {
-                    skipped.add("$origName: ${t.message ?: "ошибка копирования"}")
+                    skipped.add(BalgramLocale.trFmt("%s: %s", "%s: %s", origName, t.message ?: BalgramLocale.tr("ошибка копирования", "copy error")))
                     tmpFile.delete()
                     false
                 }
@@ -533,7 +534,7 @@ object PureFontManager {
             }
 
             if (validatedEntries.isEmpty()) {
-                return ImportResult(null, 0, skipped.ifEmpty { listOf("Не удалось импортировать ни одного файла") })
+                return ImportResult(null, 0, skipped.ifEmpty { listOf(BalgramLocale.tr("Не удалось импортировать ни одного файла", "Failed to import any files")) })
             }
 
             val displayName = requestedFamilyName?.trim()?.takeIf { it.isNotEmpty() }
@@ -570,18 +571,18 @@ object PureFontManager {
         weight: FontWeight
     ): Result<InstalledFontFamily> {
         val family = getFamily(familyId, context)
-            ?: return Result.failure(IllegalArgumentException("Шрифт не найден"))
+            ?: return Result.failure(IllegalArgumentException(BalgramLocale.tr("Шрифт не найден", "Font not found")))
         val origName = queryDisplayName(context, uri)
         val ext = origName.substringAfterLast('.', "ttf").lowercase(Locale.ROOT)
         if (ext != "ttf" && ext != "otf") {
-            return Result.failure(IllegalArgumentException("Поддерживаются только TTF и OTF"))
+            return Result.failure(IllegalArgumentException(BalgramLocale.tr("Поддерживаются только TTF и OTF", "Only TTF and OTF files are supported")))
         }
 
         val tmpFile = File(getFontsRootDir(context), ".tmp_var_${System.nanoTime()}.$ext")
         return try {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 FileOutputStream(tmpFile).use { output -> input.copyTo(output) }
-            } ?: return Result.failure(IllegalStateException("Не удалось прочитать файл"))
+            } ?: return Result.failure(IllegalStateException(BalgramLocale.tr("Не удалось прочитать файл", "Failed to read file")))
 
             val err = validateFontFile(tmpFile)
             if (err != null) return Result.failure(IllegalStateException(err))
@@ -663,7 +664,7 @@ object PureFontManager {
                     putExtra(Intent.EXTRA_SUBJECT, family.displayName)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                activity.startActivity(Intent.createChooser(intent, "Поделиться шрифтом"))
+                activity.startActivity(Intent.createChooser(intent, BalgramLocale.tr("Поделиться шрифтом", "Share font")))
             } else {
                 val uris = ArrayList<Uri>(files.size)
                 for (f in files) {
@@ -675,7 +676,7 @@ object PureFontManager {
                     putExtra(Intent.EXTRA_SUBJECT, family.displayName)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                activity.startActivity(Intent.createChooser(intent, "Поделиться шрифтом"))
+                activity.startActivity(Intent.createChooser(intent, BalgramLocale.tr("Поделиться шрифтом", "Share font")))
             }
             true
         } catch (_: Throwable) {

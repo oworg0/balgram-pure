@@ -13,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.theme.PureDrawableFactory
 import com.balgram.pure.ui.theme.PureThemePalette
@@ -47,7 +48,7 @@ object ProfileToolsHelper {
         val mc = MessagesController.getInstance(account)
         val self = UserConfig.getInstance(account).currentUser
         if (self == null) {
-            Toast.makeText(context, "Профиль не загружен", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, BalgramLocale.tr("Профиль не загружен", "Profile not loaded"), Toast.LENGTH_SHORT).show()
             return
         }
         val selfFull = mc.getUserFull(self.id)
@@ -81,7 +82,7 @@ object ProfileToolsHelper {
         }
         banner.addView(avatarView, LinearLayout.LayoutParams(AndroidUtilities.dp(76f), AndroidUtilities.dp(76f)))
 
-        val name = UserObject.getUserName(self).ifBlank { "Без имени" }
+        val name = UserObject.getUserName(self).ifBlank { BalgramLocale.tr("Без имени", "Unnamed") }
         banner.addView(TextView(context).apply {
             text = name
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18.5f)
@@ -93,7 +94,11 @@ object ProfileToolsHelper {
         })
 
         banner.addView(TextView(context).apply {
-            text = if (BalgramConfig.isAyuGhostEnabled()) "был(а) недавно (режим призрака)" else "в сети"
+            text = if (BalgramConfig.isAyuGhostEnabled()) {
+                BalgramLocale.tr("был(а) недавно (режим призрака)", "last seen recently (ghost mode)")
+            } else {
+                BalgramLocale.tr("в сети", "online")
+            }
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f)
             setTextColor(if (BalgramConfig.isAyuGhostEnabled()) textSecondary else peerColorPalette)
             gravity = Gravity.CENTER
@@ -108,7 +113,7 @@ object ProfileToolsHelper {
         badgeRow.addView(
             BalgramSettingsUi.createTag(
                 context,
-                "Вид для других",
+                BalgramLocale.tr("Вид для других", "Public view"),
                 PureThemePalette.withAlpha(peerColorPalette, if (BalgramSettingsUi.isDark()) 0x44 else 0x26),
                 if (BalgramSettingsUi.isDark()) Color.WHITE else textPrimary
             )
@@ -139,18 +144,23 @@ object ProfileToolsHelper {
         }
 
         val username = UserObject.getPublicUsername(self)
-        addPreviewInfoLine(infoCard, context, "Имя пользователя", if (!username.isNullOrBlank()) "@$username" else "Скрыто / не задано")
+        addPreviewInfoLine(
+            infoCard,
+            context,
+            BalgramLocale.tr("Имя пользователя", "Username"),
+            if (!username.isNullOrBlank()) "@$username" else BalgramLocale.tr("Скрыто / не задано", "Hidden / not set")
+        )
         val phoneText = if (BalgramConfig.isAyuHidePhoneNumber()) {
-            "Скрыто локально"
+            BalgramLocale.tr("Скрыто локально", "Hidden locally")
         } else if (!self.phone.isNullOrBlank()) {
-            "Видно по настройкам приватности"
+            BalgramLocale.tr("Видно по настройкам приватности", "Visible per privacy settings")
         } else {
-            "Не указан"
+            BalgramLocale.tr("Не указан", "Not set")
         }
-        addPreviewInfoLine(infoCard, context, "Телефон", phoneText)
-        val bio = selfFull?.about?.takeIf { it.isNotBlank() } ?: "Описание профиля не заполнено"
-        addPreviewInfoLine(infoCard, context, "О себе", bio)
-        addPreviewInfoLine(infoCard, context, "Вкладка по умолчанию", BalgramConfig.getDefaultProfileTab().title)
+        addPreviewInfoLine(infoCard, context, BalgramLocale.tr("Телефон", "Phone"), phoneText)
+        val bio = selfFull?.about?.takeIf { it.isNotBlank() } ?: BalgramLocale.tr("Описание профиля не заполнено", "No bio added")
+        addPreviewInfoLine(infoCard, context, BalgramLocale.tr("О себе", "Bio"), bio)
+        addPreviewInfoLine(infoCard, context, BalgramLocale.tr("Вкладка по умолчанию", "Default tab"), BalgramConfig.getDefaultProfileTab().title)
 
         val idDc = BalgramChatUtils.getIdDcFormatted(self.id, 0L, self, null)
         if (idDc != null) {
@@ -158,7 +168,7 @@ object ProfileToolsHelper {
         }
 
         val appearanceSummary = buildAppearanceSummary(self)
-        addPreviewInfoLine(infoCard, context, "Оформление", appearanceSummary, isLast = true)
+        addPreviewInfoLine(infoCard, context, BalgramLocale.tr("Оформление", "Appearance"), appearanceSummary, isLast = true)
 
         root.addView(infoCard, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -166,12 +176,12 @@ object ProfileToolsHelper {
         ).apply { topMargin = AndroidUtilities.dp(10f) })
 
         AlertDialog.Builder(context).apply {
-            setTitle("Превью профиля")
+            setTitle(BalgramLocale.tr("Превью профиля", "Profile Preview"))
             setView(root)
-            setPositiveButton("Открыть профиль") { _, _ ->
+            setPositiveButton(BalgramLocale.tr("Открыть профиль", "Open Profile")) { _, _ ->
                 fragment.presentFragment(ProfileActivity.of(self.id))
             }
-            setNegativeButton("Закрыть", null)
+            setNegativeButton(BalgramLocale.tr("Закрыть", "Close"), null)
         }.show()
     }
 
@@ -191,7 +201,10 @@ object ProfileToolsHelper {
         container.addView(
             BalgramSettingsUi.createBodyText(
                 context,
-                "Введите @username пользователя, чтобы просмотреть и скопировать доступное оформление профиля (цвет имени, фон шапки, эмодзи-статус).",
+                BalgramLocale.tr(
+                    "Введите @username пользователя, чтобы просмотреть и скопировать доступное оформление профиля (цвет имени, фон шапки, эмодзи-статус).",
+                    "Enter a user's @username to preview and copy available profile appearance (name color, header background, emoji status)."
+                ),
                 13f
             )
         )
@@ -208,17 +221,17 @@ object ProfileToolsHelper {
         ).apply { topMargin = AndroidUtilities.dp(12f) })
 
         AlertDialog.Builder(context).apply {
-            setTitle("Импорт оформления профиля")
+            setTitle(BalgramLocale.tr("Импорт оформления профиля", "Import Profile Appearance"))
             setView(container)
-            setPositiveButton("Найти") { _, _ ->
+            setPositiveButton(BalgramLocale.tr("Найти", "Find")) { _, _ ->
                 val raw = input.text.toString().trim().removePrefix("@")
                 if (raw.length < 3) {
-                    Toast.makeText(context, "Введите корректный @username", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, BalgramLocale.tr("Введите корректный @username", "Enter a valid @username"), Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 resolveAndPreviewAppearance(fragment, account, raw)
             }
-            setNegativeButton("Отмена", null)
+            setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
         }.show()
     }
 
@@ -229,7 +242,7 @@ object ProfileToolsHelper {
     fun openImportAppearanceForUser(fragment: BaseFragment, user: TLRPC.User?) {
         val context = fragment.parentActivity ?: return
         if (user == null) {
-            Toast.makeText(context, "Профиль не загружен", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, BalgramLocale.tr("Профиль не загружен", "Profile not loaded"), Toast.LENGTH_SHORT).show()
             return
         }
         showAppearancePreviewAndApplyDialog(fragment, fragment.currentAccount, user)
@@ -259,7 +272,7 @@ object ProfileToolsHelper {
                 }
                 if (fragment.parentActivity == null) return@runOnUIThread
                 if (error != null || response !is TLRPC.TL_contacts_resolvedPeer) {
-                    Toast.makeText(context, "Пользователь @$username не найден", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, BalgramLocale.trFmt("Пользователь @%s не найден", "User @%s not found", username), Toast.LENGTH_SHORT).show()
                     return@runOnUIThread
                 }
                 mc.putUsers(response.users, false)
@@ -267,7 +280,7 @@ object ProfileToolsHelper {
                     it.id == response.peer?.user_id
                 } ?: response.users.firstOrNull()
                 if (target == null) {
-                    Toast.makeText(context, "Не удалось получить профиль пользователя", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, BalgramLocale.tr("Не удалось получить профиль пользователя", "Failed to load user profile"), Toast.LENGTH_SHORT).show()
                     return@runOnUIThread
                 }
                 showAppearancePreviewAndApplyDialog(fragment, account, target)
@@ -334,20 +347,20 @@ object ProfileToolsHelper {
         addPreviewInfoLine(
             detailsCard,
             context,
-            "Цвет имени / акцента",
-            if (hasNameColor) "Индекс #${sourceUser.color?.color ?: 0}" else "Стандартный"
+            BalgramLocale.tr("Цвет имени / акцента", "Name / accent color"),
+            if (hasNameColor) BalgramLocale.trFmt("Индекс #%d", "Index #%d", sourceUser.color?.color ?: 0) else BalgramLocale.tr("Стандартный", "Default")
         )
         addPreviewInfoLine(
             detailsCard,
             context,
-            "Цвет фона профиля",
-            if (hasProfileColor) "Индекс #${sourceUser.profile_color?.color ?: 0}" else "Стандартный"
+            BalgramLocale.tr("Цвет фона профиля", "Profile background color"),
+            if (hasProfileColor) BalgramLocale.trFmt("Индекс #%d", "Index #%d", sourceUser.profile_color?.color ?: 0) else BalgramLocale.tr("Стандартный", "Default")
         )
         addPreviewInfoLine(
             detailsCard,
             context,
-            "Эмодзи-статус",
-            if (emojiStatusId != 0L) "Задан (ID $emojiStatusId)" else "Нет",
+            BalgramLocale.tr("Эмодзи-статус", "Emoji status"),
+            if (emojiStatusId != 0L) BalgramLocale.trFmt("Задан (ID %d)", "Set (ID %d)", emojiStatusId) else BalgramLocale.tr("Нет", "None"),
             isLast = true
         )
         root.addView(detailsCard, LinearLayout.LayoutParams(
@@ -356,9 +369,15 @@ object ProfileToolsHelper {
         ).apply { topMargin = AndroidUtilities.dp(10f) })
 
         val note = if (hasAnyAppearance) {
-            "Сервер Telegram применяет эти параметры только при наличии соответствующего доступа у вашего аккаунта."
+            BalgramLocale.tr(
+                "Сервер Telegram применяет эти параметры только при наличии соответствующего доступа у вашего аккаунта.",
+                "Telegram applies these options only if your account has the required access."
+            )
         } else {
-            "У выбранного пользователя установлено стандартное оформление профиля."
+            BalgramLocale.tr(
+                "У выбранного пользователя установлено стандартное оформление профиля.",
+                "This user has the default profile appearance."
+            )
         }
         root.addView(
             BalgramSettingsUi.createBodyText(context, note, 12f).apply {
@@ -367,17 +386,17 @@ object ProfileToolsHelper {
         )
 
         AlertDialog.Builder(context).apply {
-            setTitle("Предпросмотр оформления")
+            setTitle(BalgramLocale.tr("Предпросмотр оформления", "Appearance Preview"))
             setView(root)
             if (hasAnyAppearance) {
-                setPositiveButton("Применить") { _, _ ->
+                setPositiveButton(BalgramLocale.tr("Применить", "Apply")) { _, _ ->
                     applyAppearanceToSelf(context, account, sourceUser)
                 }
             }
-            setNeutralButton("Открыть профиль") { _, _ ->
+            setNeutralButton(BalgramLocale.tr("Открыть профиль", "Open Profile")) { _, _ ->
                 fragment.presentFragment(ProfileActivity.of(sourceUser.id))
             }
-            setNegativeButton("Закрыть", null)
+            setNegativeButton(BalgramLocale.tr("Закрыть", "Close"), null)
         }.show()
     }
 
@@ -395,22 +414,25 @@ object ProfileToolsHelper {
                 when {
                     premiumRequired && succeeded == 0 -> Toast.makeText(
                         context,
-                        "Для применения этого оформления на аккаунте нужен доступ к функциям персонализации Telegram",
+                        BalgramLocale.tr(
+                            "Для применения этого оформления на аккаунте нужен доступ к функциям персонализации Telegram",
+                            "Your account needs access to Telegram personalization features to apply this appearance"
+                        ),
                         Toast.LENGTH_LONG
                     ).show()
                     succeeded > 0 && failed == 0 -> Toast.makeText(
                         context,
-                        "Оформление профиля успешно применено",
+                        BalgramLocale.tr("Оформление профиля успешно применено", "Profile appearance applied"),
                         Toast.LENGTH_SHORT
                     ).show()
                     succeeded > 0 -> Toast.makeText(
                         context,
-                        "Применена часть параметров оформления",
+                        BalgramLocale.tr("Применена часть параметров оформления", "Some appearance settings were applied"),
                         Toast.LENGTH_SHORT
                     ).show()
                     else -> Toast.makeText(
                         context,
-                        "Не удалось применить оформление профиля",
+                        BalgramLocale.tr("Не удалось применить оформление профиля", "Failed to apply profile appearance"),
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -490,7 +512,7 @@ object ProfileToolsHelper {
         }
 
         if (dispatched == 0) {
-            Toast.makeText(context, "Нет параметров оформления для копирования", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, BalgramLocale.tr("Нет параметров оформления для копирования", "No appearance settings to copy"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -509,12 +531,12 @@ object ProfileToolsHelper {
 
     private fun buildAppearanceSummary(user: TLRPC.User): String {
         val parts = ArrayList<String>()
-        user.color?.let { parts.add("акцент #${it.color}") }
-        user.profile_color?.let { parts.add("фон #${it.color}") }
+        user.color?.let { parts.add(BalgramLocale.trFmt("акцент #%d", "accent #%d", it.color)) }
+        user.profile_color?.let { parts.add(BalgramLocale.trFmt("фон #%d", "bg #%d", it.color)) }
         if (user.emoji_status is TLRPC.TL_emojiStatus) {
-            parts.add("эмодзи-статус")
+            parts.add(BalgramLocale.tr("эмодзи-статус", "emoji status"))
         }
-        return if (parts.isEmpty()) "Стандартное" else parts.joinToString(" • ")
+        return if (parts.isEmpty()) BalgramLocale.tr("Стандартное", "Default") else parts.joinToString(" • ")
     }
 
     private fun addPreviewInfoLine(

@@ -10,6 +10,7 @@ import android.widget.Toast
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.config.BalgramConfig.DoubleTapAction
 import com.balgram.pure.config.BalgramConfig.SwipeAction
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.MessageObject
@@ -17,7 +18,6 @@ import org.telegram.messenger.R
 import org.telegram.messenger.SendMessagesHelper
 import org.telegram.messenger.UserConfig
 import org.telegram.ui.ActionBar.ActionBarPopupWindow
-import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.ChatActivity
 import org.telegram.ui.Components.LayoutHelper
 
@@ -212,7 +212,11 @@ object ChatGesturesHelper {
             0L
         )
         chatActivity.parentActivity?.let {
-            Toast.makeText(it, "Сохранено в Избранное", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                it,
+                BalgramLocale.tr("Сохранено в Избранное", "Saved to Saved Messages"),
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 

@@ -18,6 +18,7 @@ import android.widget.Toast
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.fonts.GoogleFontsCatalog.CatalogFont
 import com.balgram.pure.ui.fonts.GoogleFontsCatalog.Category
 import com.balgram.pure.ui.theme.PureDrawableFactory
@@ -50,6 +51,7 @@ class GoogleFontsActivity : BaseFragment() {
     private var listAdapter: ListAdapter? = null
     private var chipContainer: LinearLayout? = null
     private var emptyView: TextView? = null
+    private var searchItem: ActionBarMenuItem? = null
 
     private var selectedCategory: Category = Category.ALL
     private var searchQuery: String = ""
@@ -63,6 +65,10 @@ class GoogleFontsActivity : BaseFragment() {
 
     override fun onResume() {
         super.onResume()
+        actionBar?.setTitle(BalgramLocale.tr("Google Fonts", "Google Fonts"))
+        searchItem?.setSearchFieldHint(BalgramLocale.tr("Поиск шрифта…", "Search fonts…"))
+        emptyView?.text = BalgramLocale.tr("Ничего не найдено", "Nothing found")
+        parentActivity?.let { rebuildChips(it) }
         applyFilter()
         listAdapter?.notifyDataSetChanged()
     }
@@ -91,7 +97,7 @@ class GoogleFontsActivity : BaseFragment() {
         actionBar.setTitle("Google Fonts")
 
         val menu = actionBar.createMenu()
-        val searchItem = menu.addItem(MENU_SEARCH, R.drawable.outline_header_search)
+        searchItem = menu.addItem(MENU_SEARCH, R.drawable.outline_header_search)
             .setIsSearchField(true)
             .setActionBarMenuItemSearchListener(object : ActionBarMenuItem.ActionBarMenuItemSearchListener() {
                 override fun onSearchCollapse() {
@@ -106,7 +112,7 @@ class GoogleFontsActivity : BaseFragment() {
                     listAdapter?.notifyDataSetChanged()
                 }
             })
-        searchItem.setSearchFieldHint("Поиск шрифта…")
+        searchItem?.setSearchFieldHint(BalgramLocale.tr("Поиск шрифта…", "Search fonts…"))
 
         menu.addItem(MENU_FILTER, R.drawable.menu_tag_filter)
 
@@ -155,7 +161,7 @@ class GoogleFontsActivity : BaseFragment() {
         listWrapper.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT.toFloat()))
 
         emptyView = TextView(context).apply {
-            text = "Ничего не найдено"
+            text = BalgramLocale.tr("Ничего не найдено", "Nothing found")
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
             setTextColor(Theme.getColor(Theme.key_emptyListPlaceholder))
             gravity = Gravity.CENTER
@@ -210,14 +216,14 @@ class GoogleFontsActivity : BaseFragment() {
         val cats = Category.values()
         val names = cats.map { it.title }.toTypedArray()
         AlertDialog.Builder(activity).apply {
-            setTitle("Фильтр шрифтов")
+            setTitle(BalgramLocale.tr("Фильтр шрифтов", "Filter Fonts"))
             setItems(names) { _, which ->
                 selectedCategory = cats[which]
                 rebuildChips(activity)
                 applyFilter()
                 listAdapter?.notifyDataSetChanged()
             }
-            setNegativeButton("Отмена", null)
+            setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
         }.show()
     }
 
@@ -229,7 +235,7 @@ class GoogleFontsActivity : BaseFragment() {
         if (installed != null) {
             PureFontManager.applyFontSelection(BalgramConfig.FONT_MODE_CUSTOM, installed.id, activity)
             listAdapter?.notifyDataSetChanged()
-            Toast.makeText(activity, "Шрифт «${installed.displayName}» применён", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, BalgramLocale.trFmt("Шрифт «%s» применён", "Font “%s” applied", installed.displayName), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -242,12 +248,12 @@ class GoogleFontsActivity : BaseFragment() {
             override fun onSuccess(fontId: String, family: InstalledFontFamily) {
                 applyFilter()
                 listAdapter?.notifyDataSetChanged()
-                Toast.makeText(activity, "«${family.displayName}» установлен. Нажмите, чтобы применить.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, BalgramLocale.trFmt("«%s» установлен. Нажмите, чтобы применить.", "“%s” installed. Tap to apply.", family.displayName), Toast.LENGTH_SHORT).show()
             }
 
             override fun onError(fontId: String, message: String) {
                 listAdapter?.notifyDataSetChanged()
-                Toast.makeText(activity, "Ошибка: $message", Toast.LENGTH_LONG).show()
+                Toast.makeText(activity, BalgramLocale.trFmt("Ошибка: %s", "Error: %s", message), Toast.LENGTH_LONG).show()
             }
         })
         val idx = filteredEntries.indexOfFirst { it.id == entry.id }
@@ -321,7 +327,7 @@ class GoogleFontsActivity : BaseFragment() {
             addView(col, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT.toFloat(), Gravity.CENTER_VERTICAL, 62f, 0f, 102f, 0f))
 
             badgeView = TextView(context).apply {
-                text = "Установлен"
+                text = BalgramLocale.tr("Установлен", "Installed")
                 setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f)
                 typeface = AndroidUtilities.bold()
                 gravity = Gravity.CENTER
@@ -380,7 +386,7 @@ class GoogleFontsActivity : BaseFragment() {
                 PureFontManager.getTypefaceForFamily(installed, FontWeight.MEDIUM) ?: cardTf
             } else AndroidUtilities.bold()
 
-            subtitleView.text = if (isActive) "Активный • ${entry.category.title}" else entry.subtitle
+            subtitleView.text = if (isActive) BalgramLocale.trFmt("Активный • %s", "Active • %s", entry.category.title) else entry.subtitle
             subtitleView.setTextColor(if (isActive) blueBadge else textSecondary)
 
             when {
@@ -397,7 +403,7 @@ class GoogleFontsActivity : BaseFragment() {
                     progressWrap.visibility = View.GONE
                     downloadIcon.visibility = View.GONE
                     badgeView.visibility = View.VISIBLE
-                    badgeView.text = if (isActive) "Активен" else "Установлен"
+                    badgeView.text = if (isActive) BalgramLocale.tr("Активен", "Active") else BalgramLocale.tr("Установлен", "Installed")
                     badgeView.background = PureDrawableFactory.createPill(
                         if (isActive) blueBadge else PureThemePalette.withAlpha(blueBadge, 0x1E),
                         12f

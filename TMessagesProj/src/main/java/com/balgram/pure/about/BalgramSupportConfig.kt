@@ -1,12 +1,19 @@
 package com.balgram.pure.about
 
+import com.balgram.pure.i18n.BalgramLocale
+
 /**
  * Single place for balGram Pure version, community links, update URL, and donation addresses.
  */
 object BalgramSupportConfig {
 
     const val APP_DISPLAY_NAME = "balGram Pure"
-    const val APP_TAGLINE = "Чистый Telegram под вашим контролем"
+    @JvmStatic
+    val APP_TAGLINE: String
+        get() = BalgramLocale.tr(
+            "Чистый Telegram под вашим контролем",
+            "Clean Telegram under your control"
+        )
     const val BALGRAM_VERSION_NAME = "1.0.0"
     const val BASE_CLIENT_LABEL = "Telegram FOSS 13.4.6"
 
@@ -25,8 +32,12 @@ object BalgramSupportConfig {
     const val OZON_SBP_TIPS_URL =
         "https://finance.ozon.ru/apps/sbp/ozonbankpay/01a1decb-e10d-7ff1-a982-a8d43c74abfb"
 
-    const val BADGE_BOT_HINT =
-        "Отправьте скриншот чека и ваш ID/@username боту @balgrambot — при поддержке от \$5 доступен выбор значка: Золото, Алмаз или Изумруд."
+    @JvmStatic
+    val BADGE_BOT_HINT: String
+        get() = BalgramLocale.tr(
+            "Отправьте скриншот чека и ваш ID/@username боту @balgrambot — при поддержке от \$5 доступен выбор значка: Золото, Алмаз или Изумруд.",
+            "Send a receipt screenshot and your ID/@username to @balgrambot — donations of \$5+ unlock your choice of badge: Gold, Diamond, or Emerald."
+        )
 
     data class CryptoWallet(
         val symbol: String,

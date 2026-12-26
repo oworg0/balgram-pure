@@ -2,6 +2,7 @@ package com.balgram.pure.ai
 
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.config.BalgramConfig.AiProvider
+import com.balgram.pure.i18n.BalgramLocale
 import org.json.JSONArray
 import org.json.JSONObject
 import org.telegram.messenger.AndroidUtilities
@@ -163,7 +164,7 @@ object BalgramAiClient {
         callback: (Result<AiResult>) -> Unit
     ): RequestHandle {
         return sendPrompt(
-            userPrompt = "Ответь одним словом: OK",
+            userPrompt = BalgramLocale.tr("Ответь одним словом: OK", "Reply with one word: OK"),
             systemPromptOverride = "You are a connectivity check endpoint. Reply briefly with OK.",
             config = config.copy(temperature = 0f),
             readTimeoutMs = TEST_READ_TIMEOUT_MS,
@@ -173,18 +174,24 @@ object BalgramAiClient {
 
     private fun validateConfig(cfg: AiConfigSnapshot): String? {
         if (cfg.baseUrl.isEmpty() || (!cfg.baseUrl.startsWith("http://") && !cfg.baseUrl.startsWith("https://"))) {
-            return "Укажите корректный Base URL (http:// или https://)."
+            return BalgramLocale.tr(
+                "Укажите корректный Base URL (http:// или https://).",
+                "Enter a valid Base URL (http:// or https://)."
+            )
         }
         if (cfg.model.isEmpty()) {
-            return "Укажите название модели."
+            return BalgramLocale.tr("Укажите название модели.", "Enter a model name.")
         }
         val isLocal = cfg.baseUrl.contains("127.0.0.1") || cfg.baseUrl.contains("localhost") ||
             cfg.baseUrl.contains("10.0.2.2") || cfg.baseUrl.contains("192.168.")
         if (cfg.provider == AiProvider.GEMINI && cfg.apiKey.isEmpty()) {
-            return "Введите API-ключ для Google Gemini."
+            return BalgramLocale.tr("Введите API-ключ для Google Gemini.", "Enter your Google Gemini API key.")
         }
         if (cfg.provider == AiProvider.OPENAI_COMPAT && cfg.apiKey.isEmpty() && !isLocal) {
-            return "Введите API-ключ (или укажите локальный адрес Ollama)."
+            return BalgramLocale.tr(
+                "Введите API-ключ (или укажите локальный адрес Ollama).",
+                "Enter an API key (or use a local Ollama URL)."
+            )
         }
         return null
     }
@@ -286,7 +293,7 @@ object BalgramAiClient {
         readTimeoutMs: Int,
         handle: InternalHandle
     ): HttpURLConnection {
-        if (handle.isCancelled()) throw AiException("Запрос отменён.")
+        if (handle.isCancelled()) throw AiException(BalgramLocale.tr("Запрос отменён.", "Request cancelled."))
         val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             doOutput = true
@@ -301,7 +308,7 @@ object BalgramAiClient {
         handle.connectionRef.set(conn)
         if (handle.isCancelled()) {
             conn.disconnect()
-            throw AiException("Запрос отменён.")
+            throw AiException(BalgramLocale.tr("Запрос отменён.", "Request cancelled."))
         }
         return conn
     }
@@ -329,7 +336,12 @@ object BalgramAiClient {
                 if (read <= 0) break
                 total += read
                 if (total > MAX_RESPONSE_BYTES) {
-                    throw AiException("Ответ API слишком большой (>4 МБ).")
+                    throw AiException(
+                        BalgramLocale.tr(
+                            "Ответ API слишком большой (>4 МБ).",
+                            "API response is too large (>4 MB)."
+                        )
+                    )
                 }
                 sb.append(buf, 0, read)
             }
@@ -338,14 +350,20 @@ object BalgramAiClient {
     }
 
     private fun parseOpenAiResponse(raw: String): String {
-        if (raw.isBlank()) throw AiException("API вернул пустой ответ.")
+        if (raw.isBlank()) {
+            throw AiException(BalgramLocale.tr("API вернул пустой ответ.", "API returned an empty response."))
+        }
         val root = JSONObject(raw)
         val choices = root.optJSONArray("choices")
         if (choices == null || choices.length() == 0) {
             val apiErr = extractErrorMessage(raw)
-            throw AiException(apiErr ?: "Ответ не содержит поля choices.")
+            throw AiException(
+                apiErr ?: BalgramLocale.tr("Ответ не содержит поля choices.", "Response is missing the choices field.")
+            )
         }
-        val first = choices.optJSONObject(0) ?: throw AiException("Некорректный формат ответа API.")
+        val first = choices.optJSONObject(0) ?: throw AiException(
+            BalgramLocale.tr("Некорректный формат ответа API.", "Invalid API response format.")
+        )
         val message = first.optJSONObject("message")
         val content = when {
             message != null -> {
@@ -368,26 +386,40 @@ object BalgramAiClient {
             else -> first.optString("text", "")
         }
         if (content.isNullOrBlank()) {
-            throw AiException("Модель вернула пустой текст.")
+            throw AiException(BalgramLocale.tr("Модель вернула пустой текст.", "The model returned empty text."))
         }
         return content
     }
 
     private fun parseGeminiResponse(raw: String): String {
-        if (raw.isBlank()) throw AiException("Gemini API вернул пустой ответ.")
+        if (raw.isBlank()) {
+            throw AiException(
+                BalgramLocale.tr("Gemini API вернул пустой ответ.", "Gemini API returned an empty response.")
+            )
+        }
         val root = JSONObject(raw)
         val candidates = root.optJSONArray("candidates")
         if (candidates == null || candidates.length() == 0) {
             val feedback = root.optJSONObject("promptFeedback")?.optString("blockReason", "")
             if (!feedback.isNullOrBlank()) {
-                throw AiException("Запрос отклонён фильтром безопасности Gemini ($feedback).")
+                throw AiException(
+                    BalgramLocale.trFmt(
+                        "Запрос отклонён фильтром безопасности Gemini (%s).",
+                        "Request blocked by Gemini safety filter (%s).",
+                        feedback
+                    )
+                )
             }
             val apiErr = extractErrorMessage(raw)
-            throw AiException(apiErr ?: "Gemini не вернул ни одного ответа.")
+            throw AiException(
+                apiErr ?: BalgramLocale.tr("Gemini не вернул ни одного ответа.", "Gemini returned no candidates.")
+            )
         }
         val content = candidates.optJSONObject(0)?.optJSONObject("content")
         val parts = content?.optJSONArray("parts")
-            ?: throw AiException("Ответ Gemini не содержит текста.")
+            ?: throw AiException(
+                BalgramLocale.tr("Ответ Gemini не содержит текста.", "Gemini response contains no text.")
+            )
         val sb = StringBuilder()
         for (i in 0 until parts.length()) {
             val part = parts.optJSONObject(i) ?: continue
@@ -398,7 +430,7 @@ object BalgramAiClient {
             }
         }
         if (sb.isEmpty()) {
-            throw AiException("Gemini вернул пустой текст.")
+            throw AiException(BalgramLocale.tr("Gemini вернул пустой текст.", "Gemini returned empty text."))
         }
         return sb.toString()
     }
@@ -406,13 +438,29 @@ object BalgramAiClient {
     private fun buildHttpError(code: Int, rawBody: String): AiException {
         val detail = extractErrorMessage(rawBody)
         val base = when (code) {
-            400 -> "Некорректный запрос (HTTP 400)"
-            401 -> "Ошибка авторизации (HTTP 401): проверьте API-ключ"
-            403 -> "Доступ запрещён (HTTP 403): проверьте ключ или регион"
-            404 -> "Не найден эндпоинт или модель (HTTP 404): проверьте Base URL и модель"
-            429 -> "Превышен лимит запросов (HTTP 429): попробуйте чуть позже"
-            in 500..599 -> "Ошибка сервера провайдера (HTTP $code)"
-            else -> "Ошибка API (HTTP $code)"
+            400 -> BalgramLocale.tr("Некорректный запрос (HTTP 400)", "Bad request (HTTP 400)")
+            401 -> BalgramLocale.tr(
+                "Ошибка авторизации (HTTP 401): проверьте API-ключ",
+                "Unauthorized (HTTP 401): check your API key"
+            )
+            403 -> BalgramLocale.tr(
+                "Доступ запрещён (HTTP 403): проверьте ключ или регион",
+                "Access denied (HTTP 403): check your key or region"
+            )
+            404 -> BalgramLocale.tr(
+                "Не найден эндпоинт или модель (HTTP 404): проверьте Base URL и модель",
+                "Endpoint or model not found (HTTP 404): check Base URL and model"
+            )
+            429 -> BalgramLocale.tr(
+                "Превышен лимит запросов (HTTP 429): попробуйте чуть позже",
+                "Rate limit exceeded (HTTP 429): try again later"
+            )
+            in 500..599 -> BalgramLocale.trFmt(
+                "Ошибка сервера провайдера (HTTP %d)",
+                "Provider server error (HTTP %d)",
+                code
+            )
+            else -> BalgramLocale.trFmt("Ошибка API (HTTP %d)", "API error (HTTP %d)", code)
         }
         val full = if (!detail.isNullOrBlank() && detail.length <= 240) {
             "$base.\n$detail"
@@ -439,10 +487,26 @@ object BalgramAiClient {
     private fun toFriendlyException(e: Throwable): AiException {
         return when (e) {
             is AiException -> e
-            is SocketTimeoutException -> AiException("Превышено время ожидания ответа от API.", cause = e)
-            is UnknownHostException -> AiException("Не удалось найти хост. Проверьте интернет или Base URL.", cause = e)
-            is ConnectException -> AiException("Не удалось подключиться к серверу API.", cause = e)
-            else -> AiException(e.message?.takeIf { it.isNotBlank() } ?: "Неизвестная ошибка сети.", cause = e)
+            is SocketTimeoutException -> AiException(
+                BalgramLocale.tr("Превышено время ожидания ответа от API.", "API request timed out."),
+                cause = e
+            )
+            is UnknownHostException -> AiException(
+                BalgramLocale.tr(
+                    "Не удалось найти хост. Проверьте интернет или Base URL.",
+                    "Host not found. Check your connection or Base URL."
+                ),
+                cause = e
+            )
+            is ConnectException -> AiException(
+                BalgramLocale.tr("Не удалось подключиться к серверу API.", "Could not connect to the API server."),
+                cause = e
+            )
+            else -> AiException(
+                e.message?.takeIf { it.isNotBlank() }
+                    ?: BalgramLocale.tr("Неизвестная ошибка сети.", "Unknown network error."),
+                cause = e
+            )
         }
     }
 }

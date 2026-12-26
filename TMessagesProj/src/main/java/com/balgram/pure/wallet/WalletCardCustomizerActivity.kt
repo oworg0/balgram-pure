@@ -62,8 +62,6 @@ class WalletCardCustomizerActivity : BaseFragment() {
     private var selectedStickerId: String? = null
 
     private var stickerControlsCard: LinearLayout? = null
-    private var sizeSliderValueTv: TextView? = null
-    private var rotSliderValueTv: TextView? = null
 
     override fun onFragmentCreate(): Boolean {
         val cur = BalgramWalletCardConfig.getStyle()
@@ -74,6 +72,11 @@ class WalletCardCustomizerActivity : BaseFragment() {
         draftStickers.clear()
         cur.stickers.forEach { draftStickers.add(it.copy()) }
         return super.onFragmentCreate()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        parentActivity?.let { rebuildUi(it) }
     }
 
     override fun createView(context: Context): View {
@@ -111,6 +114,7 @@ class WalletCardCustomizerActivity : BaseFragment() {
     private fun rebuildUi(context: Context) {
         val container = contentLayout ?: return
         container.removeAllViews()
+        actionBar?.setTitle(BalgramLocale.tr("Оформление карты кошелька", "Wallet Card Design"))
         BalgramSettingsUi.refreshScaffold(rootScroll, actionBar)
 
         val accent = BalgramSettingsUi.accentColor()
@@ -493,7 +497,6 @@ class WalletCardCustomizerActivity : BaseFragment() {
             refreshPreview()
         }
         sizeRef = sizeTv
-        sizeSliderValueTv = sizeTv
         card.addView(sizeRow)
 
         var rotRef: TextView? = null
@@ -511,7 +514,6 @@ class WalletCardCustomizerActivity : BaseFragment() {
             refreshPreview()
         }
         rotRef = rotTv
-        rotSliderValueTv = rotTv
         card.addView(rotRow)
     }
 

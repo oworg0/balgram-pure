@@ -3,6 +3,7 @@ package com.balgram.pure.ui.theme
 import androidx.core.graphics.ColorUtils
 import com.balgram.pure.config.BalgramConfig.DesignStyle
 import com.balgram.pure.config.BalgramConfig.PureThemeMode
+import com.balgram.pure.i18n.BalgramLocale
 
 /**
  * Flat matte color palette for balGram Pure themes.
@@ -37,14 +38,20 @@ data class PureThemePalette(
     val switchUnchecked: Int
 ) {
     data class AccentPreset(
-        val name: String,
+        private val nameRu: String,
+        private val nameEn: String,
         val color: Int
-    )
+    ) {
+        val name: String
+            get() = BalgramLocale.tr(nameRu, nameEn)
+
+        constructor(name: String, color: Int) : this(name, name, color)
+    }
 
     companion object {
         @JvmField
         val ACCENT_PRESETS: List<AccentPreset> = listOf(
-            AccentPreset("По умолчанию", 0),
+            AccentPreset("По умолчанию", "Default", 0),
             AccentPreset("Telegram", 0xFF2481CC.toInt()),
             AccentPreset("Emerald", 0xFF10B981.toInt()),
             AccentPreset("Indigo", 0xFF6366F1.toInt()),

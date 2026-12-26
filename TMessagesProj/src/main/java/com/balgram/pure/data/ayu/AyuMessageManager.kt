@@ -13,6 +13,7 @@ import android.text.Spanned
 import android.text.style.DynamicDrawableSpan
 import android.text.style.ForegroundColorSpan
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ChatObject
 import org.telegram.messenger.DialogObject
@@ -347,7 +348,7 @@ object AyuMessageManager {
         var minLoadedId = Int.MAX_VALUE
         var maxLoadedId = Int.MIN_VALUE
         for (m in messages) {
-            if (m != null && m.id > 0) {
+            if (m.id > 0) {
                 existingIds.add(m.id)
                 if (m.id < minLoadedId) minLoadedId = m.id
                 if (m.id > maxLoadedId) maxLoadedId = m.id
@@ -520,7 +521,7 @@ object AyuMessageManager {
         if (saved <= 0) return null
         return try {
             val formatted = LocaleController.formatDateOnline(saved.toLong(), null)
-            if (formatted.isNullOrEmpty()) null else "$formatted (Ayu)"
+            if (formatted.isNullOrEmpty()) null else BalgramLocale.trFmt("%s (сохр.)", "%s (saved)", formatted)
         } catch (_: Throwable) {
             null
         }
@@ -572,7 +573,7 @@ object AyuMessageManager {
         if (!isPhoneHidden()) {
             return formattedPhone
         }
-        return "Номер скрыт"
+        return BalgramLocale.tr("Номер скрыт", "Number hidden")
     }
 
     @JvmStatic
@@ -632,7 +633,7 @@ object AyuMessageManager {
         val color = BalgramConfig.getAyuDeletedMarkColor()
         val ssb = SpannableStringBuilder()
         if (style == BalgramConfig.DeletedMarkStyle.TEXT) {
-            val label = "удалено"
+            val label = BalgramLocale.tr("удалено", "deleted")
             ssb.append(label)
             ssb.setSpan(ForegroundColorSpan(color), 0, label.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             ssb.append(" ")
@@ -716,7 +717,7 @@ object AyuMessageManager {
         if (!liveText.isNullOrBlank()) return liveText.trim()
         val saved = db()?.getDeletedMessage(account, dialogId, msgObj.id)
         val savedText = saved?.text?.ifBlank { saved.caption }
-        return if (!savedText.isNullOrBlank()) savedText.trim() else "[удалённое сообщение]"
+        return if (!savedText.isNullOrBlank()) savedText.trim() else BalgramLocale.tr("[удалённое сообщение]", "[deleted message]")
     }
 
     @JvmStatic

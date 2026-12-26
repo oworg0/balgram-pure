@@ -5,6 +5,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import com.balgram.pure.i18n.BalgramLocale
 import java.util.concurrent.CopyOnWriteArraySet
 
 /**
@@ -20,13 +21,13 @@ object TgWsProxyNetworkMonitor {
         val isEthernet: Boolean = false
     ) {
         fun describe(): String {
-            if (!isOnline) return "Нет сети"
+            if (!isOnline) return BalgramLocale.tr("Нет сети", "Offline")
             val parts = ArrayList<String>()
             if (isVpn) parts.add("VPN")
             if (isWifi) parts.add("Wi-Fi")
-            if (isMobile) parts.add("Мобильная")
+            if (isMobile) parts.add(BalgramLocale.tr("Мобильная", "Mobile"))
             if (isEthernet) parts.add("Ethernet")
-            return if (parts.isEmpty()) "Другая сеть" else parts.joinToString(" + ")
+            return if (parts.isEmpty()) BalgramLocale.tr("Другая сеть", "Other network") else parts.joinToString(" + ")
         }
     }
 

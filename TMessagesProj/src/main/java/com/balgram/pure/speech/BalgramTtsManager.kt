@@ -6,6 +6,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
 import java.util.Locale
@@ -219,10 +220,15 @@ object BalgramTtsManager {
                         .thenBy { it.name }
                 )
                 .map { voice ->
-                    val langDisplay = voice.locale.getDisplayName(Locale("ru")).replaceFirstChar {
-                        if (it.isLowerCase()) it.titlecase(Locale("ru")) else it.toString()
+                    val activeLoc = BalgramLocale.activeLocale()
+                    val langDisplay = voice.locale.getDisplayName(activeLoc).replaceFirstChar {
+                        if (it.isLowerCase()) it.titlecase(activeLoc) else it.toString()
                     }
-                    val tag = if (voice.isNetworkConnectionRequired) "онлайн" else "офлайн"
+                    val tag = if (voice.isNetworkConnectionRequired) {
+                        BalgramLocale.tr("онлайн", "online")
+                    } else {
+                        BalgramLocale.tr("офлайн", "offline")
+                    }
                     VoiceOption(
                         voiceName = voice.name,
                         displayTitle = "$langDisplay · ${voice.name.takeLast(14)} ($tag)",
@@ -243,7 +249,12 @@ object BalgramTtsManager {
     ) {
         val clean = text.trim()
         if (clean.isEmpty()) {
-            onError?.invoke("В сообщении нет текста для озвучки.")
+            onError?.invoke(
+                BalgramLocale.tr(
+                    "В сообщении нет текста для озвучки.",
+                    "This message has no text to read aloud."
+                )
+            )
             return
         }
         if (isSpeakingMessage(messageKey)) {
@@ -252,11 +263,16 @@ object BalgramTtsManager {
         }
         ensureInitialized(context) { ok ->
             if (!ok) {
-                onError?.invoke("Не удалось запустить системный синтез речи (TTS).")
+                onError?.invoke(
+                    BalgramLocale.tr(
+                        "Не удалось запустить системный синтез речи (TTS).",
+                        "Failed to start system text-to-speech (TTS)."
+                    )
+                )
                 return@ensureInitialized
             }
             val engine = tts ?: run {
-                onError?.invoke("Движок TTS недоступен.")
+                onError?.invoke(BalgramLocale.tr("Движок TTS недоступен.", "TTS engine is unavailable."))
                 return@ensureInitialized
             }
 
@@ -271,7 +287,7 @@ object BalgramTtsManager {
                 }
                 val chunks = splitIntoChunks(clean, maxLen)
                 if (chunks.isEmpty()) {
-                    onError?.invoke("Текст для озвучки пуст.")
+                    onError?.invoke(BalgramLocale.tr("Текст для озвучки пуст.", "No text to read aloud."))
                     return@ensureInitialized
                 }
 
@@ -292,7 +308,7 @@ object BalgramTtsManager {
                         currentMessageKey = null
                         remainingChunks = 0
                         notifyListeners()
-                        onError?.invoke("Ошибка воспроизведения TTS.")
+                        onError?.invoke(BalgramLocale.tr("Ошибка воспроизведения TTS.", "TTS playback error."))
                         return@ensureInitialized
                     }
                 }
@@ -301,7 +317,9 @@ object BalgramTtsManager {
                 currentMessageKey = null
                 remainingChunks = 0
                 notifyListeners()
-                onError?.invoke(e.message ?: "Ошибка озвучки сообщения.")
+                onError?.invoke(
+                    e.message ?: BalgramLocale.tr("Ошибка озвучки сообщения.", "Failed to read message aloud.")
+                )
             }
         }
     }
@@ -309,10 +327,13 @@ object BalgramTtsManager {
     @JvmStatic
     fun speakSample(context: Context, onError: ((String) -> Unit)? = null) {
         val voiceName = BalgramConfig.getTtsVoiceName().lowercase()
-        val sample = if (voiceName.startsWith("en")) {
-            "Hello! This is a local voice synthesis check."
-        } else {
-            "Привет! Это проверка локальной озвучки сообщений."
+        val sample = when {
+            voiceName.startsWith("en") -> "Hello! This is a local voice synthesis check."
+            voiceName.startsWith("ru") -> "Привет! Это проверка локальной озвучки сообщений."
+            else -> BalgramLocale.tr(
+                "Привет! Это проверка локальной озвучки сообщений.",
+                "Hello! This is a local voice synthesis check."
+            )
         }
         speakMessage(context, "__tts_sample__", sample, onError)
     }
@@ -361,7 +382,7 @@ object BalgramTtsManager {
             if (status >= TextToSpeech.LANG_AVAILABLE) {
                 engine.language = sysLocale
             } else {
-                engine.language = Locale("ru", "RU")
+                engine.language = Locale.forLanguageTag("ru-RU")
             }
         } catch (_: Throwable) {
         }

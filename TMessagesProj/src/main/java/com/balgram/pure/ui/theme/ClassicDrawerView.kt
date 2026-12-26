@@ -22,6 +22,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.data.ayu.AyuMessageManager
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.BalgramPureSettingsActivity
 import org.telegram.PhoneFormat.PhoneFormat
 import org.telegram.messenger.AndroidUtilities
@@ -67,7 +68,9 @@ class ClassicDrawerView(
         val root: LinearLayout,
         val icon: ImageView,
         val label: TextView,
-        val isAccent: Boolean
+        val isAccent: Boolean,
+        val titleRu: String,
+        val titleEn: String
     )
 
     private val rootContainer: LinearLayout
@@ -195,44 +198,45 @@ class ClassicDrawerView(
     private data class DrawerMenuSpec(
         val key: String,
         val iconRes: Int,
-        val title: String,
+        val titleRu: String,
+        val titleEn: String,
         val action: () -> Unit
     )
 
     private fun buildStaticMenuOnce() {
         val items = listOf(
-            DrawerMenuSpec("profile", R.drawable.msg_openprofile, "Мой профиль") {
+            DrawerMenuSpec("profile", R.drawable.msg_openprofile, "Мой профиль", "My Profile") {
                 val selfId = UserConfig.getInstance(UserConfig.selectedAccount).clientUserId
                 val args = Bundle().apply { putLong("user_id", selfId) }
                 hostFragment.presentFragment(ProfileActivity(args))
             },
-            DrawerMenuSpec("new_group", R.drawable.msg_groups, "Новая группа") {
+            DrawerMenuSpec("new_group", R.drawable.msg_groups, "Новая группа", "New Group") {
                 hostFragment.presentFragment(GroupCreateActivity(Bundle()))
             },
-            DrawerMenuSpec("contacts", R.drawable.msg_contacts, "Контакты") {
+            DrawerMenuSpec("contacts", R.drawable.msg_contacts, "Контакты", "Contacts") {
                 hostFragment.presentFragment(ContactsActivity(Bundle()))
             },
-            DrawerMenuSpec("calls", R.drawable.msg_calls, "Звонки") {
+            DrawerMenuSpec("calls", R.drawable.msg_calls, "Звонки", "Calls") {
                 hostFragment.presentFragment(CallLogActivity())
             },
-            DrawerMenuSpec("saved", R.drawable.msg_saved, "Избранное") {
+            DrawerMenuSpec("saved", R.drawable.msg_saved, "Избранное", "Saved Messages") {
                 val selfId = UserConfig.getInstance(UserConfig.selectedAccount).clientUserId
                 val args = Bundle().apply { putLong("user_id", selfId) }
                 hostFragment.presentFragment(ChatActivity(args))
             },
-            DrawerMenuSpec("settings", R.drawable.msg_settings, "Настройки") {
+            DrawerMenuSpec("settings", R.drawable.msg_settings, "Настройки", "Settings") {
                 hostFragment.presentFragment(SettingsActivity())
             },
-            DrawerMenuSpec("invite", R.drawable.msg_contact_add, "Пригласить друзей") {
+            DrawerMenuSpec("invite", R.drawable.msg_contact_add, "Пригласить друзей", "Invite Friends") {
                 hostFragment.presentFragment(InviteContactsActivity())
             },
-            DrawerMenuSpec("features", R.drawable.msg_help, "Возможности Telegram") {
+            DrawerMenuSpec("features", R.drawable.msg_help, "Возможности Telegram", "Telegram Features") {
                 Browser.openUrl(context, "https://telegram.org/faq")
             }
         )
 
         for (spec in items) {
-            val refs = createMenuItem(spec.key, spec.iconRes, spec.title, isAccent = false) {
+            val refs = createMenuItem(spec.key, spec.iconRes, spec.titleRu, spec.titleEn, isAccent = false) {
                 onCloseDrawer(false)
                 spec.action()
             }
@@ -242,7 +246,7 @@ class ClassicDrawerView(
 
         menuContainer.addView(menuDivider, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1, 0f, 6f, 0f, 6f))
 
-        val pureRefs = createMenuItem("balgram", R.drawable.msg_palette, "balGram Pure", isAccent = true) {
+        val pureRefs = createMenuItem("balgram", R.drawable.msg_palette, "balGram Pure", "balGram Pure", isAccent = true) {
             onCloseDrawer(false)
             hostFragment.presentFragment(BalgramPureSettingsActivity())
         }
@@ -309,6 +313,7 @@ class ClassicDrawerView(
     }
 
     private fun updateHeaderPadding() {
+        @Suppress("DEPRECATION")
         val statusTop = maxOf(topStatusBarInset, AndroidUtilities.statusBarHeight)
         if (statusTop == lastAppliedHeaderTop) return
         lastAppliedHeaderTop = statusTop
@@ -349,6 +354,7 @@ class ClassicDrawerView(
         val actualHeaderFg = if (isDark) (palette?.textPrimary ?: headerFg) else headerFg
         val actualHeaderSub = if (isDark) (palette?.textSecondary ?: headerSubFg) else headerSubFg
         val hidePhone = BalgramConfig.isAyuHidePhoneNumber()
+        val isRussian = BalgramLocale.isRussian()
         val account = UserConfig.selectedAccount
         val user = UserConfig.getInstance(account).currentUser
         val userId = user?.id ?: 0L
@@ -364,6 +370,7 @@ class ClassicDrawerView(
         sig = 31 * sig + dividerColor
         sig = 31 * sig + (if (isDark) 1 else 0)
         sig = 31 * sig + (if (hidePhone) 1 else 0)
+        sig = 31 * sig + (if (isRussian) 1 else 0)
         sig = 31 * sig + account
         sig = 31 * sig + userId.hashCode()
         sig = 31 * sig + photoId.hashCode()
@@ -394,6 +401,7 @@ class ClassicDrawerView(
                 val refs = menuRows[i]
                 refs.icon.setColorFilter(if (refs.isAccent) accent else iconColor)
                 refs.label.setTextColor(if (refs.isAccent) accent else textPrimary)
+                refs.label.text = BalgramLocale.tr(refs.titleRu, refs.titleEn)
             }
             accountsDirty = true
         }
@@ -464,7 +472,7 @@ class ClassicDrawerView(
                 rightMargin = AndroidUtilities.dp(14f)
             })
             val label = TextView(context).apply {
-                text = ContactsController.formatName(u.first_name, u.last_name).ifBlank { "Аккаунт ${i + 1}" }
+                text = ContactsController.formatName(u.first_name, u.last_name).ifBlank { BalgramLocale.trFmt("Аккаунт %d", "Account %d", i + 1) }
                 setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f)
                 typeface = if (i == currentAcc) AndroidUtilities.bold() else Typeface.DEFAULT
                 setTextColor(textPrimary)
@@ -483,7 +491,7 @@ class ClassicDrawerView(
             accountsContainer.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
         }
 
-        val addRefs = createMenuItem("add_account", R.drawable.msg_add, "Добавить аккаунт", isAccent = false) {
+        val addRefs = createMenuItem("add_account", R.drawable.msg_add, "Добавить аккаунт", "Add Account", isAccent = false) {
             onCloseDrawer(false)
             hostFragment.presentFragment(LoginActivity())
         }
@@ -499,7 +507,8 @@ class ClassicDrawerView(
     private fun createMenuItem(
         key: String,
         iconRes: Int,
-        title: String,
+        titleRu: String,
+        titleEn: String,
         isAccent: Boolean,
         onClick: () -> Unit
     ): MenuRowRefs {
@@ -508,7 +517,7 @@ class ClassicDrawerView(
             scaleType = ImageView.ScaleType.CENTER_INSIDE
         }
         val label = TextView(context).apply {
-            text = title
+            text = BalgramLocale.tr(titleRu, titleEn)
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
             typeface = AndroidUtilities.bold()
             maxLines = 1
@@ -526,7 +535,7 @@ class ClassicDrawerView(
             })
             addView(label, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
-        return MenuRowRefs(key, root, icon, label, isAccent)
+        return MenuRowRefs(key, root, icon, label, isAccent, titleRu, titleEn)
     }
 }
 

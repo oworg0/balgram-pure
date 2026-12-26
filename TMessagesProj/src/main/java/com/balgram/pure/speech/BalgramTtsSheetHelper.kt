@@ -13,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import com.balgram.pure.ai.BalgramAiSheetHelper
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.theme.PureDrawableFactory
 import com.balgram.pure.ui.theme.PureThemePalette
@@ -58,7 +59,11 @@ object BalgramTtsSheetHelper : BalgramTtsManager.StateListener {
 
         val text = BalgramAiSheetHelper.getMessageText(msg, groupedMessages)
         if (text.isEmpty()) {
-            Toast.makeText(context, "В сообщении нет текста для озвучки", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                BalgramLocale.tr("В сообщении нет текста для озвучки", "No text to read aloud"),
+                Toast.LENGTH_SHORT
+            ).show()
             return
         }
 
@@ -130,7 +135,11 @@ object BalgramTtsSheetHelper : BalgramTtsManager.StateListener {
 
         val preview = text.replace('\n', ' ').trim().take(48)
         pill.addView(TextView(context).apply {
-            this.text = if (preview.isNotEmpty()) "Озвучивается: $preview" else "Озвучивается…"
+            this.text = if (preview.isNotEmpty()) {
+                BalgramLocale.tr("Озвучивается: $preview", "Speaking: $preview")
+            } else {
+                BalgramLocale.tr("Озвучивается…", "Speaking…")
+            }
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f)
             setTextColor(fg)
             maxLines = 1
@@ -155,7 +164,7 @@ object BalgramTtsSheetHelper : BalgramTtsManager.StateListener {
                 rightMargin = AndroidUtilities.dp(4f)
             })
             addView(TextView(context).apply {
-                this.text = "Стоп"
+                this.text = BalgramLocale.tr("Стоп", "Stop")
                 setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f)
                 typeface = AndroidUtilities.bold()
                 setTextColor(danger)
@@ -163,6 +172,7 @@ object BalgramTtsSheetHelper : BalgramTtsManager.StateListener {
         }
         pill.addView(stopBtn)
 
+        @Suppress("DEPRECATION")
         val topMargin = AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight() + AndroidUtilities.dp(14f)
         val lp = FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,

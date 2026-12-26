@@ -2,6 +2,7 @@ package com.balgram.pure.about
 
 import android.content.Context
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import org.json.JSONObject
 import org.telegram.messenger.AndroidUtilities
 import java.net.HttpURLConnection
@@ -28,6 +29,11 @@ object BalgramUpdateChecker {
     const val KEY_LAST_STATUS = "update_last_status"
 
     private const val CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L
+    private const val STATUS_UP_TO_DATE = "code:up_to_date"
+    private const val STATUS_AVAILABLE_PREFIX = "code:available:"
+    private const val STATUS_NO_RELEASES = "code:no_releases"
+    private const val STATUS_HTTP_PREFIX = "code:http:"
+    private const val STATUS_NETWORK = "code:network"
 
     data class UpdateInfo(
         val tag: String,
@@ -82,7 +88,7 @@ object BalgramUpdateChecker {
     @JvmStatic
     fun getLastCheckFormatted(): String {
         val ts = if (BalgramConfig.isInitialized()) BalgramConfig.getLong(KEY_LAST_CHECK_MS, 0L) else 0L
-        if (ts <= 0L) return "Никогда"
+        if (ts <= 0L) return BalgramLocale.tr("Никогда", "Never")
         return try {
             SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date(ts))
         } catch (_: Throwable) {
@@ -90,13 +96,44 @@ object BalgramUpdateChecker {
         }
     }
 
-    @JvmStatic
-    fun getLastStatus(): String =
-        if (BalgramConfig.isInitialized()) {
-            BalgramConfig.getString(KEY_LAST_STATUS, "Не проверялось")
-        } else {
-            "Не проверялось"
+    private fun formatStatusCode(raw: String): String {
+        return when {
+            raw == STATUS_UP_TO_DATE -> BalgramLocale.tr("Установлена актуальная версия", "Up to date")
+            raw.startsWith(STATUS_AVAILABLE_PREFIX) -> {
+                val tag = raw.removePrefix(STATUS_AVAILABLE_PREFIX)
+                BalgramLocale.trFmt("Доступно обновление: %s", "Update available: %s", tag)
+            }
+            raw == STATUS_NO_RELEASES -> BalgramLocale.tr(
+                "Релизы на GitHub пока не опубликованы",
+                "No GitHub releases published yet"
+            )
+            raw.startsWith(STATUS_HTTP_PREFIX) -> {
+                val code = raw.removePrefix(STATUS_HTTP_PREFIX).toIntOrNull() ?: 0
+                BalgramLocale.trFmt("Ошибка GitHub API (HTTP %d)", "GitHub API error (HTTP %d)", code)
+            }
+            raw == STATUS_NETWORK -> BalgramLocale.tr(
+                "Не удалось проверить (нет сети)",
+                "Could not check (no connection)"
+            )
+            else -> {
+                val available = getAvailableUpdate(includeDismissed = true)
+                val ts = if (BalgramConfig.isInitialized()) BalgramConfig.getLong(KEY_LAST_CHECK_MS, 0L) else 0L
+                when {
+                    available != null -> BalgramLocale.trFmt("Доступно обновление: %s", "Update available: %s", available.tag)
+                    ts > 0L -> BalgramLocale.tr("Проверено ранее", "Checked earlier")
+                    else -> BalgramLocale.tr("Не проверялось", "Not checked")
+                }
+            }
         }
+    }
+
+    @JvmStatic
+    fun getLastStatus(): String {
+        if (!BalgramConfig.isInitialized()) {
+            return BalgramLocale.tr("Не проверялось", "Not checked")
+        }
+        return formatStatusCode(BalgramConfig.getString(KEY_LAST_STATUS, ""))
+    }
 
     @JvmStatic
     fun getAvailableUpdate(includeDismissed: Boolean = false): UpdateInfo? {
@@ -143,7 +180,7 @@ object BalgramUpdateChecker {
         executor.execute {
             var conn: HttpURLConnection? = null
             var resultInfo: UpdateInfo? = null
-            var statusMsg: String
+            var statusCode: String
             try {
                 conn = (URL(BalgramSupportConfig.GITHUB_LATEST_RELEASE_API).openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
@@ -183,31 +220,32 @@ object BalgramUpdateChecker {
                             BalgramConfig.setString(KEY_DISMISSED_TAG, "")
                         }
                     }
-                    statusMsg = if (newer) {
-                        "Доступно обновление: $tag"
+                    statusCode = if (newer) {
+                        "$STATUS_AVAILABLE_PREFIX$tag"
                     } else {
-                        "Установлена актуальная версия"
+                        STATUS_UP_TO_DATE
                     }
                     if (tag.isNotEmpty()) {
                         resultInfo = UpdateInfo(tag, htmlUrl, apkUrl.ifBlank { htmlUrl }, notes, newer)
                     }
                 } else if (code == 404) {
-                    statusMsg = "Релизы на GitHub пока не опубликованы"
+                    statusCode = STATUS_NO_RELEASES
                     if (BalgramConfig.isInitialized()) {
                         BalgramConfig.setLong(KEY_LAST_CHECK_MS, System.currentTimeMillis())
                     }
                 } else {
-                    statusMsg = "Ошибка GitHub API (HTTP $code)"
+                    statusCode = "$STATUS_HTTP_PREFIX$code"
                 }
             } catch (_: Throwable) {
-                statusMsg = "Не удалось проверить (нет сети)"
+                statusCode = STATUS_NETWORK
             } finally {
                 conn?.disconnect()
                 checking = false
             }
             if (BalgramConfig.isInitialized()) {
-                BalgramConfig.setString(KEY_LAST_STATUS, statusMsg)
+                BalgramConfig.setString(KEY_LAST_STATUS, statusCode)
             }
+            val statusMsg = formatStatusCode(statusCode)
             notifyListeners()
             onComplete?.let { cb ->
                 AndroidUtilities.runOnUIThread { cb(resultInfo, statusMsg) }

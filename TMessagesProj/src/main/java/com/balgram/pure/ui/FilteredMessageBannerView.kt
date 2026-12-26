@@ -8,6 +8,7 @@ import android.view.Gravity
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.balgram.pure.i18n.BalgramLocale
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.Components.LayoutHelper
@@ -55,7 +56,7 @@ class FilteredMessageBannerView(context: Context) : FrameLayout(context) {
         actionTextView = TextView(context).apply {
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f)
             typeface = AndroidUtilities.bold()
-            text = "Показать"
+            text = BalgramLocale.tr("Показать", "Show")
         }
         container.addView(
             actionTextView,
@@ -79,7 +80,8 @@ class FilteredMessageBannerView(context: Context) : FrameLayout(context) {
 
     fun bind(reason: String, onExpand: () -> Unit) {
         updateColors()
-        reasonTextView.text = "Скрыто фильтром: $reason"
+        actionTextView.text = BalgramLocale.tr("Показать", "Show")
+        reasonTextView.text = BalgramLocale.trFmt("Скрыто фильтром: %s", "Filtered: %s", reason)
         container.setOnClickListener { onExpand() }
     }
 }

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.ArrayDeque
@@ -97,14 +98,17 @@ object TgWsProxyLogger {
                     return try {
                         file.readText(Charsets.UTF_8)
                     } catch (_: Throwable) {
-                        "Журнал пуст."
+                        BalgramLocale.tr("Журнал пуст.", "Log is empty.")
                     }
                 }
             }
             return if (BalgramConfig.isTgWsLoggingEnabled()) {
-                "Журнал пуст. События появятся после запуска или подключения."
+                BalgramLocale.tr(
+                    "Журнал пуст. События появятся после запуска или подключения.",
+                    "Log is empty. Events will appear after startup or connection."
+                )
             } else {
-                "Ведение журнала выключено."
+                BalgramLocale.tr("Ведение журнала выключено.", "Logging is disabled.")
             }
         }
         return snapshot.joinToString("\n")
@@ -134,7 +138,12 @@ object TgWsProxyLogger {
             }
             val exportFile = File(dir, "balgram_tgwsproxy_${exportFormat.format(Date())}.txt")
             val header = buildString {
-                appendLine("balGram Pure — Журнал встроенного прокси")
+                appendLine(
+                    BalgramLocale.tr(
+                        "balGram Pure — Журнал встроенного прокси",
+                        "balGram Pure — Built-in proxy log"
+                    )
+                )
                 appendLine("Timestamp: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date())}")
                 appendLine("Status: ${TgWsProxyManager.getStatusSummary()}")
                 appendLine("Network: ${TgWsProxyNetworkMonitor.getSnapshot().describe()}")
@@ -163,10 +172,16 @@ object TgWsProxyLogger {
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_SUBJECT, "balGram Pure — Журнал сети")
+                putExtra(
+                    Intent.EXTRA_SUBJECT,
+                    BalgramLocale.tr("balGram Pure — Журнал сети", "balGram Pure — Network log")
+                )
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            val chooser = Intent.createChooser(intent, "Экспорт журнала сети").apply {
+            val chooser = Intent.createChooser(
+                intent,
+                BalgramLocale.tr("Экспорт журнала сети", "Export network log")
+            ).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(chooser)

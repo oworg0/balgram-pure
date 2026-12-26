@@ -19,6 +19,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.config.BalgramConfig.SwipeAction
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.chat.ChatGesturesHelper
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.theme.PureDrawableFactory
@@ -60,10 +61,33 @@ class SwipeActionsSettingsActivity : BaseFragment() {
     private var previewIconView: ImageView? = null
     private var previewLabelView: TextView? = null
     private var previewIconCircle: FrameLayout? = null
+    private var lastIsRussian = BalgramLocale.isRussian()
 
     override fun onFragmentCreate(): Boolean {
         reloadFromConfig()
         return super.onFragmentCreate()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        actionBar?.setTitle(BalgramLocale.tr("Действия свайпом", "Swipe actions"))
+        val nowRu = BalgramLocale.isRussian()
+        if (nowRu != lastIsRussian) {
+            lastIsRussian = nowRu
+            rebuildItemsList()
+            val ctx = parentActivity
+            if (ctx != null && recyclerView != null) {
+                val newAdapter = SwipeAdapter(ctx)
+                adapter = newAdapter
+                recyclerView?.adapter = newAdapter
+            } else {
+                adapter?.notifyDataSetChanged()
+            }
+        } else {
+            rebuildItemsList()
+            adapter?.notifyDataSetChanged()
+        }
+        updatePreviewBadge()
     }
 
     private fun reloadFromConfig() {
@@ -77,11 +101,11 @@ class SwipeActionsSettingsActivity : BaseFragment() {
     private fun rebuildItemsList() {
         items.clear()
         items.add(ListItem.Preview)
-        items.add(ListItem.Header("Поведение"))
+        items.add(ListItem.Header(BalgramLocale.tr("Поведение", "Behavior")))
         items.add(ListItem.BehaviorCard)
-        items.add(ListItem.Header("Действия"))
+        items.add(ListItem.Header(BalgramLocale.tr("Действия", "Actions")))
         for (a in enabledActions) items.add(ListItem.ActionItem(a, enabled = true))
-        items.add(ListItem.Header("Отключённые"))
+        items.add(ListItem.Header(BalgramLocale.tr("Отключённые", "Disabled")))
         for (a in disabledActions) items.add(ListItem.ActionItem(a, enabled = false))
         items.add(ListItem.Hint)
     }
@@ -95,11 +119,11 @@ class SwipeActionsSettingsActivity : BaseFragment() {
         val top = enabledActions.firstOrNull()
         if (top != null) {
             previewIconView?.setImageResource(ChatGesturesHelper.getSwipeIconRes(top))
-            previewLabelView?.text = "Свайп влево: ${top.title}"
+            previewLabelView?.text = BalgramLocale.tr("Свайп влево: ${top.title}", "Swipe left: ${top.title}")
             previewIconCircle?.alpha = 1f
         } else {
             previewIconView?.setImageResource(R.drawable.msg_cancel)
-            previewLabelView?.text = "Свайп отключён"
+            previewLabelView?.text = BalgramLocale.tr("Свайп отключён", "Swipe disabled")
             previewIconCircle?.alpha = 0.45f
         }
     }
@@ -107,7 +131,7 @@ class SwipeActionsSettingsActivity : BaseFragment() {
     override fun createView(context: Context): View {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back)
         actionBar.setAllowOverlayTitle(true)
-        actionBar.setTitle("Действия свайпом")
+        actionBar.setTitle(BalgramLocale.tr("Действия свайпом", "Swipe actions"))
         actionBar.setActionBarMenuOnItemClick(object : ActionBar.ActionBarMenuOnItemClick() {
             override fun onItemClick(id: Int) {
                 if (id == -1) finishFragment()
@@ -164,7 +188,7 @@ class SwipeActionsSettingsActivity : BaseFragment() {
                 if (fromLocal < 0 || toLocal < 0 || fromLocal == toLocal) return false
                 Collections.swap(list, fromLocal, toLocal)
                 Collections.swap(items, from, to)
-                listAdapter.notifyItemMoved(from, to)
+                adapter?.notifyItemMoved(from, to)
                 persistLists()
                 return true
             }
@@ -183,7 +207,7 @@ class SwipeActionsSettingsActivity : BaseFragment() {
                 super.clearView(rv, vh)
                 vh.itemView.elevation = 0f
                 vh.itemView.alpha = 1f
-                listAdapter.notifyDataSetChanged()
+                adapter?.notifyDataSetChanged()
             }
         }
         val helper = ItemTouchHelper(callback)
@@ -251,7 +275,7 @@ class SwipeActionsSettingsActivity : BaseFragment() {
             background = PureDrawableFactory.createRoundedRect(inBg, 16f, 16f, 16f, 5f)
             setPadding(AndroidUtilities.dp(13f), AndroidUtilities.dp(9f), AndroidUtilities.dp(11f), AndroidUtilities.dp(9f))
             addView(TextView(context).apply {
-                text = "Потяните это сообщение влево"
+                text = BalgramLocale.tr("Потяните это сообщение влево", "Swipe this message left")
                 setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f)
                 setTextColor(inText)
             })
@@ -304,7 +328,11 @@ class SwipeActionsSettingsActivity : BaseFragment() {
                     val triggered = event.actionMasked == MotionEvent.ACTION_UP && -bubble.translationX >= thresholdPx
                     if (triggered) {
                         val top = enabledActions.firstOrNull()
-                        val msg = if (top != null) "Сработает: ${top.title}" else "Все действия отключены"
+                        val msg = if (top != null) {
+                            BalgramLocale.tr("Сработает: ${top.title}", "Triggers: ${top.title}")
+                        } else {
+                            BalgramLocale.tr("Все действия отключены", "All actions disabled")
+                        }
                         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                     }
                     bubble.animate().translationX(0f).setDuration(190L).start()
@@ -361,7 +389,7 @@ class SwipeActionsSettingsActivity : BaseFragment() {
                     card.addView(
                         BalgramSettingsUi.createSwitchRow(
                             context = context,
-                            title = "Зацикливание",
+                            title = BalgramLocale.tr("Зацикливание", "Looping"),
                             checked = BalgramConfig.isSwipeLoop(),
                             showDivider = true
                         ) { BalgramConfig.setSwipeLoop(it) }
@@ -369,7 +397,7 @@ class SwipeActionsSettingsActivity : BaseFragment() {
                     card.addView(
                         BalgramSettingsUi.createSwitchRow(
                             context = context,
-                            title = "Обратная прокрутка",
+                            title = BalgramLocale.tr("Обратная прокрутка", "Reverse scrolling"),
                             checked = BalgramConfig.isSwipeReverseScroll(),
                             showDivider = false
                         ) { BalgramConfig.setSwipeReverseScroll(it) }
@@ -383,7 +411,10 @@ class SwipeActionsSettingsActivity : BaseFragment() {
                 TYPE_ACTION -> createActionRowView(context)
                 else -> BalgramSettingsUi.createHintText(
                     context,
-                    "Перетаскивайте за значок справа, чтобы изменить порядок. Верхнее действие срабатывает при обычном свайпе. Нажмите на пункт, чтобы включить или отключить.",
+                    BalgramLocale.tr(
+                        "Перетаскивайте за значок справа, чтобы изменить порядок. Верхнее действие срабатывает при обычном свайпе. Нажмите на пункт, чтобы включить или отключить.",
+                        "Drag the handle on the right to reorder. The top action triggers on a normal swipe. Tap an item to enable or disable it."
+                    ),
                     topDp = 10f,
                     bottomDp = 12f
                 )
@@ -425,7 +456,7 @@ class SwipeActionsSettingsActivity : BaseFragment() {
             row.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             val badge = BalgramSettingsUi.createTag(
                 ctx,
-                "Основное",
+                BalgramLocale.tr("Основное", "Primary"),
                 PureThemePalette.withAlpha(BalgramSettingsUi.accentColor(), if (BalgramSettingsUi.isDark()) 0x2C else 0x16),
                 BalgramSettingsUi.accentColor()
             ).apply {

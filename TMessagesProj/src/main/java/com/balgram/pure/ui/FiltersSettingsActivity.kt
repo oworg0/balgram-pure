@@ -16,6 +16,7 @@ import android.widget.TextView
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.data.filters.MessageFilterRule
 import com.balgram.pure.data.filters.MessageFiltersManager
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.theme.PureDrawableFactory
 import com.balgram.pure.ui.theme.PureThemePalette
@@ -47,7 +48,7 @@ class FiltersSettingsActivity : BaseFragment() {
     override fun createView(context: Context): View {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back)
         actionBar.setAllowOverlayTitle(true)
-        actionBar.setTitle("Фильтры сообщений")
+        actionBar.setTitle(BalgramLocale.tr("Фильтры сообщений", "Message filters"))
         actionBar.setActionBarMenuOnItemClick(object : ActionBar.ActionBarMenuOnItemClick() {
             override fun onItemClick(id: Int) {
                 if (id == -1) finishFragment()
@@ -65,13 +66,13 @@ class FiltersSettingsActivity : BaseFragment() {
 
     private fun evaluateSample(sample: String, rules: List<MessageFilterRule>): Pair<Boolean, String> {
         val text = sample.trim()
-        if (text.isEmpty()) return false to "Введите пример текста для проверки"
-        if (!MessageFiltersManager.isEnabled()) return false to "Фильтры сейчас выключены"
+        if (text.isEmpty()) return false to BalgramLocale.tr("Введите пример текста для проверки", "Enter sample text to test")
+        if (!MessageFiltersManager.isEnabled()) return false to BalgramLocale.tr("Фильтры сейчас выключены", "Filters are currently off")
 
         if (MessageFiltersManager.isHideLinks()) {
             val linkRegex = Regex("(?i)(https?://\\S+|www\\.\\S+|t\\.me/\\S+|tg://\\S+)")
             if (linkRegex.containsMatchIn(text)) {
-                return true to "Сработало правило: ссылка"
+                return true to BalgramLocale.tr("Сработало правило: ссылка", "Matched rule: link")
             }
         }
         val lower = text.lowercase()
@@ -80,7 +81,7 @@ class FiltersSettingsActivity : BaseFragment() {
             when (rule.type) {
                 MessageFilterRule.RuleType.KEYWORD -> {
                     if (lower.contains(rule.pattern.lowercase())) {
-                        return true to "Совпадение по слову: «${rule.pattern}»"
+                        return true to BalgramLocale.trFmt("Совпадение по слову: «%s»", "Matched keyword: “%s”", rule.pattern)
                     }
                 }
                 MessageFilterRule.RuleType.REGEX -> {
@@ -91,17 +92,18 @@ class FiltersSettingsActivity : BaseFragment() {
                         false
                     }
                     if (ok) {
-                        return true to "Совпадение по Regex: ${rule.pattern}"
+                        return true to BalgramLocale.trFmt("Совпадение по Regex: %s", "Matched regex: %s", rule.pattern)
                     }
                 }
             }
         }
-        return false to "Совпадений нет — сообщение покажется обычно"
+        return false to BalgramLocale.tr("Совпадений нет — сообщение покажется обычно", "No match — message will display normally")
     }
 
     private fun rebuildUi(context: Context) {
         val container = contentLayout ?: return
         container.removeAllViews()
+        actionBar?.setTitle(BalgramLocale.tr("Фильтры сообщений", "Message filters"))
         BalgramSettingsUi.refreshScaffold(rootScroll, actionBar)
 
         val accent = BalgramSettingsUi.accentColor()
@@ -112,12 +114,12 @@ class FiltersSettingsActivity : BaseFragment() {
         val dependentViews = ArrayList<View>()
 
         // 1. Основные
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Основные", topDp = 10f))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Основные", "General"), topDp = 10f))
         val mainCard = BalgramSettingsUi.createCard(context)
         mainCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Фильтры сообщений",
+                title = BalgramLocale.tr("Фильтры сообщений", "Message filters"),
                 checked = filtersEnabled,
                 showDivider = true
             ) {
@@ -129,7 +131,7 @@ class FiltersSettingsActivity : BaseFragment() {
         mainDeps.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Действие при совпадении",
+                title = BalgramLocale.tr("Действие при совпадении", "Action on match"),
                 value = MessageFiltersManager.getActionLabel(MessageFiltersManager.getAction()),
                 valueColor = accent,
                 showDivider = true
@@ -138,7 +140,7 @@ class FiltersSettingsActivity : BaseFragment() {
         mainDeps.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Область применения",
+                title = BalgramLocale.tr("Область применения", "Scope"),
                 value = MessageFiltersManager.getScopeLabel(MessageFiltersManager.getScope()),
                 valueColor = accent,
                 showDivider = false
@@ -149,14 +151,14 @@ class FiltersSettingsActivity : BaseFragment() {
         BalgramSettingsUi.addCardWithEdges(container, mainCard)
 
         // 2. Быстрые фильтры
-        val quickHeader = BalgramSettingsUi.createSectionHeader(context, "Быстрые фильтры")
+        val quickHeader = BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Быстрые фильтры", "Quick filters"))
         container.addView(quickHeader)
         dependentViews.add(quickHeader)
         val quickCard = BalgramSettingsUi.createCard(context)
         quickCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Скрывать со ссылками",
+                title = BalgramLocale.tr("Скрывать со ссылками", "Hide messages with links"),
                 checked = MessageFiltersManager.isHideLinks(),
                 showDivider = true
             ) {
@@ -167,7 +169,7 @@ class FiltersSettingsActivity : BaseFragment() {
         quickCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Скрывать репосты",
+                title = BalgramLocale.tr("Скрывать репосты", "Hide forwards"),
                 checked = MessageFiltersManager.isHideForwards(),
                 showDivider = false
             ) {
@@ -181,7 +183,7 @@ class FiltersSettingsActivity : BaseFragment() {
         val m = BalgramSettingsUi.sideMarginPx()
         val addBtn = BalgramSettingsUi.createPrimaryButton(
             context = context,
-            label = "Добавить правило",
+            label = BalgramLocale.tr("Добавить правило", "Add rule"),
             bgColor = accent,
             fgColor = BalgramSettingsUi.onAccentColor(accent)
         ) { showAddTypePicker() }
@@ -194,7 +196,7 @@ class FiltersSettingsActivity : BaseFragment() {
         dependentViews.add(addBtn)
 
         // 3. Правила
-        val rulesHeader = BalgramSettingsUi.createSectionHeader(context, "Правила (${rules.size})")
+        val rulesHeader = BalgramSettingsUi.createSectionHeader(context, BalgramLocale.trFmt("Правила (%d)", "Rules (%d)", rules.size))
         container.addView(rulesHeader)
         dependentViews.add(rulesHeader)
         if (rules.isEmpty()) {
@@ -202,7 +204,7 @@ class FiltersSettingsActivity : BaseFragment() {
                 setPadding(AndroidUtilities.dp(16f), AndroidUtilities.dp(16f), AndroidUtilities.dp(16f), AndroidUtilities.dp(16f))
             }
             emptyCard.addView(TextView(context).apply {
-                text = "Правил пока нет"
+                text = BalgramLocale.tr("Правил пока нет", "No rules yet")
                 setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15.5f)
                 typeface = AndroidUtilities.bold()
                 setTextColor(textPrimary)
@@ -210,7 +212,7 @@ class FiltersSettingsActivity : BaseFragment() {
             emptyCard.addView(
                 BalgramSettingsUi.createBodyText(
                     context,
-                    "Добавьте слово или Regex.",
+                    BalgramLocale.tr("Добавьте слово или Regex.", "Add a keyword or regex rule."),
                     sizeSp = 13f
                 ),
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -228,7 +230,7 @@ class FiltersSettingsActivity : BaseFragment() {
             rulesCard.addView(
                 BalgramSettingsUi.createActionRow(
                     context = context,
-                    title = "Очистить все правила",
+                    title = BalgramLocale.tr("Очистить все правила", "Clear all rules"),
                     titleColor = BalgramSettingsUi.dangerColor()
                 ) { confirmClearRules() }
             )
@@ -237,7 +239,7 @@ class FiltersSettingsActivity : BaseFragment() {
         }
 
         // 4. Проверка срабатывания
-        val testHeader = BalgramSettingsUi.createSectionHeader(context, "Проверка")
+        val testHeader = BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Проверка", "Test"))
         container.addView(testHeader)
         dependentViews.add(testHeader)
         val testCard = BalgramSettingsUi.createCard(context).apply {
@@ -258,7 +260,7 @@ class FiltersSettingsActivity : BaseFragment() {
             )
         }
         val testInput = EditText(context).apply {
-            hint = "Текст для проверки…"
+            hint = BalgramLocale.tr("Текст для проверки…", "Sample text to test…")
             setText(testSampleText)
             setSelection(text.length)
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
@@ -294,7 +296,10 @@ class FiltersSettingsActivity : BaseFragment() {
         container.addView(
             BalgramSettingsUi.createHintText(
                 context,
-                "Фильтрует только отображение, база сообщений не меняется."
+                BalgramLocale.tr(
+                    "Фильтрует только отображение, база сообщений не меняется.",
+                    "Filters display only; the message database is untouched."
+                )
             )
         )
     }
@@ -320,7 +325,7 @@ class FiltersSettingsActivity : BaseFragment() {
 
         val infoCol = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         infoCol.addView(
-            BalgramSettingsUi.createTag(context, if (isRegex) "REGEX" else "СЛОВО", tagBg, tagFg),
+            BalgramSettingsUi.createTag(context, if (isRegex) "REGEX" else BalgramLocale.tr("СЛОВО", "WORD"), tagBg, tagFg),
             LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT)
         )
         infoCol.addView(TextView(context).apply {
@@ -360,7 +365,9 @@ class FiltersSettingsActivity : BaseFragment() {
             setOnClickListener {
                 MessageFiltersManager.removeRule(rule.id)
                 rebuildUi(context)
-                BulletinFactory.of(this@FiltersSettingsActivity).createSimpleBulletin(R.raw.info, "Правило удалено").show()
+                BulletinFactory.of(this@FiltersSettingsActivity)
+                    .createSimpleBulletin(R.raw.info, BalgramLocale.tr("Правило удалено", "Rule deleted"))
+                    .show()
             }
         }
         row.addView(deleteBtn, LinearLayout.LayoutParams(AndroidUtilities.dp(34f), AndroidUtilities.dp(34f)))
@@ -371,14 +378,17 @@ class FiltersSettingsActivity : BaseFragment() {
     }
 
     private fun showAddTypePicker() {
-        val options = arrayOf("Ключевое слово (без учёта регистра)", "Регулярное выражение (Regex)")
+        val options = arrayOf(
+            BalgramLocale.tr("Ключевое слово (без учёта регистра)", "Keyword (case-insensitive)"),
+            BalgramLocale.tr("Регулярное выражение (Regex)", "Regular expression (Regex)")
+        )
         AlertDialog.Builder(parentActivity)
-            .setTitle("Добавить правило")
+            .setTitle(BalgramLocale.tr("Добавить правило", "Add rule"))
             .setItems(options) { _, which ->
                 val type = if (which == 0) MessageFilterRule.RuleType.KEYWORD else MessageFilterRule.RuleType.REGEX
                 showAddOrEditRuleDialog(type, null)
             }
-            .setNegativeButton("Отмена", null)
+            .setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
             .show()
     }
 
@@ -390,7 +400,12 @@ class FiltersSettingsActivity : BaseFragment() {
         val values = intArrayOf(BalgramConfig.FILTERS_ACTION_HIDE, BalgramConfig.FILTERS_ACTION_COLLAPSE)
         val current = values.indexOf(MessageFiltersManager.getAction()).coerceAtLeast(0)
         parentActivity?.let { ctx ->
-            BalgramSettingsUi.showSingleChoiceDialog(ctx, "Действие при совпадении", options, current) { which ->
+            BalgramSettingsUi.showSingleChoiceDialog(
+                ctx,
+                BalgramLocale.tr("Действие при совпадении", "Action on match"),
+                options,
+                current
+            ) { which ->
                 MessageFiltersManager.setAction(values[which])
                 rebuildUi(ctx)
             }
@@ -410,7 +425,12 @@ class FiltersSettingsActivity : BaseFragment() {
         )
         val current = values.indexOf(MessageFiltersManager.getScope()).coerceAtLeast(0)
         parentActivity?.let { ctx ->
-            BalgramSettingsUi.showSingleChoiceDialog(ctx, "Область применения", options, current) { which ->
+            BalgramSettingsUi.showSingleChoiceDialog(
+                ctx,
+                BalgramLocale.tr("Область применения", "Scope"),
+                options,
+                current
+            ) { which ->
                 MessageFiltersManager.setScope(values[which])
                 rebuildUi(ctx)
             }
@@ -425,7 +445,11 @@ class FiltersSettingsActivity : BaseFragment() {
         }
         val input = EditText(context).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            hint = if (type == MessageFilterRule.RuleType.REGEX) "Например: (акция|скидка)\\s+\\d+%" else "Например: реклама"
+            hint = if (type == MessageFilterRule.RuleType.REGEX) {
+                BalgramLocale.tr("Например: (акция|скидка)\\s+\\d+%", "Example: (promo|discount)\\s+\\d+%")
+            } else {
+                BalgramLocale.tr("Например: реклама", "Example: sponsored")
+            }
             setText(existing?.pattern ?: "")
             setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText))
             setHintTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteHintText))
@@ -441,24 +465,24 @@ class FiltersSettingsActivity : BaseFragment() {
         wrap.addView(errorView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
 
         val title = when {
-            existing != null && type == MessageFilterRule.RuleType.REGEX -> "Редактировать Regex"
-            existing != null -> "Редактировать слово"
-            type == MessageFilterRule.RuleType.REGEX -> "Добавить Regex"
-            else -> "Добавить слово"
+            existing != null && type == MessageFilterRule.RuleType.REGEX -> BalgramLocale.tr("Редактировать Regex", "Edit regex")
+            existing != null -> BalgramLocale.tr("Редактировать слово", "Edit keyword")
+            type == MessageFilterRule.RuleType.REGEX -> BalgramLocale.tr("Добавить Regex", "Add regex")
+            else -> BalgramLocale.tr("Добавить слово", "Add keyword")
         }
 
         val dialog = AlertDialog.Builder(context)
             .setTitle(title)
             .setView(wrap)
-            .setPositiveButton("Сохранить", null)
-            .setNegativeButton("Отмена", null)
+            .setPositiveButton(BalgramLocale.tr("Сохранить", "Save"), null)
+            .setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
             .create()
 
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val pattern = input.text.toString().trim()
                 if (pattern.isEmpty()) {
-                    errorView.text = "Поле не может быть пустым"
+                    errorView.text = BalgramLocale.tr("Поле не может быть пустым", "Field cannot be empty")
                     errorView.visibility = View.VISIBLE
                     return@setOnClickListener
                 }
@@ -486,13 +510,19 @@ class FiltersSettingsActivity : BaseFragment() {
         val ctx = parentActivity ?: return
         val count = MessageFiltersManager.getRules().size
         AlertDialog.Builder(ctx)
-            .setTitle("Удалить все правила?")
-            .setMessage("Будут удалены все ключевые слова и Regex ($count).")
-            .setPositiveButton("Удалить") { _, _ ->
+            .setTitle(BalgramLocale.tr("Удалить все правила?", "Delete all rules?"))
+            .setMessage(
+                BalgramLocale.trFmt(
+                    "Будут удалены все ключевые слова и Regex (%d).",
+                    "All keywords and regex rules (%d) will be deleted.",
+                    count
+                )
+            )
+            .setPositiveButton(BalgramLocale.tr("Удалить", "Delete")) { _, _ ->
                 MessageFiltersManager.clearRules()
                 rebuildUi(ctx)
             }
-            .setNegativeButton("Отмена", null)
+            .setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
             .show()
     }
 }

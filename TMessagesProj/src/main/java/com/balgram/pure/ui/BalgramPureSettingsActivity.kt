@@ -17,6 +17,7 @@ import com.balgram.pure.about.BalgramUpdateChecker
 import com.balgram.pure.badges.BalgramBadgeManager
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.data.gid.GidScamBaseManager
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.network.TgWsProxyEngine
 import com.balgram.pure.network.TgWsProxyManager
 import com.balgram.pure.ui.common.BalgramSettingsUi
@@ -50,6 +51,7 @@ class BalgramPureSettingsActivity : BaseFragment(),
 
     private var rootScroll: ScrollView? = null
     private var contentLayout: LinearLayout? = null
+    private var searchItem: ActionBarMenuItem? = null
     private var searchQuery: String = ""
 
     override fun onFragmentCreate(): Boolean {
@@ -75,6 +77,8 @@ class BalgramPureSettingsActivity : BaseFragment(),
 
     override fun onResume() {
         super.onResume()
+        actionBar?.setTitle("balGram Pure")
+        searchItem?.setSearchFieldHint(BalgramLocale.tr("Поиск по настройкам…", "Search settings…"))
         parentActivity?.let { rebuildUi(it) }
     }
 
@@ -103,7 +107,7 @@ class BalgramPureSettingsActivity : BaseFragment(),
         })
 
         val menu = actionBar.createMenu()
-        val searchItem = menu.addItem(1, R.drawable.outline_header_search)
+        val item = menu.addItem(1, R.drawable.outline_header_search)
             .setIsSearchField(true)
             .setActionBarMenuItemSearchListener(object : ActionBarMenuItem.ActionBarMenuItemSearchListener() {
                 override fun onSearchExpand() {
@@ -121,7 +125,8 @@ class BalgramPureSettingsActivity : BaseFragment(),
                     parentActivity?.let { rebuildUi(it) }
                 }
             })
-        searchItem.setSearchFieldHint("Поиск по настройкам…")
+        item.setSearchFieldHint(BalgramLocale.tr("Поиск по настройкам…", "Search settings…"))
+        searchItem = item
 
         val (scroll, content) = BalgramSettingsUi.createScrollRoot(context, actionBar, bottomExtraDp = 30)
         rootScroll = scroll
@@ -156,6 +161,8 @@ class BalgramPureSettingsActivity : BaseFragment(),
     private fun rebuildUi(context: Context) {
         val container = contentLayout ?: return
         container.removeAllViews()
+        actionBar?.setTitle("balGram Pure")
+        searchItem?.setSearchFieldHint(BalgramLocale.tr("Поиск по настройкам…", "Search settings…"))
         BalgramSettingsUi.refreshScaffold(rootScroll, actionBar)
 
         val accent = BalgramSettingsUi.accentColor()
@@ -169,7 +176,11 @@ class BalgramPureSettingsActivity : BaseFragment(),
             container.addView(
                 BalgramSettingsUi.createSectionHeader(
                     context,
-                    if (results.isEmpty()) "Ничего не найдено" else "Результаты (${results.size})",
+                    if (results.isEmpty()) {
+                        BalgramLocale.tr("Ничего не найдено", "Nothing found")
+                    } else {
+                        BalgramLocale.tr("Результаты (${results.size})", "Results (${results.size})")
+                    },
                     topDp = 8f
                 )
             )
@@ -177,7 +188,10 @@ class BalgramPureSettingsActivity : BaseFragment(),
                 container.addView(
                     BalgramSettingsUi.createHintText(
                         context,
-                        "По запросу «${searchQuery.trim()}» настроек не найдено. Попробуйте: «тема», «иконки», «прокси», «призрак», «шрифты».",
+                        BalgramLocale.tr(
+                            "По запросу «${searchQuery.trim()}» настроек не найдено. Попробуйте: «тема», «иконки», «прокси», «призрак», «шрифты».",
+                            "No settings found for “${searchQuery.trim()}”. Try: “theme”, “icons”, “proxy”, “ghost”, “fonts”."
+                        ),
                         topDp = 8f,
                         bottomDp = 12f
                     )
@@ -223,7 +237,10 @@ class BalgramPureSettingsActivity : BaseFragment(),
             (dot.layoutParams as LinearLayout.LayoutParams).rightMargin = AndroidUtilities.dp(8f)
             topLine.addView(dot)
             topLine.addView(TextView(context).apply {
-                text = "Доступно обновление ${pendingUpdate.tag}"
+                text = BalgramLocale.tr(
+                    "Доступно обновление ${pendingUpdate.tag}",
+                    "Update ${pendingUpdate.tag} available"
+                )
                 setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f)
                 typeface = AndroidUtilities.bold()
                 setTextColor(textPrimary)
@@ -236,7 +253,7 @@ class BalgramPureSettingsActivity : BaseFragment(),
             btnRow.addView(
                 BalgramSettingsUi.createPrimaryButton(
                     context = context,
-                    label = "Обновить / Скачать",
+                    label = BalgramLocale.tr("Обновить / Скачать", "Update / Download"),
                     bgColor = accent,
                     fgColor = onAccent
                 ) { Browser.openUrl(context, pendingUpdate.apkDownloadUrl) },
@@ -245,7 +262,7 @@ class BalgramPureSettingsActivity : BaseFragment(),
                 }
             )
             btnRow.addView(
-                BalgramSettingsUi.createSecondaryButton(context, "Скрыть", textSecondary) {
+                BalgramSettingsUi.createSecondaryButton(context, BalgramLocale.tr("Скрыть", "Dismiss"), textSecondary) {
                     BalgramUpdateChecker.dismissCurrentBanner()
                     rebuildUi(context)
                 },
@@ -335,7 +352,7 @@ class BalgramPureSettingsActivity : BaseFragment(),
         chipsRow.addView(
             BalgramSettingsUi.createQuickChip(
                 context = context,
-                label = "Прокси",
+                label = BalgramLocale.tr("Прокси", "Proxy"),
                 active = proxyOn,
                 dotColor = proxyColor,
                 activeAccent = proxyColor
@@ -343,7 +360,11 @@ class BalgramPureSettingsActivity : BaseFragment(),
                 val next = TgWsProxyManager.toggle()
                 Toast.makeText(
                     context,
-                    if (next) "Обход блокировок включён" else "Обход блокировок выключен",
+                    if (next) {
+                        BalgramLocale.tr("Обход блокировок включён", "Proxy bypass enabled")
+                    } else {
+                        BalgramLocale.tr("Обход блокировок выключен", "Proxy bypass disabled")
+                    },
                     Toast.LENGTH_SHORT
                 ).show()
                 rebuildUi(context)
@@ -357,7 +378,7 @@ class BalgramPureSettingsActivity : BaseFragment(),
         chipsRow.addView(
             BalgramSettingsUi.createQuickChip(
                 context = context,
-                label = "Призрак",
+                label = BalgramLocale.tr("Призрак", "Ghost"),
                 active = ghostOn,
                 dotColor = if (ghostOn) BalgramSettingsUi.successColor() else BalgramSettingsUi.neutralDotColor(),
                 activeAccent = if (ghostOn) BalgramSettingsUi.successColor() else accent
@@ -366,7 +387,11 @@ class BalgramPureSettingsActivity : BaseFragment(),
                 BalgramConfig.setAyuGhostEnabled(next)
                 Toast.makeText(
                     context,
-                    if (next) "Режим призрака включён" else "Режим призрака выключен",
+                    if (next) {
+                        BalgramLocale.tr("Режим призрака включён", "Ghost mode enabled")
+                    } else {
+                        BalgramLocale.tr("Режим призрака выключен", "Ghost mode disabled")
+                    },
                     Toast.LENGTH_SHORT
                 ).show()
                 rebuildUi(context)
@@ -402,13 +427,16 @@ class BalgramPureSettingsActivity : BaseFragment(),
         BalgramSettingsUi.addCardWithEdges(container, heroCard, topDp = 6f, bottomDp = 2f)
 
         // 1. Внешний вид
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Внешний вид"))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Внешний вид", "Appearance")))
         val appearanceCard = BalgramSettingsUi.createCard(context)
         appearanceCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Оформление и шрифты",
-                subtitle = "Стиль, тема, акцент, шрифты, настройки TG",
+                title = BalgramLocale.tr("Оформление и шрифты", "Appearance & Fonts"),
+                subtitle = BalgramLocale.tr(
+                    "Стиль, тема, акцент, шрифты, настройки TG",
+                    "Style, theme, accent, fonts, TG settings"
+                ),
                 value = "${BalgramConfig.getDesignStyle().title} · ${PureFontManager.getActiveFontDisplayName(context)}",
                 valueColor = accent,
                 iconRes = R.drawable.msg_palette,
@@ -419,8 +447,11 @@ class BalgramPureSettingsActivity : BaseFragment(),
         appearanceCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Список чатов и папки",
-                subtitle = "Шапка, строки, разделители, папки, аватарки",
+                title = BalgramLocale.tr("Список чатов и папки", "Chat list & folders"),
+                subtitle = BalgramLocale.tr(
+                    "Шапка, строки, разделители, папки, аватарки",
+                    "Header, rows, dividers, folders, avatars"
+                ),
                 iconRes = R.drawable.msg_discussion,
                 iconTint = 0xFF0EA5E9.toInt(),
                 showDivider = true
@@ -429,8 +460,11 @@ class BalgramPureSettingsActivity : BaseFragment(),
         appearanceCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Элементы интерфейса",
-                subtitle = "Док-панель, меню, скрытие элементов, AI и Premium",
+                title = BalgramLocale.tr("Элементы интерфейса", "Interface elements"),
+                subtitle = BalgramLocale.tr(
+                    "Док-панель, меню, скрытие элементов, AI и Premium",
+                    "Dock, menus, hidden items, AI & Premium"
+                ),
                 iconRes = R.drawable.msg_customize,
                 iconTint = 0xFF14B8A6.toInt(),
                 showDivider = true
@@ -439,8 +473,11 @@ class BalgramPureSettingsActivity : BaseFragment(),
         appearanceCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Анимации и производительность",
-                subtitle = "Переходы, скорость, скругления, класс устройства",
+                title = BalgramLocale.tr("Анимации и производительность", "Animations & Performance"),
+                subtitle = BalgramLocale.tr(
+                    "Переходы, скорость, скругления, класс устройства",
+                    "Transitions, speed, corners, device class"
+                ),
                 value = PureGraphicsHelper.perfClassShortCode(SharedConfig.getDevicePerformanceClass()),
                 valueColor = accent,
                 iconRes = R.drawable.msg_speed,
@@ -451,13 +488,16 @@ class BalgramPureSettingsActivity : BaseFragment(),
         BalgramSettingsUi.addCardWithEdges(container, appearanceCard)
 
         // 2. Чаты и медиа
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Чаты и медиа"))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Чаты и медиа", "Chats & Media")))
         val chatsCard = BalgramSettingsUi.createCard(context)
         chatsCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Сообщения и ввод",
-                subtitle = "Фон ввода, меню, жесты, выделение >100, стикеры",
+                title = BalgramLocale.tr("Сообщения и ввод", "Messages & Input"),
+                subtitle = BalgramLocale.tr(
+                    "Фон ввода, меню, жесты, выделение >100, стикеры",
+                    "Input background, menu, gestures, >100 select, stickers"
+                ),
                 iconRes = R.drawable.msg_message,
                 iconTint = 0xFF0EA5E9.toInt(),
                 showDivider = true
@@ -466,8 +506,8 @@ class BalgramPureSettingsActivity : BaseFragment(),
         chatsCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Медиа и камера",
-                subtitle = "Фото HD, видео, кружки",
+                title = BalgramLocale.tr("Медиа и камера", "Media & Camera"),
+                subtitle = BalgramLocale.tr("Фото HD, видео, кружки", "HD photos, video, video messages"),
                 iconRes = R.drawable.msg_camera,
                 iconTint = 0xFFEC4899.toInt(),
                 showDivider = true
@@ -476,8 +516,8 @@ class BalgramPureSettingsActivity : BaseFragment(),
         chatsCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = com.balgram.pure.i18n.BalgramLocale.tr("Плеер и музыка", "Player & Music"),
-                subtitle = com.balgram.pure.i18n.BalgramLocale.tr(
+                title = BalgramLocale.tr("Плеер и музыка", "Player & Music"),
+                subtitle = BalgramLocale.tr(
                     "Очередь, плейлисты, таймер сна, рекап",
                     "Queue, playlists, sleep timer, recap"
                 ),
@@ -489,8 +529,11 @@ class BalgramPureSettingsActivity : BaseFragment(),
         chatsCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Управление чатами",
-                subtitle = "Локальные закрепы, фильтры, архив",
+                title = BalgramLocale.tr("Управление чатами", "Chat management"),
+                subtitle = BalgramLocale.tr(
+                    "Локальные закрепы, фильтры, архив",
+                    "Local pins, filters, archive"
+                ),
                 iconRes = R.drawable.msg_folders,
                 iconTint = 0xFF14B8A6.toInt(),
                 showDivider = false
@@ -499,19 +542,22 @@ class BalgramPureSettingsActivity : BaseFragment(),
         BalgramSettingsUi.addCardWithEdges(container, chatsCard)
 
         // 3. Приватность и защита
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Приватность и защита"))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Приватность и защита", "Privacy & Protection")))
         val privacyCard = BalgramSettingsUi.createCard(context)
 
         val privacyStatus = when {
-            BalgramConfig.isAyuGhostEnabled() -> "Призрак"
-            BalgramConfig.isAyuSaveDeleted() || BalgramConfig.isAyuSaveEdited() -> "История"
-            else -> "Выкл."
+            BalgramConfig.isAyuGhostEnabled() -> BalgramLocale.tr("Призрак", "Ghost")
+            BalgramConfig.isAyuSaveDeleted() || BalgramConfig.isAyuSaveEdited() -> BalgramLocale.tr("История", "History")
+            else -> BalgramLocale.tr("Выкл.", "Off")
         }
         privacyCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Призрак и история",
-                subtitle = "Невидимка, удалённые, правки, номер",
+                title = BalgramLocale.tr("Призрак и история", "Ghost & History"),
+                subtitle = BalgramLocale.tr(
+                    "Невидимка, удалённые, правки, номер",
+                    "Ghost mode, deleted, edits, phone number"
+                ),
                 value = privacyStatus,
                 valueColor = if (BalgramConfig.isAyuGhostEnabled()) accent else textSecondary,
                 iconRes = R.drawable.msg_stories_stealth2,
@@ -523,11 +569,14 @@ class BalgramPureSettingsActivity : BaseFragment(),
         privacyCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Защита от скама",
+                title = BalgramLocale.tr("Защита от скама", "Scam protection"),
                 subtitle = if (gidCount > 0) {
-                    "Обновлено: ${GidScamBaseManager.formatLastUpdated()}"
+                    BalgramLocale.tr(
+                        "Обновлено: ${GidScamBaseManager.formatLastUpdated()}",
+                        "Updated: ${GidScamBaseManager.formatLastUpdated()}"
+                    )
                 } else {
-                    "База @GID_ScamBase"
+                    BalgramLocale.tr("База @GID_ScamBase", "@GID_ScamBase database")
                 },
                 value = GidScamBaseManager.getStatusSummary(),
                 valueColor = if (gidActive) BalgramSettingsUi.dangerColor() else textSecondary,
@@ -539,13 +588,16 @@ class BalgramPureSettingsActivity : BaseFragment(),
         BalgramSettingsUi.addCardWithEdges(container, privacyCard)
 
         // 4. Основные и возможности
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Основные и возможности"))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Основные и возможности", "General & Features")))
         val generalCard = BalgramSettingsUi.createCard(context)
         generalCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Общие",
-                subtitle = "Перевод, формат, загрузка, профиль, подтверждения",
+                title = BalgramLocale.tr("Общие", "General"),
+                subtitle = BalgramLocale.tr(
+                    "Перевод, формат, загрузка, профиль, подтверждения",
+                    "Translate, formatting, downloads, profile, confirmations"
+                ),
                 iconRes = R.drawable.msg_settings,
                 iconTint = accent,
                 showDivider = true
@@ -555,9 +607,13 @@ class BalgramPureSettingsActivity : BaseFragment(),
         generalCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Значки balGram Pure",
-                subtitle = "Галерея и статус реестра",
-                value = if (badgeCount > 0) "$badgeCount зап." else "6 типов",
+                title = BalgramLocale.tr("Значки balGram Pure", "balGram Pure Badges"),
+                subtitle = BalgramLocale.tr("Галерея и статус реестра", "Gallery and registry status"),
+                value = if (badgeCount > 0) {
+                    BalgramLocale.trFmt("%d зап.", "%d entries", badgeCount)
+                } else {
+                    BalgramLocale.tr("6 типов", "6 types")
+                },
                 valueColor = accent,
                 iconRes = R.drawable.ic_badge_gold,
                 iconTint = 0xFFE5B84B.toInt(),
@@ -568,13 +624,13 @@ class BalgramPureSettingsActivity : BaseFragment(),
         generalCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "AI-ассистент",
+                title = BalgramLocale.tr("AI-ассистент", "AI Assistant"),
                 subtitle = if (aiEnabled) {
                     "${BalgramConfig.getAiPreset().title} · ${BalgramConfig.getAiModel()}"
                 } else {
-                    "Ответы и пересказ по API"
+                    BalgramLocale.tr("Ответы и пересказ по API", "API replies and summaries")
                 },
-                value = if (aiEnabled) "Вкл." else "Выкл.",
+                value = if (aiEnabled) BalgramLocale.tr("Вкл.", "On") else BalgramLocale.tr("Выкл.", "Off"),
                 valueColor = if (aiEnabled) accent else textSecondary,
                 iconRes = R.drawable.input_ai_star,
                 iconTint = 0xFF8B5CF6.toInt(),
@@ -587,13 +643,16 @@ class BalgramPureSettingsActivity : BaseFragment(),
             sttOn && ttsOn -> "STT · TTS"
             sttOn -> "STT"
             ttsOn -> "TTS"
-            else -> "Выкл."
+            else -> BalgramLocale.tr("Выкл.", "Off")
         }
         generalCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Локальный Premium",
-                subtitle = "Без рекламы, иконки, статусы и UI без ограничений",
+                title = BalgramLocale.tr("Локальный Premium", "Local Premium"),
+                subtitle = BalgramLocale.tr(
+                    "Без рекламы, иконки, статусы и UI без ограничений",
+                    "Ad-free, icons, statuses, and unlocked UI"
+                ),
                 value = com.balgram.pure.premium.BalgramLocalPremium.getStatusSummary(),
                 valueColor = if (BalgramConfig.isLocalPremiumEnabled()) accent else textSecondary,
                 iconRes = R.drawable.settings_premium,
@@ -604,8 +663,11 @@ class BalgramPureSettingsActivity : BaseFragment(),
         generalCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Речь (STT и TTS)",
-                subtitle = "Расшифровка голосовых/кружков и озвучка текста",
+                title = BalgramLocale.tr("Речь (STT и TTS)", "Speech (STT & TTS)"),
+                subtitle = BalgramLocale.tr(
+                    "Расшифровка голосовых/кружков и озвучка текста",
+                    "Voice/video transcription and text-to-speech"
+                ),
                 value = speechStatus,
                 valueColor = if (sttOn || ttsOn) accent else textSecondary,
                 iconRes = R.drawable.msg_voice_speaker,
@@ -616,13 +678,13 @@ class BalgramPureSettingsActivity : BaseFragment(),
         BalgramSettingsUi.addCardWithEdges(container, generalCard)
 
         // 5. Сеть и система
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Сеть и система"))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Сеть и система", "Network & System")))
         val networkCard = BalgramSettingsUi.createCard(context)
         networkCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Обход блокировок",
-                subtitle = "Встроенный прокси и маршруты",
+                title = BalgramLocale.tr("Обход блокировок", "Connection bypass"),
+                subtitle = BalgramLocale.tr("Встроенный прокси и маршруты", "Built-in proxy and routing"),
                 value = TgWsProxyManager.getStatusSummary(),
                 valueColor = if (BalgramConfig.isTgWsEnabled()) proxyColor else textSecondary,
                 iconRes = R.drawable.settings_data,
@@ -634,9 +696,16 @@ class BalgramPureSettingsActivity : BaseFragment(),
         networkCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Диагностика и статистика",
-                subtitle = "Анонимная телеметрия и журнал сбоев",
-                value = if (crashCount > 0) "Логи: $crashCount" else com.balgram.pure.analytics.BalgramAnalyticsManager.getStatusSummary(),
+                title = BalgramLocale.tr("Диагностика и статистика", "Diagnostics & Statistics"),
+                subtitle = BalgramLocale.tr(
+                    "Анонимная телеметрия и журнал сбоев",
+                    "Anonymous telemetry and crash logs"
+                ),
+                value = if (crashCount > 0) {
+                    BalgramLocale.tr("Логи: $crashCount", "Logs: $crashCount")
+                } else {
+                    com.balgram.pure.analytics.BalgramAnalyticsManager.getStatusSummary()
+                },
                 valueColor = if (crashCount > 0) BalgramSettingsUi.warningColor() else textSecondary,
                 iconRes = R.drawable.msg_stats,
                 iconTint = 0xFF64748B.toInt(),
@@ -646,8 +715,11 @@ class BalgramPureSettingsActivity : BaseFragment(),
         networkCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "О balGram Pure",
-                subtitle = "Версия, обновления, поддержка, данные",
+                title = BalgramLocale.tr("О balGram Pure", "About balGram Pure"),
+                subtitle = BalgramLocale.tr(
+                    "Версия, обновления, поддержка, данные",
+                    "Version, updates, support, data"
+                ),
                 value = "v${BalgramSupportConfig.BALGRAM_VERSION_NAME}",
                 valueColor = accent,
                 iconRes = R.drawable.balgram_logo_mark,
@@ -661,7 +733,10 @@ class BalgramPureSettingsActivity : BaseFragment(),
         container.addView(
             BalgramSettingsUi.createHintText(
                 context,
-                "Все модули работают локально. Classic повторяет стоковый Telegram.",
+                BalgramLocale.tr(
+                    "Все модули работают локально. Classic повторяет стоковый Telegram.",
+                    "All modules run locally. Classic matches stock Telegram."
+                ),
                 topDp = 12f,
                 bottomDp = 8f
             )

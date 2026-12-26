@@ -761,33 +761,40 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             createNewThemeRow = rowCount++;
             lastShadowRow = rowCount++;
         } else if (currentType == THEME_TYPE_BASIC) {
+            final boolean hideBanners = com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSubThemeBanners();
+            final boolean hideDups = com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSubThemeDuplicates();
             textSizeHeaderRow = rowCount++;
             textSizeRow = rowCount++;
             backgroundRow = rowCount++;
             changeUserColor = rowCount++;
-            newThemeInfoRow = rowCount++;
-            themeHeaderRow = rowCount++;
-
-            themeListRow2 = rowCount++;
-            themeInfoRow = rowCount++;
+            newThemeInfoRow = hideBanners ? -1 : rowCount++;
+            if (!hideDups) {
+                themeHeaderRow = rowCount++;
+                themeListRow2 = rowCount++;
+                themeInfoRow = hideBanners ? -1 : rowCount++;
+            }
 
             bubbleRadiusHeaderRow = rowCount++;
             bubbleRadiusRow = rowCount++;
-            bubbleRadiusInfoRow = rowCount++;
+            bubbleRadiusInfoRow = hideBanners ? -1 : rowCount++;
 
-            chatListHeaderRow = rowCount++;
-            chatListRow = rowCount++;
-            chatListInfoRow = rowCount++;
+            if (!hideDups) {
+                chatListHeaderRow = rowCount++;
+                chatListRow = rowCount++;
+                chatListInfoRow = hideBanners ? -1 : rowCount++;
 
-            appIconHeaderRow = rowCount++;
-            appIconSelectorRow = rowCount++;
-            appIconShadowRow = rowCount++;
+                appIconHeaderRow = rowCount++;
+                appIconSelectorRow = rowCount++;
+                appIconShadowRow = hideBanners ? -1 : rowCount++;
+            }
 
             swipeGestureHeaderRow = rowCount++;
             swipeGestureRow = rowCount++;
-            swipeGestureInfoRow = rowCount++;
+            swipeGestureInfoRow = hideBanners ? -1 : rowCount++;
 
-            nightThemeRow = rowCount++;
+            if (!hideDups) {
+                nightThemeRow = rowCount++;
+            }
             browserRow = rowCount++;
             liteModeRow = rowCount++;
             stickersRow = rowCount++;

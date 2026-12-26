@@ -10,6 +10,7 @@ import android.widget.Toast
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.DialogObject
 import org.telegram.messenger.MessagesController
@@ -38,6 +39,20 @@ class AyuChatExceptionsActivity(private val isForEdited: Boolean) : BaseFragment
 
     private var listView: RecyclerListView? = null
     private var adapter: ListAdapter? = null
+    private var searchItem: ActionBarMenuItem? = null
+
+    private fun screenTitle(): String = if (isForEdited) {
+        BalgramLocale.tr("Исключения: правки", "Exceptions: edits")
+    } else {
+        BalgramLocale.tr("Исключения: удалённые", "Exceptions: deleted")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        actionBar?.setTitle(screenTitle())
+        searchItem?.setSearchFieldHint(BalgramLocale.tr("Поиск чата или ID...", "Search chat or ID..."))
+        loadDialogs()
+    }
 
     private val allRows = ArrayList<ChatRow>()
     private val filteredRows = ArrayList<ChatRow>()
@@ -85,15 +100,15 @@ class AyuChatExceptionsActivity(private val isForEdited: Boolean) : BaseFragment
         val type: String
         if (DialogObject.isUserDialog(dialogId)) {
             val u = mc.getUser(dialogId)
-            title = if (u != null) UserObject.getUserName(u) else "Пользователь $dialogId"
-            type = if (u?.bot == true) "Бот" else "Личный чат"
+            title = if (u != null) UserObject.getUserName(u) else BalgramLocale.trFmt("Пользователь %d", "User %d", dialogId)
+            type = if (u?.bot == true) BalgramLocale.tr("Бот", "Bot") else BalgramLocale.tr("Личный чат", "Private chat")
         } else if (DialogObject.isChatDialog(dialogId)) {
             val c = mc.getChat(-dialogId)
-            title = c?.title ?: "Чат $dialogId"
-            type = if (c != null && c.broadcast) "Канал" else "Группа"
+            title = c?.title ?: BalgramLocale.trFmt("Чат %d", "Chat %d", dialogId)
+            type = if (c != null && c.broadcast) BalgramLocale.tr("Канал", "Channel") else BalgramLocale.tr("Группа", "Group")
         } else {
-            title = "Секретный чат $dialogId"
-            type = "Секретный"
+            title = BalgramLocale.trFmt("Секретный чат %d", "Secret chat %d", dialogId)
+            type = BalgramLocale.tr("Секретный", "Secret")
         }
         return ChatRow(dialogId, title, "$type • $dialogId")
     }
@@ -125,7 +140,7 @@ class AyuChatExceptionsActivity(private val isForEdited: Boolean) : BaseFragment
 
     private fun showManualAddDialog(context: Context) {
         val input = EditText(context).apply {
-            hint = "Например: -1001234567890"
+            hint = BalgramLocale.tr("Например: -1001234567890", "Example: -1001234567890")
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED
             setSingleLine(true)
             setTextColor(Theme.getColor(Theme.key_dialogTextBlack))
@@ -137,26 +152,30 @@ class AyuChatExceptionsActivity(private val isForEdited: Boolean) : BaseFragment
             addView(input, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT.toFloat()))
         }
         AlertDialog.Builder(context)
-            .setTitle("Добавить dialog_id")
+            .setTitle(BalgramLocale.tr("Добавить dialog_id", "Add dialog ID"))
             .setView(wrap)
-            .setPositiveButton("Добавить") { _, _ ->
+            .setPositiveButton(BalgramLocale.tr("Добавить", "Add")) { _, _ ->
                 val id = input.text.toString().trim().toLongOrNull()
                 if (id == null || id == 0L) {
-                    Toast.makeText(context, "Введите корректный числовой ID", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        context,
+                        BalgramLocale.tr("Введите корректный числовой ID", "Enter a valid numeric ID"),
+                        Toast.LENGTH_SHORT
+                    ).show()
                     return@setPositiveButton
                 }
                 selectedIds.add(id)
                 saveSelection()
                 loadDialogs()
             }
-            .setNegativeButton("Отмена", null)
+            .setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
             .show()
     }
 
     override fun createView(context: Context): View {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back)
         actionBar.setAllowOverlayTitle(true)
-        actionBar.setTitle(if (isForEdited) "Исключения: правки" else "Исключения: удалённые")
+        actionBar.setTitle(screenTitle())
         actionBar.setActionBarMenuOnItemClick(object : ActionBar.ActionBarMenuOnItemClick() {
             override fun onItemClick(id: Int) {
                 when (id) {
@@ -167,8 +186,9 @@ class AyuChatExceptionsActivity(private val isForEdited: Boolean) : BaseFragment
         })
 
         val menu = actionBar.createMenu()
-        val searchItem = menu.addItem(0, R.drawable.outline_header_search).setIsSearchField(true)
-        searchItem.setActionBarMenuItemSearchListener(object : ActionBarMenuItem.ActionBarMenuItemSearchListener() {
+        val item = menu.addItem(0, R.drawable.outline_header_search).setIsSearchField(true)
+        searchItem = item
+        item.setActionBarMenuItemSearchListener(object : ActionBarMenuItem.ActionBarMenuItemSearchListener() {
             override fun onSearchExpand() {}
             override fun onSearchCollapse() {
                 searchQuery = ""
@@ -180,7 +200,7 @@ class AyuChatExceptionsActivity(private val isForEdited: Boolean) : BaseFragment
                 applyFilter()
             }
         })
-        searchItem.setSearchFieldHint("Поиск чата или ID...")
+        item.setSearchFieldHint(BalgramLocale.tr("Поиск чата или ID...", "Search chat or ID..."))
         menu.addItem(1, R.drawable.msg_add)
 
         val frame = FrameLayout(context).apply {

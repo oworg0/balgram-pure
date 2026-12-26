@@ -16,6 +16,7 @@ import androidx.core.content.FileProvider
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.config.BalgramConfig.MessageMenuStyle
 import com.balgram.pure.data.ayu.AyuMessageManager
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.AyuDialogs
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.theme.PureDrawableFactory
@@ -31,7 +32,6 @@ import org.telegram.ui.ActionBar.ActionBarPopupWindow
 import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.ChatActivity
-import org.telegram.ui.Components.LayoutHelper
 import java.io.File
 
 /**
@@ -162,39 +162,39 @@ object MessageMenuHelper {
             !selectedObject.isSecretMedia &&
             !selectedObject.needDrawBluredPreview()
         if (isPhoto && BalgramConfig.isMsgMenuCopyPhoto() && !noforwardsOrPaidMedia) {
-            items.add("Копировать фото")
+            items.add(BalgramLocale.tr("Копировать фото", "Copy photo"))
             options.add(ChatActivity.OPTION_BALGRAM_COPY_PHOTO)
             icons.add(R.drawable.msg_photos)
         }
 
         if (allowChatActions && BalgramConfig.isMsgMenuRepeat() && selectedObject.id > 0 && !selectedObject.isSponsored) {
-            items.add("Повторить (+1)")
+            items.add(BalgramLocale.tr("Повторить (+1)", "Repeat (+1)"))
             options.add(ChatActivity.OPTION_BALGRAM_REPEAT)
             icons.add(R.drawable.msg_retry)
         }
 
         if (BalgramConfig.isMsgMenuClear() && selectedObject.id > 0 && !selectedObject.isSponsored) {
-            items.add("Очистить")
+            items.add(BalgramLocale.tr("Очистить", "Clear"))
             options.add(ChatActivity.OPTION_BALGRAM_CLEAR)
             icons.add(R.drawable.msg_clear)
         }
 
         if (BalgramConfig.isMsgMenuDetails() && !options.contains(ChatActivity.OPTION_AYU_INFO) && selectedObject.id > 0) {
-            items.add("Детали")
+            items.add(BalgramLocale.tr("Детали", "Details"))
             options.add(ChatActivity.OPTION_AYU_INFO)
             icons.add(R.drawable.msg_info)
         }
 
         if (selectedObject.isMusic && !selectedObject.isVoiceOnce && !selectedObject.isRoundOnce) {
-            items.add(com.balgram.pure.i18n.BalgramLocale.tr("Воспроизвести следующим", "Play next"))
+            items.add(BalgramLocale.tr("Воспроизвести следующим", "Play next"))
             options.add(ChatActivity.OPTION_BALGRAM_PLAY_NEXT)
             icons.add(R.drawable.msg_round_play_m)
 
-            items.add(com.balgram.pure.i18n.BalgramLocale.tr("Добавить в очередь", "Add to queue"))
+            items.add(BalgramLocale.tr("Добавить в очередь", "Add to queue"))
             options.add(ChatActivity.OPTION_BALGRAM_ADD_QUEUE)
             icons.add(R.drawable.msg_list)
 
-            items.add(com.balgram.pure.i18n.BalgramLocale.tr("Добавить в плейлист", "Add to playlist"))
+            items.add(BalgramLocale.tr("Добавить в плейлист", "Add to playlist"))
             options.add(ChatActivity.OPTION_BALGRAM_ADD_PLAYLIST)
             icons.add(R.drawable.msg_filled_data_music)
         }
@@ -236,10 +236,10 @@ object MessageMenuHelper {
             val idx = options.indexOf(opt)
             if (idx >= 0) {
                 val shortLabel = when (opt) {
-                    ChatActivity.OPTION_REPLY -> "Ответить"
-                    ChatActivity.OPTION_DELETE -> "Удалить"
-                    ChatActivity.OPTION_COPY -> "Копир."
-                    ChatActivity.OPTION_FORWARD -> "Пересл."
+                    ChatActivity.OPTION_REPLY -> BalgramLocale.tr("Ответить", "Reply")
+                    ChatActivity.OPTION_DELETE -> BalgramLocale.tr("Удалить", "Delete")
+                    ChatActivity.OPTION_COPY -> BalgramLocale.tr("Копир.", "Copy")
+                    ChatActivity.OPTION_FORWARD -> BalgramLocale.tr("Пересл.", "Fwd")
                     else -> items[idx].toString()
                 }
                 extracted.add(
@@ -358,10 +358,10 @@ object MessageMenuHelper {
                 scaleType = ImageView.ScaleType.CENTER_INSIDE
                 setColorFilter(iconTint)
                 contentDescription = when (a.option) {
-                    ChatActivity.OPTION_REPLY -> "Ответить"
-                    ChatActivity.OPTION_DELETE -> "Удалить"
-                    ChatActivity.OPTION_COPY -> "Копировать"
-                    ChatActivity.OPTION_FORWARD -> "Переслать"
+                    ChatActivity.OPTION_REPLY -> BalgramLocale.tr("Ответить", "Reply")
+                    ChatActivity.OPTION_DELETE -> BalgramLocale.tr("Удалить", "Delete")
+                    ChatActivity.OPTION_COPY -> BalgramLocale.tr("Копировать", "Copy")
+                    ChatActivity.OPTION_FORWARD -> BalgramLocale.tr("Переслать", "Forward")
                     else -> a.label
                 }
                 background = ripple.constantState?.newDrawable()?.mutate() ?: BalgramSettingsUi.createRowRipple()
@@ -412,12 +412,12 @@ object MessageMenuHelper {
             }
             ChatActivity.OPTION_BALGRAM_CLEAR -> {
                 AlertDialog.Builder(context)
-                    .setTitle("Очистить историю чата?")
-                    .setMessage("Удалить все сообщения в этом чате для вас?")
-                    .setPositiveButton("Очистить") { _, _ ->
+                    .setTitle(BalgramLocale.tr("Очистить историю чата?", "Clear chat history?"))
+                    .setMessage(BalgramLocale.tr("Удалить все сообщения в этом чате для вас?", "Delete all messages in this chat for you?"))
+                    .setPositiveButton(BalgramLocale.tr("Очистить", "Clear")) { _, _ ->
                         MessagesController.getInstance(account).deleteDialog(dialogId, 2)
                     }
-                    .setNegativeButton("Отмена", null)
+                    .setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
                     .show()
                 true
             }
@@ -441,7 +441,11 @@ object MessageMenuHelper {
         try {
             val file: File? = FileLoader.getInstance(account).getPathToMessage(msg.messageOwner)
             if (file == null || !file.exists()) {
-                Toast.makeText(context, "Фото ещё не загружено", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    context,
+                    BalgramLocale.tr("Фото ещё не загружено", "Photo is not downloaded yet"),
+                    Toast.LENGTH_SHORT
+                ).show()
                 return
             }
             val uri = FileProvider.getUriForFile(
@@ -451,9 +455,17 @@ object MessageMenuHelper {
             )
             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
             cm?.setPrimaryClip(ClipData.newUri(context.contentResolver, "Photo", uri))
-            Toast.makeText(context, "Фото скопировано", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                BalgramLocale.tr("Фото скопировано", "Photo copied"),
+                Toast.LENGTH_SHORT
+            ).show()
         } catch (_: Throwable) {
-            Toast.makeText(context, "Не удалось скопировать фото", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                BalgramLocale.tr("Не удалось скопировать фото", "Failed to copy photo"),
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 

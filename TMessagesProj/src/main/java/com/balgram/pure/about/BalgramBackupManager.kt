@@ -11,6 +11,7 @@ import com.balgram.pure.crash.BalgramCrashHandler
 import com.balgram.pure.data.ayu.AyuDatabaseHelper
 import com.balgram.pure.data.filters.MessageFiltersManager
 import com.balgram.pure.data.pins.LocalPinsManager
+import com.balgram.pure.i18n.BalgramLocale
 import org.json.JSONArray
 import org.json.JSONObject
 import org.telegram.messenger.BuildVars
@@ -112,7 +113,11 @@ object BalgramBackupManager {
             context.startActivity(chooser)
             true
         } catch (t: Throwable) {
-            Toast.makeText(context, "Ошибка отправки файла: ${t.javaClass.simpleName}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                BalgramLocale.trFmt("Ошибка отправки файла: %s", "Failed to share file: %s", t.javaClass.simpleName),
+                Toast.LENGTH_SHORT
+            ).show()
             false
         }
     }
@@ -254,17 +259,65 @@ object BalgramBackupManager {
 
                 // 7. Readme
                 val readme = buildString {
-                    appendLine("balGram Pure — Экспорт всех локальных данных")
-                    appendLine("Версия приложения: ${BalgramSupportConfig.BALGRAM_VERSION_NAME} (база ${BuildVars.BUILD_VERSION_STRING})")
-                    appendLine("Все данные хранятся исключительно на вашем устройстве.")
+                    appendLine(
+                        BalgramLocale.tr(
+                            "balGram Pure — Экспорт всех локальных данных",
+                            "balGram Pure — Full Local Data Export"
+                        )
+                    )
+                    appendLine(
+                        BalgramLocale.trFmt(
+                            "Версия приложения: %s (база %s)",
+                            "App version: %s (base %s)",
+                            BalgramSupportConfig.BALGRAM_VERSION_NAME,
+                            BuildVars.BUILD_VERSION_STRING
+                        )
+                    )
+                    appendLine(
+                        BalgramLocale.tr(
+                            "Все данные хранятся исключительно на вашем устройстве.",
+                            "All data is stored exclusively on your device."
+                        )
+                    )
                     appendLine()
-                    appendLine("Содержимое архива:")
-                    appendLine("- settings.json — все настройки balGram Pure")
-                    appendLine("- local_pins.json — локальные закреплённые чаты")
-                    appendLine("- message_filters.json — правила фильтров сообщений")
-                    appendLine("- analytics_summary.json — локальный install_id и обезличенные параметры")
-                    appendLine("- saved_history_summary.json — статистика сохранённых удалённых/изменённых сообщений")
-                    appendLine("- crashlogs/ — локальные отчёты о сбоях (${logs.size})")
+                    appendLine(BalgramLocale.tr("Содержимое архива:", "Archive contents:"))
+                    appendLine(
+                        BalgramLocale.tr(
+                            "- settings.json — все настройки balGram Pure",
+                            "- settings.json — all balGram Pure settings"
+                        )
+                    )
+                    appendLine(
+                        BalgramLocale.tr(
+                            "- local_pins.json — локальные закреплённые чаты",
+                            "- local_pins.json — locally pinned chats"
+                        )
+                    )
+                    appendLine(
+                        BalgramLocale.tr(
+                            "- message_filters.json — правила фильтров сообщений",
+                            "- message_filters.json — message filter rules"
+                        )
+                    )
+                    appendLine(
+                        BalgramLocale.tr(
+                            "- analytics_summary.json — локальный install_id и обезличенные параметры",
+                            "- analytics_summary.json — local install_id and anonymized parameters"
+                        )
+                    )
+                    appendLine(
+                        BalgramLocale.tr(
+                            "- saved_history_summary.json — статистика сохранённых удалённых/изменённых сообщений",
+                            "- saved_history_summary.json — stats for saved deleted/edited messages"
+                        )
+                    )
+                    appendLine(
+                        BalgramLocale.trFmt(
+                            "- crashlogs/ — локальные отчёты о сбоях (%d)",
+                            "- crashlogs/ — local crash reports (%d)",
+                            logs.size
+                        )
+                    )
                 }
                 putJson("README.txt", readme)
             }
@@ -283,7 +336,14 @@ object BalgramBackupManager {
             obj.put("activity_records_count", stats.activityCount)
             obj.put("read_dates_count", stats.readDatesCount)
         } catch (t: Throwable) {
-            obj.put("note", "База истории пуста или недоступна: ${t.javaClass.simpleName}")
+            obj.put(
+                "note",
+                BalgramLocale.trFmt(
+                    "База истории пуста или недоступна: %s",
+                    "History database is empty or unavailable: %s",
+                    t.javaClass.simpleName
+                )
+            )
         }
         return obj
     }

@@ -22,6 +22,7 @@ import com.balgram.pure.about.BalgramSupportConfig
 import com.balgram.pure.about.BalgramUpdateChecker
 import com.balgram.pure.analytics.BalgramAnalyticsManager
 import com.balgram.pure.badges.BalgramBadgeManager
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.theme.PureDrawableFactory
 import com.balgram.pure.ui.theme.PureThemeManager
@@ -77,7 +78,7 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
     override fun createView(context: Context): View {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back)
         actionBar.setAllowOverlayTitle(true)
-        actionBar.setTitle("О balGram Pure")
+        actionBar.setTitle(BalgramLocale.tr("О balGram Pure", "About balGram Pure"))
         actionBar.setActionBarMenuOnItemClick(object : ActionBar.ActionBarMenuOnItemClick() {
             override fun onItemClick(id: Int) {
                 if (id == -1) finishFragment()
@@ -96,6 +97,7 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
     private fun rebuildUi(context: Context) {
         val container = contentLayout ?: return
         container.removeAllViews()
+        actionBar.setTitle(BalgramLocale.tr("О balGram Pure", "About balGram Pure"))
         BalgramSettingsUi.refreshScaffold(rootScroll, actionBar)
 
         val accent = BalgramSettingsUi.accentColor()
@@ -199,7 +201,7 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
                 setPadding(AndroidUtilities.dp(16f), AndroidUtilities.dp(14f), AndroidUtilities.dp(16f), AndroidUtilities.dp(14f))
             }
             updCard.addView(TextView(context).apply {
-                text = "Доступна новая версия ${available.tag}"
+                text = BalgramLocale.trFmt("Доступна новая версия %s", "New version %s available", available.tag)
                 setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15.5f)
                 typeface = AndroidUtilities.bold()
                 setTextColor(accent)
@@ -218,7 +220,7 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
             updCard.addView(
                 BalgramSettingsUi.createPrimaryButton(
                     context = context,
-                    label = "Скачать ${available.tag}",
+                    label = BalgramLocale.trFmt("Скачать %s", "Download %s", available.tag),
                     bgColor = accent,
                     fgColor = BalgramSettingsUi.onAccentColor(accent)
                 ) {
@@ -232,13 +234,16 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
         }
 
         // 2. Обновления с GitHub
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Обновления"))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Обновления", "Updates")))
         val updateCard = BalgramSettingsUi.createCard(context)
         updateCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
-                title = "Автопроверка обновлений",
-                subtitle = "Фоновая проверка GitHub Releases раз в 12 часов",
+                title = BalgramLocale.tr("Автопроверка обновлений", "Auto-check for updates"),
+                subtitle = BalgramLocale.tr(
+                    "Фоновая проверка GitHub Releases раз в 12 часов",
+                    "Check GitHub Releases in the background every 12 hours"
+                ),
                 checked = BalgramUpdateChecker.isAutoCheckEnabled(),
                 showDivider = true
             ) { on ->
@@ -252,7 +257,11 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
         updateCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = if (checking) "Проверка обновлений…" else "Проверить сейчас",
+                title = if (checking) {
+                    BalgramLocale.tr("Проверка обновлений…", "Checking for updates…")
+                } else {
+                    BalgramLocale.tr("Проверить сейчас", "Check now")
+                },
                 subtitle = "${BalgramUpdateChecker.getLastStatus()} · ${BalgramUpdateChecker.getLastCheckFormatted()}",
                 showDivider = true
             ) {
@@ -263,10 +272,19 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
                     if (info != null && info.isNewer) {
                         showDialog(
                             AlertDialog.Builder(ctx)
-                                .setTitle("Доступно обновление ${info.tag}")
-                                .setMessage(info.releaseNotes.ifBlank { "Вышла новая сборка balGram Pure на GitHub." })
-                                .setPositiveButton("Скачать") { _, _ -> openExternalUrl(ctx, info.apkDownloadUrl) }
-                                .setNegativeButton("Позже", null)
+                                .setTitle(BalgramLocale.trFmt("Доступно обновление %s", "Update %s available", info.tag))
+                                .setMessage(
+                                    info.releaseNotes.ifBlank {
+                                        BalgramLocale.tr(
+                                            "Вышла новая сборка balGram Pure на GitHub.",
+                                            "A new balGram Pure build is available on GitHub."
+                                        )
+                                    }
+                                )
+                                .setPositiveButton(BalgramLocale.tr("Скачать", "Download")) { _, _ ->
+                                    openExternalUrl(ctx, info.apkDownloadUrl)
+                                }
+                                .setNegativeButton(BalgramLocale.tr("Позже", "Later"), null)
                                 .create()
                         )
                     }
@@ -277,8 +295,8 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
         updateCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Релизы на GitHub",
-                subtitle = "История версий и APK-файлы",
+                title = BalgramLocale.tr("Релизы на GitHub", "GitHub Releases"),
+                subtitle = BalgramLocale.tr("История версий и APK-файлы", "Version history and APK files"),
                 showDivider = false
             ) {
                 openExternalUrl(context, BalgramSupportConfig.GITHUB_RELEASES_URL)
@@ -287,12 +305,12 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
         BalgramSettingsUi.addCardWithEdges(container, updateCard)
 
         // 3. Сообщество
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Сообщество"))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Сообщество", "Community")))
         val communityCard = BalgramSettingsUi.createCard(context)
         communityCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Официальный канал",
+                title = BalgramLocale.tr("Официальный канал", "Official channel"),
                 value = "@${BalgramSupportConfig.OFFICIAL_CHANNEL_USERNAME}",
                 valueColor = accent,
                 showDivider = true
@@ -301,7 +319,7 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
         communityCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Исходный код на GitHub",
+                title = BalgramLocale.tr("Исходный код на GitHub", "Source code on GitHub"),
                 subtitle = "github.com/oworg0/balgram-pure",
                 showDivider = true
             ) { openExternalUrl(context, BalgramSupportConfig.GITHUB_REPO_URL) }
@@ -309,16 +327,24 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
         communityCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Обновить значки",
+                title = BalgramLocale.tr("Обновить значки", "Refresh badges"),
                 subtitle = BalgramBadgeManager.getLastStatus(),
-                value = "${BalgramBadgeManager.getTotalBadgeCount()} зап.",
+                value = BalgramLocale.trFmt("%d зап.", "%d entries", BalgramBadgeManager.getTotalBadgeCount()),
                 valueColor = accent,
                 showDivider = false
             ) {
-                Toast.makeText(context, "Обновление реестра значков…", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    context,
+                    BalgramLocale.tr("Обновление реестра значков…", "Refreshing badge registry…"),
+                    Toast.LENGTH_SHORT
+                ).show()
                 BalgramBadgeManager.refreshRemoteRegistryAsync { total ->
                     val ctx = parentActivity ?: return@refreshRemoteRegistryAsync
-                    Toast.makeText(ctx, "Реестр обновлён: $total зап.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        ctx,
+                        BalgramLocale.trFmt("Реестр обновлён: %d зап.", "Registry updated: %d entries", total),
+                        Toast.LENGTH_SHORT
+                    ).show()
                     rebuildUi(ctx)
                 }
             }
@@ -326,12 +352,12 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
         BalgramSettingsUi.addCardWithEdges(container, communityCard)
 
         // 4. Поддержка проекта
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Поддержка проекта"))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Поддержка проекта", "Support the project")))
         val supportCard = BalgramSettingsUi.createCard(context)
         supportCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Криптовалюта",
+                title = BalgramLocale.tr("Криптовалюта", "Cryptocurrency"),
                 subtitle = "GRAM (TON), BTC, TRON, SOL",
                 showDivider = true
             ) { showCryptoSheet(context) }
@@ -339,18 +365,21 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
         supportCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "СБП (Ozon Чаевые)",
-                subtitle = "Открыть перевод во внешнем браузере или приложении",
+                title = BalgramLocale.tr("СБП (Ozon Чаевые)", "SBP (Ozon Tips)"),
+                subtitle = BalgramLocale.tr(
+                    "Открыть перевод во внешнем браузере или приложении",
+                    "Open payment page in external browser or app"
+                ),
                 showDivider = true
             ) { openExternalUrl(context, BalgramSupportConfig.OZON_SBP_TIPS_URL) }
         )
         supportCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Получить значок",
+                title = BalgramLocale.tr("Получить значок", "Get a badge"),
                 value = "@${BalgramSupportConfig.BADGE_BOT_USERNAME}",
                 valueColor = accent,
-                subtitle = "Золото, Алмаз или Изумруд от \$5",
+                subtitle = BalgramLocale.tr("Золото, Алмаз или Изумруд от \$5", "Gold, Diamond, or Emerald (\$5+)"),
                 showDivider = false
             ) { openTelegramUsername(BalgramSupportConfig.BADGE_BOT_USERNAME) }
         )
@@ -358,28 +387,34 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
         container.addView(BalgramSettingsUi.createHintText(context, BalgramSupportConfig.BADGE_BOT_HINT))
 
         // 5. Данные и управление
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Данные и управление"))
+        container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Данные и управление", "Data & management")))
         val dataCard = BalgramSettingsUi.createCard(context)
         dataCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Импорт и экспорт настроек",
-                subtitle = "Сохранить или восстановить конфигурацию в JSON",
+                title = BalgramLocale.tr("Импорт и экспорт настроек", "Import & export settings"),
+                subtitle = BalgramLocale.tr(
+                    "Сохранить или восстановить конфигурацию в JSON",
+                    "Back up or restore configuration as JSON"
+                ),
                 showDivider = true
             ) { showBackupDialog(context) }
         )
         dataCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Запрос всех данных о себе",
-                subtitle = "Экспорт настроек, закрепов, фильтров, истории и крашлогов (.zip)",
+                title = BalgramLocale.tr("Запрос всех данных о себе", "Request my data"),
+                subtitle = BalgramLocale.tr(
+                    "Экспорт настроек, закрепов, фильтров, истории и крашлогов (.zip)",
+                    "Export settings, pins, filters, history, and crash logs (.zip)"
+                ),
                 showDivider = true
             ) { exportAllMyData(context) }
         )
         dataCard.addView(
             BalgramSettingsUi.createActionRow(
                 context = context,
-                title = "Сбросить настройки balGram Pure",
+                title = BalgramLocale.tr("Сбросить настройки balGram Pure", "Reset balGram Pure settings"),
                 titleColor = BalgramSettingsUi.dangerColor(),
                 showDivider = false
             ) { confirmResetSettings(context) }
@@ -389,7 +424,10 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
         container.addView(
             BalgramSettingsUi.createHintText(
                 context,
-                "balGram Pure построен на чистой открытой базе Telegram FOSS. Все локальные данные хранятся только на вашем устройстве.",
+                BalgramLocale.tr(
+                    "balGram Pure построен на чистой открытой базе Telegram FOSS. Все локальные данные хранятся только на вашем устройстве.",
+                    "balGram Pure is built on clean open-source Telegram FOSS. All local data stays exclusively on your device."
+                ),
                 topDp = 12f,
                 bottomDp = 8f
             )
@@ -433,13 +471,16 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
         }
 
         root.addView(TextView(context).apply {
-            text = "Поддержка криптовалютой"
+            text = BalgramLocale.tr("Поддержка криптовалютой", "Support with crypto")
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18.5f)
             typeface = AndroidUtilities.bold()
             setTextColor(textPrimary)
         })
         root.addView(TextView(context).apply {
-            text = "Нажмите «Копировать» напротив нужной сети."
+            text = BalgramLocale.tr(
+                "Нажмите «Копировать» напротив нужной сети.",
+                "Tap Copy next to your preferred network."
+            )
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f)
             setTextColor(textSecondary)
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -482,9 +523,13 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
                 rightMargin = AndroidUtilities.dp(10f)
             })
             box.addView(
-                BalgramSettingsUi.createSecondaryButton(context, "Копировать", accent) {
+                BalgramSettingsUi.createSecondaryButton(context, BalgramLocale.tr("Копировать", "Copy"), accent) {
                     AndroidUtilities.addToClipboard(wallet.address)
-                    Toast.makeText(context, "Адрес ${wallet.symbol} скопирован", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        context,
+                        BalgramLocale.trFmt("Адрес %s скопирован", "%s address copied", wallet.symbol),
+                        Toast.LENGTH_SHORT
+                    ).show()
                 },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             )
@@ -495,7 +540,7 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
 
         val closeBtn = BalgramSettingsUi.createPrimaryButton(
             context = context,
-            label = "Закрыть",
+            label = BalgramLocale.tr("Закрыть", "Close"),
             bgColor = accent,
             fgColor = BalgramSettingsUi.onAccentColor(accent)
         ) {}
@@ -509,10 +554,14 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
     }
 
     private fun showBackupDialog(context: Context) {
-        val items = arrayOf("Экспортировать настройки (.json)", "Копировать JSON в буфер", "Импортировать JSON из текста")
+        val items = arrayOf(
+            BalgramLocale.tr("Экспортировать настройки (.json)", "Export settings (.json)"),
+            BalgramLocale.tr("Копировать JSON в буфер", "Copy JSON to clipboard"),
+            BalgramLocale.tr("Импортировать JSON из текста", "Import JSON from text")
+        )
         showDialog(
             AlertDialog.Builder(context)
-                .setTitle("Импорт и экспорт настроек")
+                .setTitle(BalgramLocale.tr("Импорт и экспорт настроек", "Import & export settings"))
                 .setItems(items) { _, which ->
                     when (which) {
                         0 -> {
@@ -521,9 +570,18 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
                                 AndroidUtilities.runOnUIThread {
                                     val ctx = parentActivity ?: return@runOnUIThread
                                     if (file != null) {
-                                        BalgramBackupManager.shareFile(ctx, file, "application/json", "Экспорт настроек balGram Pure")
+                                        BalgramBackupManager.shareFile(
+                                            ctx,
+                                            file,
+                                            "application/json",
+                                            BalgramLocale.tr("Экспорт настроек balGram Pure", "Export balGram Pure settings")
+                                        )
                                     } else {
-                                        Toast.makeText(ctx, "Не удалось создать файл настроек", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(
+                                            ctx,
+                                            BalgramLocale.tr("Не удалось создать файл настроек", "Failed to create settings file"),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
                                     }
                                 }
                             }
@@ -531,19 +589,23 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
                         1 -> {
                             val json = BalgramBackupManager.buildConfigJson(context).toString(2)
                             AndroidUtilities.addToClipboard(json)
-                            Toast.makeText(context, "JSON настроек скопирован", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(
+                                context,
+                                BalgramLocale.tr("JSON настроек скопирован", "Settings JSON copied"),
+                                Toast.LENGTH_SHORT
+                            ).show()
                         }
                         2 -> showImportJsonDialog(context)
                     }
                 }
-                .setNegativeButton("Закрыть", null)
+                .setNegativeButton(BalgramLocale.tr("Закрыть", "Close"), null)
                 .create()
         )
     }
 
     private fun showImportJsonDialog(context: Context) {
         val input = EditText(context).apply {
-            hint = "Вставьте JSON настроек balGram Pure"
+            hint = BalgramLocale.tr("Вставьте JSON настроек balGram Pure", "Paste balGram Pure settings JSON")
             minLines = 5
             maxLines = 10
             textSize = 12f
@@ -554,18 +616,26 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
         }
         showDialog(
             AlertDialog.Builder(context)
-                .setTitle("Импорт настроек (JSON)")
+                .setTitle(BalgramLocale.tr("Импорт настроек (JSON)", "Import settings (JSON)"))
                 .setView(input)
-                .setNegativeButton("Отмена", null)
-                .setPositiveButton("Импортировать") { _, _ ->
+                .setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
+                .setPositiveButton(BalgramLocale.tr("Импортировать", "Import")) { _, _ ->
                     val raw = input.text?.toString().orEmpty()
                     val count = BalgramBackupManager.importSettingsJson(context, raw)
                     if (count >= 0) {
-                        Toast.makeText(context, "Импортировано параметров: $count", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            context,
+                            BalgramLocale.trFmt("Импортировано параметров: %d", "Imported settings: %d", count),
+                            Toast.LENGTH_SHORT
+                        ).show()
                         PureThemeManager.applyChanges(context, rebuildAll = false)
                         rebuildUi(context)
                     } else {
-                        Toast.makeText(context, "Некорректный JSON настроек", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            context,
+                            BalgramLocale.tr("Некорректный JSON настроек", "Invalid settings JSON"),
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }
                 }
                 .create()
@@ -585,9 +655,18 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
                 }
                 val ctx = parentActivity ?: return@runOnUIThread
                 if (zip != null) {
-                    BalgramBackupManager.shareFile(ctx, zip, "application/zip", "Экспорт всех данных balGram Pure")
+                    BalgramBackupManager.shareFile(
+                        ctx,
+                        zip,
+                        "application/zip",
+                        BalgramLocale.tr("Экспорт всех данных balGram Pure", "Export all balGram Pure data")
+                    )
                 } else {
-                    Toast.makeText(ctx, "Не удалось сформировать архив данных", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        ctx,
+                        BalgramLocale.tr("Не удалось сформировать архив данных", "Failed to create data archive"),
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             }
         }
@@ -596,13 +675,22 @@ class AboutBalgramActivity : BaseFragment(), BalgramUpdateChecker.Listener {
     private fun confirmResetSettings(context: Context) {
         showDialog(
             AlertDialog.Builder(context)
-                .setTitle("Сбросить настройки?")
-                .setMessage("Все параметры balGram Pure (стиль, тема, прокси, фильтры, AI и приватность) вернутся к значениям по умолчанию. Переписки и аккаунт Telegram не затронутся.")
-                .setNegativeButton("Отмена", null)
-                .setPositiveButton("Сбросить") { _, _ ->
+                .setTitle(BalgramLocale.tr("Сбросить настройки?", "Reset settings?"))
+                .setMessage(
+                    BalgramLocale.tr(
+                        "Все параметры balGram Pure (стиль, тема, прокси, фильтры, AI и приватность) вернутся к значениям по умолчанию. Переписки и аккаунт Telegram не затронутся.",
+                        "All balGram Pure settings (design, theme, proxy, filters, AI, and privacy) will reset to defaults. Your Telegram chats and account will not be affected."
+                    )
+                )
+                .setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
+                .setPositiveButton(BalgramLocale.tr("Сбросить", "Reset")) { _, _ ->
                     BalgramBackupManager.resetAllSettings(context)
                     PureThemeManager.applyChanges(context, rebuildAll = false)
-                    Toast.makeText(context, "Настройки balGram Pure сброшены", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        context,
+                        BalgramLocale.tr("Настройки balGram Pure сброшены", "balGram Pure settings reset"),
+                        Toast.LENGTH_SHORT
+                    ).show()
                     rebuildUi(context)
                 }
                 .create()

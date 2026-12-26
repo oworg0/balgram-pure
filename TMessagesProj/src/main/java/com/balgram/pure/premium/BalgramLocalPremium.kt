@@ -7,6 +7,7 @@ import android.widget.Toast
 import com.balgram.pure.badges.BalgramBadgeManager
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.data.gid.GidScamBaseManager
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.speech.BalgramSttSheetHelper
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
@@ -115,7 +116,7 @@ object BalgramLocalPremium {
 
     @JvmStatic
     fun getStatusSummary(): String =
-        if (isEnabled()) "${getEnabledOptionsCount()}/6" else "Выкл."
+        if (isEnabled()) "${getEnabledOptionsCount()}/6" else BalgramLocale.tr("Выкл.", "Off")
 
     /**
      * Suppresses non-functional Telegram Premium upsell limit dialogs on client.
@@ -132,7 +133,10 @@ object BalgramLocalPremium {
                     val ctx = ApplicationLoader.applicationContext ?: return@runOnUIThread
                     Toast.makeText(
                         ctx,
-                        "Лимит серверных закрепов Telegram. Используйте «Закрепить локально».",
+                        BalgramLocale.tr(
+                            "Лимит серверных закрепов Telegram. Используйте «Закрепить локально».",
+                            "Telegram server pin limit reached. Use \"Pin locally\"."
+                        ),
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -170,7 +174,10 @@ object BalgramLocalPremium {
         } else {
             Toast.makeText(
                 ctx,
-                "Включите STT в разделе «Речь (STT и TTS)» balGram Pure",
+                BalgramLocale.tr(
+                    "Включите STT в разделе «Речь (STT и TTS)» balGram Pure",
+                    "Enable STT in balGram Pure → Speech (STT & TTS)"
+                ),
                 Toast.LENGTH_SHORT
             ).show()
         }

@@ -10,6 +10,7 @@ import android.widget.TextView
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.config.BalgramConfig.DesignStyle
 import com.balgram.pure.config.BalgramConfig.SettingsIconStyle
+import com.balgram.pure.i18n.BalgramLocale
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.R
 import org.telegram.ui.ActionBar.SimpleTextView
@@ -240,9 +241,9 @@ object PureSettingsStyleHelper {
     @JvmStatic
     fun getBalgramRowSubtitle(): String {
         return if (com.balgram.pure.network.TgWsProxyManager.isActivelyRouting()) {
-            "Прокси активен"
+            BalgramLocale.tr("Прокси активен", "Proxy active")
         } else {
-            "Темы, приватность, AI и сеть"
+            BalgramLocale.tr("Темы, приватность, AI и сеть", "Themes, privacy, AI & network")
         }
     }
 }

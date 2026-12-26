@@ -16,6 +16,7 @@ import android.widget.TextView
 import android.widget.Toast
 import com.balgram.pure.ai.BalgramAiSheetHelper
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.FileLoader
@@ -48,7 +49,14 @@ object BalgramSttSheetHelper {
         val context = fragment?.parentActivity ?: return
         val msg = messageObject ?: return
         if (!isTranscribableMessage(msg)) {
-            Toast.makeText(context, "Поддерживаются голосовые и видеосообщения", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                BalgramLocale.tr(
+                    "Поддерживаются голосовые и видеосообщения",
+                    "Only voice and video messages are supported"
+                ),
+                Toast.LENGTH_SHORT
+            ).show()
             return
         }
 
@@ -86,7 +94,7 @@ object BalgramSttSheetHelper {
             text = if (BalgramConfig.getSttEngine() == BalgramConfig.SttEngine.GROQ) {
                 "Groq · ${BalgramConfig.getSttGroqModel().id}"
             } else {
-                "Локальный движок"
+                BalgramLocale.tr("Локальный движок", "Local engine")
             }
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f)
             setTextColor(textSecondary)
@@ -108,7 +116,7 @@ object BalgramSttSheetHelper {
         )
         val titleCol = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         titleCol.addView(TextView(context).apply {
-            text = "Расшифровка речи"
+            text = BalgramLocale.tr("Расшифровка речи", "Speech transcription")
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16.5f)
             typeface = AndroidUtilities.bold()
             setTextColor(textPrimary)
@@ -142,7 +150,7 @@ object BalgramSttSheetHelper {
             })
         }
         val loadingLabel = TextView(context).apply {
-            text = "Распознаю речь…"
+            text = BalgramLocale.tr("Распознаю речь…", "Transcribing…")
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
             setTextColor(textSecondary)
         }
@@ -180,25 +188,39 @@ object BalgramSttSheetHelper {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(AndroidUtilities.dp(14f), AndroidUtilities.dp(10f), AndroidUtilities.dp(14f), AndroidUtilities.dp(2f))
         }
-        val copyBtn = BalgramSettingsUi.createSecondaryButton(context, "Копировать") {
+        val copyBtn = BalgramSettingsUi.createSecondaryButton(context, BalgramLocale.tr("Копировать", "Copy")) {
             if (transcribedText.isNotEmpty()) {
                 AndroidUtilities.addToClipboard(transcribedText)
-                Toast.makeText(context, "Расшифровка скопирована", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    context,
+                    BalgramLocale.tr("Расшифровка скопирована", "Transcript copied"),
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
-        val askAiBtn = BalgramSettingsUi.createSecondaryButton(context, "Спросить AI", accent) {
+        val askAiBtn = BalgramSettingsUi.createSecondaryButton(context, BalgramLocale.tr("Спросить AI", "Ask AI"), accent) {
             if (transcribedText.isNotEmpty()) {
                 val textCopy = transcribedText
                 sheet.dismiss()
                 if (!BalgramConfig.isAiEnabled()) {
-                    Toast.makeText(context, "Включите AI-ассистент в настройках «AI и речь»", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        context,
+                        BalgramLocale.tr(
+                            "Включите AI-ассистент в настройках «AI и речь»",
+                            "Enable AI Assistant in \"AI & Speech\" settings"
+                        ),
+                        Toast.LENGTH_SHORT
+                    ).show()
                     return@createSecondaryButton
                 }
                 BalgramAiSheetHelper.showAiResultSheet(
                     context = context,
-                    title = "Ответ AI по голосовому",
+                    title = BalgramLocale.tr("Ответ AI по голосовому", "AI reply for voice message"),
                     subtitle = BalgramConfig.getAiModel(),
-                    prompt = "Расшифровка голосового сообщения:\n\"\"\"\n$textCopy\n\"\"\"\n\nКратко перескажи суть и выдели ключевые пункты.",
+                    prompt = BalgramLocale.tr(
+                        "Расшифровка голосового сообщения:\n\"\"\"\n$textCopy\n\"\"\"\n\nКратко перескажи суть и выдели ключевые пункты.",
+                        "Voice message transcript:\n\"\"\"\n$textCopy\n\"\"\"\n\nBriefly summarize the main point and list key takeaways."
+                    ),
                     onInsertText = onInsertText
                 )
             }
@@ -222,7 +244,7 @@ object BalgramSttSheetHelper {
             if (dismissed) return
             loadingView.visibility = View.GONE
             resultScroll.visibility = View.VISIBLE
-            subtitleView.text = "Ошибка расшифровки"
+            subtitleView.text = BalgramLocale.tr("Ошибка расшифровки", "Transcription error")
             resultTextView.setTextColor(danger)
             resultTextView.text = message
             setButtonsEnabled(false)
@@ -232,7 +254,7 @@ object BalgramSttSheetHelper {
             if (dismissed) return
             loadingView.visibility = View.VISIBLE
             resultScroll.visibility = View.GONE
-            loadingLabel.text = "Распознаю речь…"
+            loadingLabel.text = BalgramLocale.tr("Распознаю речь…", "Transcribing…")
             activeHandle?.cancel()
             activeHandle = BalgramSttManager.transcribeFile(context, file) { result ->
                 if (dismissed) return@transcribeFile
@@ -240,12 +262,12 @@ object BalgramSttSheetHelper {
                 resultScroll.visibility = View.VISIBLE
                 result.onSuccess { res ->
                     transcribedText = res.text
-                    subtitleView.text = "${res.engineLabel} · ${res.modelLabel} · ${res.latencyMs} мс"
+                    subtitleView.text = "${res.engineLabel} · ${res.modelLabel} · ${res.latencyMs} ${BalgramLocale.tr("мс", "ms")}"
                     resultTextView.setTextColor(textPrimary)
                     resultTextView.text = res.text
                     setButtonsEnabled(true)
                 }.onFailure { err ->
-                    showError(err.message ?: "Не удалось распознать речь.")
+                    showError(err.message ?: BalgramLocale.tr("Не удалось распознать речь.", "Failed to transcribe speech."))
                 }
             }
         }
@@ -259,10 +281,10 @@ object BalgramSttSheetHelper {
             }
             val doc = msg.document
             if (doc == null) {
-                showError("Файл сообщения недоступен.")
+                showError(BalgramLocale.tr("Файл сообщения недоступен.", "Message file is unavailable."))
                 return
             }
-            loadingLabel.text = "Загружаю сообщение…"
+            loadingLabel.text = BalgramLocale.tr("Загружаю сообщение…", "Downloading message…")
             val expectedName = FileLoader.getAttachFileName(doc)
             val nc = NotificationCenter.getInstance(account)
             val observer = NotificationCenter.NotificationCenterDelegate { id, _, args ->
@@ -271,12 +293,12 @@ object BalgramSttSheetHelper {
                 if (id == NotificationCenter.fileLoaded && args.size > 1 && args[1] is File) {
                     runStt(args[1] as File)
                 } else {
-                    showError("Не удалось загрузить файл сообщения.")
+                    showError(BalgramLocale.tr("Не удалось загрузить файл сообщения.", "Failed to download message file."))
                 }
             }
             fileObserver = observer
-            nc.addObserver(observer, NotificationCenter.fileLoaded)
-            nc.addObserver(observer, NotificationCenter.fileLoadFailed)
+            nc.addWeakObserver(observer, NotificationCenter.fileLoaded)
+            nc.addWeakObserver(observer, NotificationCenter.fileLoadFailed)
             FileLoader.getInstance(account).loadFile(doc, msg, FileLoader.PRIORITY_HIGH, 0)
         }
 

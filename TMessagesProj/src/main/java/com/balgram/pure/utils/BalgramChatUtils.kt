@@ -2,6 +2,7 @@ package com.balgram.pure.utils
 
 import android.content.Context
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.MessagesController
 import org.telegram.messenger.support.LongSparseIntArray
@@ -77,17 +78,17 @@ object BalgramChatUtils {
             onConfirm.run()
             return
         }
-        val kind = if (isVideo) "видеозвонок" else "аудиозвонок"
+        val kind = if (isVideo) BalgramLocale.tr("видеозвонок", "video call") else BalgramLocale.tr("аудиозвонок", "voice call")
         val msg = if (!targetName.isNullOrBlank()) {
-            "Начать $kind с «$targetName»?"
+            BalgramLocale.trFmt("Начать %s с «%s»?", "Start a %s with “%s”?", kind, targetName)
         } else {
-            "Начать $kind?"
+            BalgramLocale.trFmt("Начать %s?", "Start a %s?", kind)
         }
         showConfirmDialog(
             context = context,
-            title = "Подтверждение звонка",
+            title = BalgramLocale.tr("Подтверждение звонка", "Confirm Call"),
             message = msg,
-            positive = "Позвонить",
+            positive = BalgramLocale.tr("Позвонить", "Call"),
             onConfirm = onConfirm
         )
     }
@@ -100,9 +101,9 @@ object BalgramChatUtils {
         }
         showConfirmDialog(
             context = context,
-            title = "Отправить стикер?",
-            message = "Подтвердите отправку выбранного стикера в этот чат.",
-            positive = "Отправить",
+            title = BalgramLocale.tr("Отправить стикер?", "Send sticker?"),
+            message = BalgramLocale.tr("Подтвердите отправку выбранного стикера в этот чат.", "Confirm sending the selected sticker to this chat."),
+            positive = BalgramLocale.tr("Отправить", "Send"),
             onConfirm = onConfirm
         )
     }
@@ -115,9 +116,9 @@ object BalgramChatUtils {
         }
         showConfirmDialog(
             context = context,
-            title = "Отправить GIF?",
-            message = "Подтвердите отправку выбранной анимации в этот чат.",
-            positive = "Отправить",
+            title = BalgramLocale.tr("Отправить GIF?", "Send GIF?"),
+            message = BalgramLocale.tr("Подтвердите отправку выбранной анимации в этот чат.", "Confirm sending the selected animation to this chat."),
+            positive = BalgramLocale.tr("Отправить", "Send"),
             onConfirm = onConfirm
         )
     }
@@ -128,12 +129,16 @@ object BalgramChatUtils {
             onConfirm.run()
             return
         }
-        val title = if (isVideoNote) "Отправить видеосообщение?" else "Отправить голосовое сообщение?"
+        val title = if (isVideoNote) {
+            BalgramLocale.tr("Отправить видеосообщение?", "Send video message?")
+        } else {
+            BalgramLocale.tr("Отправить голосовое сообщение?", "Send voice message?")
+        }
         showConfirmDialog(
             context = context,
             title = title,
-            message = "Подтвердите отправку записи в этот чат.",
-            positive = "Отправить",
+            message = BalgramLocale.tr("Подтвердите отправку записи в этот чат.", "Confirm sending this recording to this chat."),
+            positive = BalgramLocale.tr("Отправить", "Send"),
             onConfirm = onConfirm
         )
     }
@@ -147,9 +152,9 @@ object BalgramChatUtils {
         val target = url?.take(120).orEmpty()
         showConfirmDialog(
             context = context,
-            title = "Перейти по ссылке?",
-            message = if (target.isNotEmpty()) target else "Открыть внешнюю ссылку?",
-            positive = "Открыть",
+            title = BalgramLocale.tr("Перейти по ссылке?", "Open link?"),
+            message = if (target.isNotEmpty()) target else BalgramLocale.tr("Открыть внешнюю ссылку?", "Open external link?"),
+            positive = BalgramLocale.tr("Открыть", "Open"),
             onConfirm = onConfirm
         )
     }
@@ -166,7 +171,7 @@ object BalgramChatUtils {
                 .setTitle(title)
                 .setMessage(message)
                 .setPositiveButton(positive) { _, _ -> onConfirm.run() }
-                .setNegativeButton("Отмена", null)
+                .setNegativeButton(BalgramLocale.tr("Отмена", "Cancel"), null)
                 .show()
         } catch (_: Throwable) {
             onConfirm.run()
@@ -240,8 +245,8 @@ object BalgramChatUtils {
     @JvmStatic
     fun getIdDcLabel(): String {
         return when (BalgramConfig.getShowIdAndDcMode()) {
-            BalgramConfig.ID_DC_BOT_API -> "ID и DC (Bot API)"
-            else -> "ID и DC"
+            BalgramConfig.ID_DC_BOT_API -> BalgramLocale.tr("ID и DC (Bot API)", "ID & DC (Bot API)")
+            else -> BalgramLocale.tr("ID и DC", "ID & DC")
         }
     }
 

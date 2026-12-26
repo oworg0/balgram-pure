@@ -86,6 +86,7 @@ class PlaylistsActivity : BaseFragment(), BalgramPlaylistManager.Listener {
     private fun rebuildUi(context: Context) {
         val container = contentLayout ?: return
         container.removeAllViews()
+        actionBar?.setTitle(BalgramLocale.tr("Мои плейлисты", "My Playlists"))
         BalgramSettingsUi.refreshScaffold(rootScroll, actionBar)
 
         val accent = BalgramSettingsUi.accentColor()
@@ -238,6 +239,43 @@ class PlaylistDetailActivity(private val playlistId: String) : BaseFragment(), B
     private var headerTitleTv: TextView? = null
     private var headerMetaTv: TextView? = null
     private var emptyTv: TextView? = null
+    private var playAllWrap: FrameLayout? = null
+    private var shuffleBtn: TextView? = null
+
+    override fun onResume() {
+        super.onResume()
+        val pl = BalgramPlaylistManager.getPlaylistById(playlistId)
+        actionBar?.setTitle(pl?.name ?: BalgramLocale.tr("Плейлист", "Playlist"))
+        if (pl != null) {
+            headerTitleTv?.text = pl.name
+            headerMetaTv?.text = buildMeta(pl)
+        }
+        emptyTv?.text = BalgramLocale.tr(
+            "Нет треков. Добавьте музыку через контекстное меню в чате или плеере.",
+            "No tracks yet. Add songs via the context menu in chat or player."
+        )
+        shuffleBtn?.text = BalgramLocale.tr("Вперемешку", "Shuffle")
+        playAllWrap?.let { wrap ->
+            val ctx = wrap.context
+            wrap.removeAllViews()
+            wrap.addView(
+                BalgramSettingsUi.createPrimaryButton(
+                    context = ctx,
+                    label = BalgramLocale.tr("Воспроизвести", "Play all"),
+                    bgColor = pl?.color ?: BalgramSettingsUi.accentColor(),
+                    fgColor = Color.WHITE
+                ) {
+                    BalgramPlaylistManager.getPlaylistById(playlistId)?.let {
+                        BalgramPlaylistManager.playPlaylist(ctx, it, shuffle = false, fragment = this)
+                    }
+                },
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+    }
 
     override fun onFragmentCreate(): Boolean {
         BalgramPlaylistManager.addListener(this)
@@ -349,31 +387,43 @@ class PlaylistDetailActivity(private val playlistId: String) : BaseFragment(), B
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
+        val playBtnWrap = FrameLayout(context).apply {
+            addView(
+                BalgramSettingsUi.createPrimaryButton(
+                    context = context,
+                    label = BalgramLocale.tr("Воспроизвести", "Play all"),
+                    bgColor = accent,
+                    fgColor = Color.WHITE
+                ) {
+                    BalgramPlaylistManager.getPlaylistById(playlistId)?.let {
+                        BalgramPlaylistManager.playPlaylist(context, it, shuffle = false, fragment = this@PlaylistDetailActivity)
+                    }
+                },
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+        playAllWrap = playBtnWrap
         btnRow.addView(
-            BalgramSettingsUi.createPrimaryButton(
-                context = context,
-                label = BalgramLocale.tr("Воспроизвести", "Play all"),
-                bgColor = accent,
-                fgColor = Color.WHITE
-            ) {
-                BalgramPlaylistManager.getPlaylistById(playlistId)?.let {
-                    BalgramPlaylistManager.playPlaylist(context, it, shuffle = false, fragment = this)
-                }
-            },
+            playBtnWrap,
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 rightMargin = AndroidUtilities.dp(8f)
             }
         )
+        val shuffleButton = BalgramSettingsUi.createSecondaryButton(
+            context = context,
+            label = BalgramLocale.tr("Вперемешку", "Shuffle"),
+            tintColor = accent
+        ) {
+            BalgramPlaylistManager.getPlaylistById(playlistId)?.let {
+                BalgramPlaylistManager.playPlaylist(context, it, shuffle = true, fragment = this)
+            }
+        }
+        shuffleBtn = shuffleButton
         btnRow.addView(
-            BalgramSettingsUi.createSecondaryButton(
-                context = context,
-                label = BalgramLocale.tr("Вперемешку", "Shuffle"),
-                tintColor = accent
-            ) {
-                BalgramPlaylistManager.getPlaylistById(playlistId)?.let {
-                    BalgramPlaylistManager.playPlaylist(context, it, shuffle = true, fragment = this)
-                }
-            },
+            shuffleButton,
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         )
         headerCard.addView(btnRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {

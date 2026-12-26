@@ -1,5 +1,6 @@
 package com.balgram.pure.ui.fonts
 
+import com.balgram.pure.i18n.BalgramLocale
 import java.util.Locale
 
 /**
@@ -7,16 +8,20 @@ import java.util.Locale
  */
 enum class FontWeight(
     val key: String,
-    val title: String,
+    private val titleRu: String,
+    private val titleEn: String,
     val fileStem: String,
     val cssWeight: Int,
     val isItalic: Boolean
 ) {
-    REGULAR("regular", "Обычный (Regular)", "regular", 400, false),
-    MEDIUM("medium", "Средний (Medium)", "medium", 500, false),
-    BOLD("bold", "Жирный (Bold)", "bold", 700, false),
-    ITALIC("italic", "Курсив (Italic)", "italic", 400, true),
-    MEDIUM_ITALIC("medium_italic", "Полужирный курсив", "medium_italic", 500, true);
+    REGULAR("regular", "Обычный (Regular)", "Regular", "regular", 400, false),
+    MEDIUM("medium", "Средний (Medium)", "Medium", "medium", 500, false),
+    BOLD("bold", "Жирный (Bold)", "Bold", "bold", 700, false),
+    ITALIC("italic", "Курсив (Italic)", "Italic", "italic", 400, true),
+    MEDIUM_ITALIC("medium_italic", "Полужирный курсив", "Medium Italic", "medium_italic", 500, true);
+
+    val title: String
+        get() = BalgramLocale.tr(titleRu, titleEn)
 
     companion object {
         @JvmStatic

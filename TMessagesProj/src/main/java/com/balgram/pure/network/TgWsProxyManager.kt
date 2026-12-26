@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.i18n.BalgramLocale
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.NotificationCenter
@@ -143,27 +144,31 @@ object TgWsProxyManager {
     @JvmStatic
     fun getStatusSummary(): String {
         if (!BalgramConfig.isTgWsEnabled()) {
-            return "Выключен"
+            return BalgramLocale.tr("Выключен", "Disabled")
         }
         return when (pauseReason) {
-            PauseReason.VPN -> "Пауза (активен системный VPN)"
-            PauseReason.WIFI -> "Пауза (подключён Wi-Fi)"
-            PauseReason.MOBILE -> "Пауза (мобильная сеть)"
-            PauseReason.USER_DISABLED -> "Выключен"
+            PauseReason.VPN -> BalgramLocale.tr("Пауза (активен системный VPN)", "Paused (system VPN active)")
+            PauseReason.WIFI -> BalgramLocale.tr("Пауза (подключён Wi-Fi)", "Paused (Wi-Fi connected)")
+            PauseReason.MOBILE -> BalgramLocale.tr("Пауза (мобильная сеть)", "Paused (mobile network)")
+            PauseReason.USER_DISABLED -> BalgramLocale.tr("Выключен", "Disabled")
             PauseReason.NONE -> {
                 val snap = TgWsProxyEngine.getSnapshot()
                 when (snap.state) {
                     TgWsProxyEngine.State.RUNNING -> {
-                        val ping = if (snap.lastLatencyMs > 0) " • ${snap.lastLatencyMs} мс" else ""
+                        val ms = BalgramLocale.tr("мс", "ms")
+                        val ping = if (snap.lastLatencyMs > 0) " • ${snap.lastLatencyMs} $ms" else ""
                         if (snap.failedAttempts >= 2 && snap.lastError.isNotEmpty()) {
-                            "Сбой: ${snap.lastError}"
+                            "${BalgramLocale.tr("Сбой", "Failure")}: ${snap.lastError}"
                         } else {
-                            "Работает • ${snap.boundIp}:${snap.boundPort}$ping"
+                            "${BalgramLocale.tr("Работает", "Running")} • ${snap.boundIp}:${snap.boundPort}$ping"
                         }
                     }
-                    TgWsProxyEngine.State.STARTING -> "Подключение…"
-                    TgWsProxyEngine.State.ERROR -> "Ошибка: ${snap.lastError.ifEmpty { "порт занят" }}"
-                    TgWsProxyEngine.State.STOPPED -> "Остановлен"
+                    TgWsProxyEngine.State.STARTING -> BalgramLocale.tr("Подключение…", "Connecting…")
+                    TgWsProxyEngine.State.ERROR -> {
+                        val reason = snap.lastError.ifEmpty { BalgramLocale.tr("порт занят", "port in use") }
+                        "${BalgramLocale.tr("Ошибка", "Error")}: $reason"
+                    }
+                    TgWsProxyEngine.State.STOPPED -> BalgramLocale.tr("Остановлен", "Stopped")
                 }
             }
         }
