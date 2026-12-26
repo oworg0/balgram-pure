@@ -184,8 +184,9 @@ class AyuChatExceptionsActivity(private val isForEdited: Boolean) : BaseFragment
         menu.addItem(1, R.drawable.msg_add)
 
         val frame = FrameLayout(context).apply {
-            setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray))
+            setBackgroundColor(com.balgram.pure.ui.theme.PureUiStyleHelper.getScreenBackgroundColor())
         }
+        com.balgram.pure.ui.theme.PureUiStyleHelper.applyActionBarStyle(actionBar)
         fragmentView = frame
 
         adapter = ListAdapter(context)
@@ -217,7 +218,7 @@ class AyuChatExceptionsActivity(private val isForEdited: Boolean) : BaseFragment
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
             val cell = CheckBoxCell(context, 1).apply {
-                setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite))
+                setBackgroundColor(com.balgram.pure.ui.theme.PureUiStyleHelper.getCardBackgroundColor())
             }
             cell.layoutParams = RecyclerView.LayoutParams(
                 RecyclerView.LayoutParams.MATCH_PARENT,

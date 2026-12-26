@@ -1,15 +1,21 @@
 package com.balgram.pure.ui
 
 import android.content.Context
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
 import android.widget.Toast
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.data.ayu.AyuMediaManager
 import com.balgram.pure.data.ayu.AyuMessageManager
+import com.balgram.pure.ui.common.BalgramSettingsUi
+import com.balgram.pure.ui.theme.PureDrawableFactory
+import com.balgram.pure.ui.theme.PureThemeManager
+import com.balgram.pure.ui.theme.PureThemePalette
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.R
 import org.telegram.messenger.UserConfig
@@ -18,173 +24,54 @@ import org.telegram.ui.ActionBar.ActionBar
 import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.ActionBar.Theme
-import org.telegram.ui.Cells.HeaderCell
-import org.telegram.ui.Cells.ShadowSectionCell
-import org.telegram.ui.Cells.TextCheckCell
-import org.telegram.ui.Cells.TextInfoPrivacyCell
-import org.telegram.ui.Cells.TextSettingsCell
 import org.telegram.ui.Components.LayoutHelper
-import org.telegram.ui.Components.RecyclerListView
 
 /**
- * Full AyuGram settings screen for balGram Pure.
- * Organized into 6 sections matching Stage 2.1 requirements:
- * 1. Ghost Mode
- * 2. Message History (balgram_ayu.db & ayu_media/)
- * 3. Deleted Appearance
- * 4. Activity (Last Seen / Read Dates)
- * 5. Protected Chats (noforwards bypass)
- * 6. Security (Hide phone number / Bot account)
+ * Redesigned Privacy & Ghost Mode settings screen ("Приватность и призрак").
+ * Features a live interactive chat preview card reacting immediately to toggles below.
+ * Keeps internal class/package names and message history logic unchanged.
  */
 class AyuGramSettingsActivity : BaseFragment() {
 
-    private var listView: RecyclerListView? = null
-    private var listAdapter: ListAdapter? = null
+    private var rootScroll: ScrollView? = null
+    private var contentLayout: LinearLayout? = null
+    private var mediaExpanded = false
 
-    private var rowCount = 0
-
-    // 1. Ghost Mode
-    private var ghostHeaderRow = -1
-    private var ghostEnabledRow = -1
-    private var ghostDontReadMsgsRow = -1
-    private var ghostDontTypingRow = -1
-    private var ghostDontOnlineRow = -1
-    private var ghostDontReadStoriesRow = -1
-    private var ghostAskBeforeStoryRow = -1
-    private var ghostMarkReadOnInteractRow = -1
-    private var ghostSendSilentRow = -1
-    private var ghostSendScheduledRow = -1
-    private var ghostShadowRow = -1
-
-    // 2. Message History
-    private var historyHeaderRow = -1
-    private var saveDeletedRow = -1
-    private var saveDelPrivateRow = -1
-    private var saveDelGroupsRow = -1
-    private var saveDelChannelsRow = -1
-    private var saveDelBotMsgsRow = -1
-    private var saveDelBotChatsRow = -1
-    private var delModeRow = -1
-    private var delExceptionsRow = -1
-    private var saveEditedRow = -1
-    private var editModeRow = -1
-    private var editExceptionsRow = -1
-    private var saveInArchivedRow = -1
-    private var historyMediaHeaderRow = -1
-    private var saveMediaPrivateRow = -1
-    private var saveMediaPubChannelsRow = -1
-    private var saveMediaPrivChannelsRow = -1
-    private var saveMediaPubGroupsRow = -1
-    private var saveMediaPrivGroupsRow = -1
-    private var historyShadowRow = -1
-
-    // 3. Deleted Appearance
-    private var appearHeaderRow = -1
-    private var replyAsQuoteRow = -1
-    private var deletedAlphaRow = -1
-    private var deletedIconRow = -1
-    private var deletedColorRow = -1
-    private var appearShadowRow = -1
-
-    // 4. Activity
-    private var activityHeaderRow = -1
-    private var saveLastSeenRow = -1
-    private var saveReadDateRow = -1
-    private var activityShadowRow = -1
-
-    // 5. Protected chats
-    private var protectedHeaderRow = -1
-    private var bypassNoForwardsRow = -1
-    private var protectedShadowRow = -1
-
-    // 6. Security
-    private var securityHeaderRow = -1
-    private var hidePhoneRow = -1
-    private var botAccountRow = -1
-    private var securityShadowRow = -1
-
-    // Storage / Stats
-    private var storageHeaderRow = -1
-    private var statsInfoRow = -1
-    private var clearDbRow = -1
-    private var clearMediaRow = -1
-
-    override fun onFragmentCreate(): Boolean {
-        updateRows()
-        return super.onFragmentCreate()
-    }
+    // Live preview view references
+    private var ghostStatusChip: TextView? = null
+    private var phoneStatusChip: TextView? = null
+    private var deletedBubble: LinearLayout? = null
+    private var deletedMetaRow: LinearLayout? = null
+    private var editedBubble: LinearLayout? = null
+    private var editedTagView: TextView? = null
+    private var statsTextView: TextView? = null
 
     override fun onResume() {
         super.onResume()
-        listAdapter?.notifyDataSetChanged()
+        parentActivity?.let { rebuildUi(it) }
     }
 
-    private fun updateRows() {
-        rowCount = 0
+    override fun createView(context: Context): View {
+        actionBar.setBackButtonImage(R.drawable.ic_ab_back)
+        actionBar.setAllowOverlayTitle(true)
+        actionBar.setTitle("Приватность и призрак")
+        actionBar.setActionBarMenuOnItemClick(object : ActionBar.ActionBarMenuOnItemClick() {
+            override fun onItemClick(id: Int) {
+                if (id == -1) finishFragment()
+            }
+        })
 
-        ghostHeaderRow = rowCount++
-        ghostEnabledRow = rowCount++
-        ghostDontReadMsgsRow = rowCount++
-        ghostDontTypingRow = rowCount++
-        ghostDontOnlineRow = rowCount++
-        ghostDontReadStoriesRow = rowCount++
-        ghostAskBeforeStoryRow = rowCount++
-        ghostMarkReadOnInteractRow = rowCount++
-        ghostSendSilentRow = rowCount++
-        ghostSendScheduledRow = rowCount++
-        ghostShadowRow = rowCount++
+        val (scroll, content) = BalgramSettingsUi.createScrollRoot(context, actionBar, bottomExtraDp = 30)
+        rootScroll = scroll
+        contentLayout = content
+        fragmentView = scroll
 
-        historyHeaderRow = rowCount++
-        saveDeletedRow = rowCount++
-        saveDelPrivateRow = rowCount++
-        saveDelGroupsRow = rowCount++
-        saveDelChannelsRow = rowCount++
-        saveDelBotMsgsRow = rowCount++
-        saveDelBotChatsRow = rowCount++
-        delModeRow = rowCount++
-        delExceptionsRow = rowCount++
-        saveEditedRow = rowCount++
-        editModeRow = rowCount++
-        editExceptionsRow = rowCount++
-        saveInArchivedRow = rowCount++
-
-        historyMediaHeaderRow = rowCount++
-        saveMediaPrivateRow = rowCount++
-        saveMediaPubChannelsRow = rowCount++
-        saveMediaPrivChannelsRow = rowCount++
-        saveMediaPubGroupsRow = rowCount++
-        saveMediaPrivGroupsRow = rowCount++
-        historyShadowRow = rowCount++
-
-        appearHeaderRow = rowCount++
-        replyAsQuoteRow = rowCount++
-        deletedAlphaRow = rowCount++
-        deletedIconRow = rowCount++
-        deletedColorRow = rowCount++
-        appearShadowRow = rowCount++
-
-        activityHeaderRow = rowCount++
-        saveLastSeenRow = rowCount++
-        saveReadDateRow = rowCount++
-        activityShadowRow = rowCount++
-
-        protectedHeaderRow = rowCount++
-        bypassNoForwardsRow = rowCount++
-        protectedShadowRow = rowCount++
-
-        securityHeaderRow = rowCount++
-        hidePhoneRow = rowCount++
-        botAccountRow = rowCount++
-        securityShadowRow = rowCount++
-
-        storageHeaderRow = rowCount++
-        clearDbRow = rowCount++
-        clearMediaRow = rowCount++
-        statsInfoRow = rowCount++
+        rebuildUi(context)
+        return scroll
     }
 
     private fun modeText(mode: Int): String =
-        if (mode == BalgramConfig.AYU_MODE_INCLUDE) "Только выбранные" else "Все, кроме выбранных"
+        if (mode == BalgramConfig.AYU_MODE_INCLUDE) "Только выбранные" else "Кроме выбранных"
 
     private fun botAccountLabel(): String {
         val acc = BalgramConfig.getAyuBotAccount()
@@ -201,381 +88,662 @@ class AyuGramSettingsActivity : BaseFragment() {
         val stats = AyuMessageManager.getStats()
         val mediaSize = AndroidUtilities.formatFileSize(AyuMediaManager.getCacheSizeBytes())
         val mediaCount = AyuMediaManager.getCacheFileCount()
-        return "База balgram_ayu.db:\n" +
-            "• Удалённых: ${stats.deletedCount}\n" +
-            "• Ревизий правок: ${stats.editedCount}\n" +
-            "• Записей last seen: ${stats.activityCount}\n" +
-            "• Дат прочтения: ${stats.readDatesCount}\n" +
-            "• Кэш медиа: $mediaCount файлов ($mediaSize)"
+        return "Удалённых: ${stats.deletedCount}  •  Правок: ${stats.editedCount}\n" +
+            "Визитов: ${stats.activityCount}  •  Прочтений: ${stats.readDatesCount}\n" +
+            "Кэш медиа: $mediaCount файлов ($mediaSize)"
     }
 
-    override fun createView(context: Context): View {
-        actionBar.setBackButtonImage(R.drawable.ic_ab_back)
-        actionBar.setAllowOverlayTitle(true)
-        actionBar.setTitle("AyuGram")
-        actionBar.setActionBarMenuOnItemClick(object : ActionBar.ActionBarMenuOnItemClick() {
-            override fun onItemClick(id: Int) {
-                if (id == -1) finishFragment()
-            }
+    private fun createLivePreviewCard(context: Context): LinearLayout {
+        val palette = PureThemeManager.getActivePalette()
+        val chatBg = palette?.background ?: Theme.getColor(Theme.key_chat_wallpaper).takeIf { it != 0 }
+            ?: if (BalgramSettingsUi.isDark()) 0xFF0E1621.toInt() else 0xFFD8E4D3.toInt()
+        val inBg = palette?.inBubble ?: Theme.getColor(Theme.key_chat_inBubble)
+        val outBg = palette?.outBubble ?: Theme.getColor(Theme.key_chat_outBubble)
+        val inText = palette?.inBubbleText ?: Theme.getColor(Theme.key_chat_messageTextIn)
+        val outText = palette?.outBubbleText ?: Theme.getColor(Theme.key_chat_messageTextOut)
+        val inSec = palette?.inBubbleSecondary ?: Theme.getColor(Theme.key_chat_inTimeText)
+        val outSec = palette?.outBubbleSecondary ?: Theme.getColor(Theme.key_chat_outTimeText)
+        val bubbleRadius = if (BalgramSettingsUi.isOldClassic()) 8f else 18f
+        val tailRadius = if (BalgramSettingsUi.isOldClassic()) 2f else 6f
+
+        val card = BalgramSettingsUi.createCard(context).apply {
+            val pad = AndroidUtilities.dp(12f)
+            setPadding(pad, pad, pad, pad)
+        }
+
+        // Header status chips
+        val chipsRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val ghostChip = TextView(context).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f)
+            typeface = AndroidUtilities.bold()
+            setPadding(AndroidUtilities.dp(9f), AndroidUtilities.dp(4f), AndroidUtilities.dp(9f), AndroidUtilities.dp(4f))
+        }
+        val phoneChip = TextView(context).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f)
+            typeface = AndroidUtilities.bold()
+            setPadding(AndroidUtilities.dp(9f), AndroidUtilities.dp(4f), AndroidUtilities.dp(9f), AndroidUtilities.dp(4f))
+        }
+        ghostStatusChip = ghostChip
+        phoneStatusChip = phoneChip
+        chipsRow.addView(ghostChip, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            rightMargin = AndroidUtilities.dp(6f)
         })
+        chipsRow.addView(phoneChip, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        card.addView(chipsRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
 
-        val frame = FrameLayout(context).apply {
-            setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray))
+        // Mini chat surface
+        val chatSurface = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = PureDrawableFactory.createRoundedRect(chatBg, if (BalgramSettingsUi.isOldClassic()) 4f else 16f)
+            setPadding(AndroidUtilities.dp(12f), AndroidUtilities.dp(10f), AndroidUtilities.dp(12f), AndroidUtilities.dp(10f))
         }
-        fragmentView = frame
 
-        listAdapter = ListAdapter(context)
-        listView = RecyclerListView(context).apply {
-            layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
-            isVerticalScrollBarEnabled = false
-            adapter = listAdapter
-            setOnItemClickListener { view, position -> handleItemClick(context, view, position) }
+        // Incoming bubble — deleted message preview
+        val delBubble = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = PureDrawableFactory.createRoundedRect(inBg, bubbleRadius, bubbleRadius, bubbleRadius, tailRadius)
+            setPadding(AndroidUtilities.dp(12f), AndroidUtilities.dp(8f), AndroidUtilities.dp(12f), AndroidUtilities.dp(6f))
         }
-        frame.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT.toFloat()))
-        return fragmentView
+        delBubble.addView(TextView(context).apply {
+            text = "Это сообщение собеседник удалил"
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f)
+            setTextColor(inText)
+        })
+        val delMeta = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+        }
+        deletedMetaRow = delMeta
+        delBubble.addView(delMeta, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            gravity = Gravity.END
+            topMargin = AndroidUtilities.dp(3f)
+        })
+        deletedBubble = delBubble
+        val delLp = LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.START)
+        delLp.rightMargin = AndroidUtilities.dp(36f)
+        delLp.bottomMargin = AndroidUtilities.dp(8f)
+        chatSurface.addView(delBubble, delLp)
+
+        // Outgoing bubble — edited message preview
+        val edBubble = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = PureDrawableFactory.createRoundedRect(outBg, bubbleRadius, bubbleRadius, tailRadius, bubbleRadius)
+            setPadding(AndroidUtilities.dp(12f), AndroidUtilities.dp(8f), AndroidUtilities.dp(12f), AndroidUtilities.dp(6f))
+        }
+        edBubble.addView(TextView(context).apply {
+            text = "Встречаемся в 19:00 у входа"
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f)
+            setTextColor(outText)
+        })
+        val edMeta = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+        }
+        val edTag = TextView(context).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f)
+            setTextColor(outSec)
+        }
+        editedTagView = edTag
+        edMeta.addView(edTag)
+        edMeta.addView(TextView(context).apply {
+            text = "14:21 ✓✓"
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f)
+            setTextColor(outSec)
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            leftMargin = AndroidUtilities.dp(6f)
+        })
+        edBubble.addView(edMeta, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            gravity = Gravity.END
+            topMargin = AndroidUtilities.dp(3f)
+        })
+        editedBubble = edBubble
+        val edLp = LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.END)
+        edLp.leftMargin = AndroidUtilities.dp(36f)
+        chatSurface.addView(edBubble, edLp)
+
+        card.addView(chatSurface, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = AndroidUtilities.dp(10f) })
+
+        updateLivePreview(context)
+        return card
     }
 
-    private fun handleItemClick(context: Context, view: View, position: Int) {
-        when (position) {
-            // 1. Ghost Mode
-            ghostEnabledRow -> {
-                val next = !BalgramConfig.isAyuGhostEnabled()
-                BalgramConfig.setAyuGhostEnabled(next)
-                (view as TextCheckCell).isChecked = next
-            }
-            ghostDontReadMsgsRow -> {
-                val next = !BalgramConfig.isAyuGhostDontReadMessages()
-                BalgramConfig.setAyuGhostDontReadMessages(next)
-                (view as TextCheckCell).isChecked = next
-            }
-            ghostDontTypingRow -> {
-                val next = !BalgramConfig.isAyuGhostDontSendTyping()
-                BalgramConfig.setAyuGhostDontSendTyping(next)
-                (view as TextCheckCell).isChecked = next
-            }
-            ghostDontOnlineRow -> {
-                val next = !BalgramConfig.isAyuGhostDontSendOnline()
-                BalgramConfig.setAyuGhostDontSendOnline(next)
-                (view as TextCheckCell).isChecked = next
-            }
-            ghostDontReadStoriesRow -> {
-                val next = !BalgramConfig.isAyuGhostDontReadStories()
-                BalgramConfig.setAyuGhostDontReadStories(next)
-                (view as TextCheckCell).isChecked = next
-            }
-            ghostAskBeforeStoryRow -> {
-                val next = !BalgramConfig.isAyuGhostAskBeforeStory()
-                BalgramConfig.setAyuGhostAskBeforeStory(next)
-                (view as TextCheckCell).isChecked = next
-            }
-            ghostMarkReadOnInteractRow -> {
-                val next = !BalgramConfig.isAyuGhostMarkReadOnInteract()
-                BalgramConfig.setAyuGhostMarkReadOnInteract(next)
-                (view as TextCheckCell).isChecked = next
-            }
-            ghostSendSilentRow -> {
-                val next = !BalgramConfig.isAyuGhostSendSilent()
-                BalgramConfig.setAyuGhostSendSilent(next)
-                (view as TextCheckCell).isChecked = next
-            }
-            ghostSendScheduledRow -> {
-                val next = !BalgramConfig.isAyuGhostSendScheduled()
-                BalgramConfig.setAyuGhostSendScheduled(next)
-                (view as TextCheckCell).isChecked = next
-            }
+    private fun updateLivePreview(context: Context) {
+        val accent = BalgramSettingsUi.accentColor()
+        val textSecondary = BalgramSettingsUi.textSecondary()
+        val ghostOn = BalgramConfig.isAyuGhostEnabled()
+        val phoneHidden = BalgramConfig.isAyuHidePhoneNumber()
+        val saveDeleted = BalgramConfig.isAyuSaveDeleted()
+        val saveEdited = BalgramConfig.isAyuSaveEdited()
+        val delColor = BalgramConfig.getAyuDeletedMarkColor()
+        val delAlpha = BalgramConfig.getAyuDeletedAlphaPercent() / 100f
+        val useIcon = BalgramConfig.isAyuDeletedIconInsteadOfText()
 
-            // 2. Message History
-            saveDeletedRow -> {
-                val next = !BalgramConfig.isAyuSaveDeleted()
-                BalgramConfig.setAyuSaveDeleted(next)
-                (view as TextCheckCell).isChecked = next
+        ghostStatusChip?.apply {
+            text = if (ghostOn) "● Невидимка активна" else "○ Обычный режим"
+            setTextColor(if (ghostOn) accent else textSecondary)
+            background = PureDrawableFactory.createPill(
+                if (ghostOn) PureThemePalette.withAlpha(accent, if (BalgramSettingsUi.isDark()) 0x34 else 0x1E)
+                else PureThemePalette.withAlpha(BalgramSettingsUi.textPrimary(), if (BalgramSettingsUi.isDark()) 0x12 else 0x0A),
+                12f
+            )
+        }
+
+        phoneStatusChip?.apply {
+            text = if (phoneHidden) "Номер скрыт" else "Номер виден"
+            val phoneColor = if (phoneHidden) BalgramSettingsUi.successColor() else textSecondary
+            setTextColor(phoneColor)
+            background = PureDrawableFactory.createPill(
+                if (phoneHidden) PureThemePalette.withAlpha(phoneColor, if (BalgramSettingsUi.isDark()) 0x30 else 0x1A)
+                else PureThemePalette.withAlpha(BalgramSettingsUi.textPrimary(), if (BalgramSettingsUi.isDark()) 0x12 else 0x0A),
+                12f
+            )
+        }
+
+        deletedBubble?.alpha = if (saveDeleted) delAlpha else 0.35f
+        deletedMetaRow?.let { meta ->
+            meta.removeAllViews()
+            if (saveDeleted) {
+                if (useIcon) {
+                    val iconView = View(context).apply {
+                        background = AyuMessageManager.DeletedTrashDrawable(AndroidUtilities.dp(13f), delColor)
+                    }
+                    meta.addView(iconView, LinearLayout.LayoutParams(AndroidUtilities.dp(13f), AndroidUtilities.dp(13f)).apply {
+                        rightMargin = AndroidUtilities.dp(4f)
+                    })
+                } else {
+                    meta.addView(TextView(context).apply {
+                        text = "удалено"
+                        setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f)
+                        typeface = AndroidUtilities.bold()
+                        setTextColor(delColor)
+                    }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        rightMargin = AndroidUtilities.dp(5f)
+                    })
+                }
+            } else {
+                meta.addView(TextView(context).apply {
+                    text = "скрыто"
+                    setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f)
+                    setTextColor(textSecondary)
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    rightMargin = AndroidUtilities.dp(5f)
+                })
             }
-            saveDelPrivateRow -> {
-                val next = !BalgramConfig.isAyuSaveDeletedPrivate()
-                BalgramConfig.setAyuSaveDeletedPrivate(next)
-                (view as TextCheckCell).isChecked = next
+            meta.addView(TextView(context).apply {
+                text = "14:20"
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f)
+                setTextColor(PureThemeManager.getActivePalette()?.inBubbleSecondary ?: Theme.getColor(Theme.key_chat_inTimeText))
+            })
+        }
+
+        editedTagView?.text = if (saveEdited) "ред. (2 версии)" else "ред."
+        statsTextView?.text = buildStatsText()
+    }
+
+    private fun rebuildUi(context: Context) {
+        val container = contentLayout ?: return
+        container.removeAllViews()
+        BalgramSettingsUi.refreshScaffold(rootScroll, actionBar)
+
+        val accent = BalgramSettingsUi.accentColor()
+
+        // Live preview card
+        BalgramSettingsUi.addCardWithEdges(container, createLivePreviewCard(context), topDp = 8f, bottomDp = 4f)
+
+        // 1. Режим призрака
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Режим призрака"))
+        val ghostCard = BalgramSettingsUi.createCard(context)
+        ghostCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Включить режим призрака",
+                subtitle = "Скрывает активность и прочтение сообщений",
+                checked = BalgramConfig.isAyuGhostEnabled(),
+                iconRes = R.drawable.msg_stories_stealth2,
+                iconTint = 0xFF6366F1.toInt(),
+                showDivider = true
+            ) {
+                BalgramConfig.setAyuGhostEnabled(it)
+                updateLivePreview(context)
             }
-            saveDelGroupsRow -> {
-                val next = !BalgramConfig.isAyuSaveDeletedGroups()
-                BalgramConfig.setAyuSaveDeletedGroups(next)
-                (view as TextCheckCell).isChecked = next
+        )
+        ghostCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Не отправлять «прочитано»",
+                checked = BalgramConfig.isAyuGhostDontReadMessages(),
+                showDivider = true
+            ) { BalgramConfig.setAyuGhostDontReadMessages(it) }
+        )
+        ghostCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Не отправлять «печатает» и запись",
+                checked = BalgramConfig.isAyuGhostDontSendTyping(),
+                showDivider = true
+            ) { BalgramConfig.setAyuGhostDontSendTyping(it) }
+        )
+        ghostCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Не отправлять статус «в сети»",
+                checked = BalgramConfig.isAyuGhostDontSendOnline(),
+                showDivider = true
+            ) { BalgramConfig.setAyuGhostDontSendOnline(it) }
+        )
+        ghostCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Не отправлять просмотр историй",
+                checked = BalgramConfig.isAyuGhostDontReadStories(),
+                showDivider = true
+            ) { BalgramConfig.setAyuGhostDontReadStories(it) }
+        )
+        ghostCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Спрашивать перед открытием истории",
+                checked = BalgramConfig.isAyuGhostAskBeforeStory(),
+                showDivider = true
+            ) { BalgramConfig.setAyuGhostAskBeforeStory(it) }
+        )
+        ghostCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Отмечать прочитанным при ответе",
+                checked = BalgramConfig.isAyuGhostMarkReadOnInteract(),
+                showDivider = true
+            ) { BalgramConfig.setAyuGhostMarkReadOnInteract(it) }
+        )
+        ghostCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Отправлять сообщения без звука",
+                checked = BalgramConfig.isAyuGhostSendSilent(),
+                iconRes = R.drawable.msg_silent,
+                iconTint = BalgramSettingsUi.textSecondary(),
+                showDivider = true
+            ) { BalgramConfig.setAyuGhostSendSilent(it) }
+        )
+        ghostCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Отправлять отложкой (+10 сек)",
+                checked = BalgramConfig.isAyuGhostSendScheduled(),
+                iconRes = R.drawable.msg_calendar2,
+                iconTint = BalgramSettingsUi.textSecondary(),
+                showDivider = false
+            ) { BalgramConfig.setAyuGhostSendScheduled(it) }
+        )
+        BalgramSettingsUi.addCardWithEdges(container, ghostCard)
+
+        // 2. Сохранение истории
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Сохранение истории"))
+        val historyCard = BalgramSettingsUi.createCard(context)
+        historyCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Сохранять удалённые сообщения",
+                subtitle = "Локальная копия в памяти устройства",
+                checked = BalgramConfig.isAyuSaveDeleted(),
+                iconRes = R.drawable.msg_archive,
+                iconTint = 0xFFEF4444.toInt(),
+                showDivider = true
+            ) {
+                BalgramConfig.setAyuSaveDeleted(it)
+                updateLivePreview(context)
             }
-            saveDelChannelsRow -> {
-                val next = !BalgramConfig.isAyuSaveDeletedChannels()
-                BalgramConfig.setAyuSaveDeletedChannels(next)
-                (view as TextCheckCell).isChecked = next
-            }
-            saveDelBotMsgsRow -> {
-                val next = !BalgramConfig.isAyuSaveDeletedBotMessages()
-                BalgramConfig.setAyuSaveDeletedBotMessages(next)
-                (view as TextCheckCell).isChecked = next
-            }
-            saveDelBotChatsRow -> {
-                val next = !BalgramConfig.isAyuSaveDeletedBotChats()
-                BalgramConfig.setAyuSaveDeletedBotChats(next)
-                (view as TextCheckCell).isChecked = next
-            }
-            delModeRow -> {
+        )
+        historyCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Личные чаты",
+                checked = BalgramConfig.isAyuSaveDeletedPrivate(),
+                showDivider = true
+            ) { BalgramConfig.setAyuSaveDeletedPrivate(it) }
+        )
+        historyCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Группы",
+                checked = BalgramConfig.isAyuSaveDeletedGroups(),
+                showDivider = true
+            ) { BalgramConfig.setAyuSaveDeletedGroups(it) }
+        )
+        historyCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Каналы",
+                checked = BalgramConfig.isAyuSaveDeletedChannels(),
+                showDivider = true
+            ) { BalgramConfig.setAyuSaveDeletedChannels(it) }
+        )
+        historyCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Сообщения ботов",
+                checked = BalgramConfig.isAyuSaveDeletedBotMessages(),
+                showDivider = true
+            ) { BalgramConfig.setAyuSaveDeletedBotMessages(it) }
+        )
+        historyCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Чаты с ботами",
+                checked = BalgramConfig.isAyuSaveDeletedBotChats(),
+                showDivider = true
+            ) { BalgramConfig.setAyuSaveDeletedBotChats(it) }
+        )
+        historyCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = "Режим исключений (удалённые)",
+                value = modeText(BalgramConfig.getAyuDeletedExcludeMode()),
+                valueColor = accent,
+                showDivider = true
+            ) {
                 val next = if (BalgramConfig.getAyuDeletedExcludeMode() == BalgramConfig.AYU_MODE_EXCLUDE) {
                     BalgramConfig.AYU_MODE_INCLUDE
                 } else {
                     BalgramConfig.AYU_MODE_EXCLUDE
                 }
                 BalgramConfig.setAyuDeletedExcludeMode(next)
-                listAdapter?.notifyItemChanged(delModeRow)
+                rebuildUi(context)
             }
-            delExceptionsRow -> presentFragment(AyuChatExceptionsActivity(isForEdited = false))
-            saveEditedRow -> {
-                val next = !BalgramConfig.isAyuSaveEdited()
-                BalgramConfig.setAyuSaveEdited(next)
-                (view as TextCheckCell).isChecked = next
+        )
+        historyCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = "Исключения для удалённых",
+                value = "${BalgramConfig.getAyuDeletedExceptions().size} чатов",
+                valueColor = accent,
+                showDivider = true
+            ) { presentFragment(AyuChatExceptionsActivity(isForEdited = false)) }
+        )
+        historyCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Сохранять историю изменений",
+                subtitle = "Хранит предыдущие версии отредактированных сообщений",
+                checked = BalgramConfig.isAyuSaveEdited(),
+                iconRes = R.drawable.msg_edit,
+                iconTint = 0xFFF59E0B.toInt(),
+                showDivider = true
+            ) {
+                BalgramConfig.setAyuSaveEdited(it)
+                updateLivePreview(context)
             }
-            editModeRow -> {
+        )
+        historyCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = "Режим исключений (правки)",
+                value = modeText(BalgramConfig.getAyuEditedExcludeMode()),
+                valueColor = accent,
+                showDivider = true
+            ) {
                 val next = if (BalgramConfig.getAyuEditedExcludeMode() == BalgramConfig.AYU_MODE_EXCLUDE) {
                     BalgramConfig.AYU_MODE_INCLUDE
                 } else {
                     BalgramConfig.AYU_MODE_EXCLUDE
                 }
                 BalgramConfig.setAyuEditedExcludeMode(next)
-                listAdapter?.notifyItemChanged(editModeRow)
+                rebuildUi(context)
             }
-            editExceptionsRow -> presentFragment(AyuChatExceptionsActivity(isForEdited = true))
-            saveInArchivedRow -> {
-                val next = !BalgramConfig.isAyuSaveInArchived()
-                BalgramConfig.setAyuSaveInArchived(next)
-                (view as TextCheckCell).isChecked = next
-            }
+        )
+        historyCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = "Исключения для правок",
+                value = "${BalgramConfig.getAyuEditedExceptions().size} чатов",
+                valueColor = accent,
+                showDivider = true
+            ) { presentFragment(AyuChatExceptionsActivity(isForEdited = true)) }
+        )
+        historyCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Сохранять в архивных чатах",
+                checked = BalgramConfig.isAyuSaveInArchived(),
+                showDivider = false
+            ) { BalgramConfig.setAyuSaveInArchived(it) }
+        )
+        BalgramSettingsUi.addCardWithEdges(container, historyCard)
 
-            // Media
-            saveMediaPrivateRow -> {
-                val next = !BalgramConfig.isAyuSaveMediaPrivate()
-                BalgramConfig.setAyuSaveMediaPrivate(next)
-                (view as TextCheckCell).isChecked = next
-            }
-            saveMediaPubChannelsRow -> {
-                val next = !BalgramConfig.isAyuSaveMediaPublicChannels()
-                BalgramConfig.setAyuSaveMediaPublicChannels(next)
-                (view as TextCheckCell).isChecked = next
-            }
-            saveMediaPrivChannelsRow -> {
-                val next = !BalgramConfig.isAyuSaveMediaPrivateChannels()
-                BalgramConfig.setAyuSaveMediaPrivateChannels(next)
-                (view as TextCheckCell).isChecked = next
-            }
-            saveMediaPubGroupsRow -> {
-                val next = !BalgramConfig.isAyuSaveMediaPublicGroups()
-                BalgramConfig.setAyuSaveMediaPublicGroups(next)
-                (view as TextCheckCell).isChecked = next
-            }
-            saveMediaPrivGroupsRow -> {
-                val next = !BalgramConfig.isAyuSaveMediaPrivateGroups()
-                BalgramConfig.setAyuSaveMediaPrivateGroups(next)
-                (view as TextCheckCell).isChecked = next
-            }
+        // Collapsible media caching card
+        val mediaCard = BalgramSettingsUi.createCollapsibleCard(
+            context = context,
+            title = "Сохранение медиафайлов",
+            subtitle = "Локальное кэширование вложений из удалённых сообщений",
+            iconRes = R.drawable.msg_media,
+            iconTint = 0xFF0EA5E9.toInt(),
+            expandedInitial = mediaExpanded,
+            onToggle = { mediaExpanded = it }
+        ) { body ->
+            body.addView(
+                BalgramSettingsUi.createSwitchRow(
+                    context = context,
+                    title = "В личных чатах",
+                    checked = BalgramConfig.isAyuSaveMediaPrivate(),
+                    showDivider = true
+                ) { BalgramConfig.setAyuSaveMediaPrivate(it) }
+            )
+            body.addView(
+                BalgramSettingsUi.createSwitchRow(
+                    context = context,
+                    title = "В публичных каналах",
+                    checked = BalgramConfig.isAyuSaveMediaPublicChannels(),
+                    showDivider = true
+                ) { BalgramConfig.setAyuSaveMediaPublicChannels(it) }
+            )
+            body.addView(
+                BalgramSettingsUi.createSwitchRow(
+                    context = context,
+                    title = "В частных каналах",
+                    checked = BalgramConfig.isAyuSaveMediaPrivateChannels(),
+                    showDivider = true
+                ) { BalgramConfig.setAyuSaveMediaPrivateChannels(it) }
+            )
+            body.addView(
+                BalgramSettingsUi.createSwitchRow(
+                    context = context,
+                    title = "В публичных группах",
+                    checked = BalgramConfig.isAyuSaveMediaPublicGroups(),
+                    showDivider = true
+                ) { BalgramConfig.setAyuSaveMediaPublicGroups(it) }
+            )
+            body.addView(
+                BalgramSettingsUi.createSwitchRow(
+                    context = context,
+                    title = "В частных группах",
+                    checked = BalgramConfig.isAyuSaveMediaPrivateGroups(),
+                    showDivider = false
+                ) { BalgramConfig.setAyuSaveMediaPrivateGroups(it) }
+            )
+        }
+        BalgramSettingsUi.addCardWithEdges(container, mediaCard, topDp = 10f)
 
-            // 3. Appearance
-            replyAsQuoteRow -> {
-                val next = !BalgramConfig.isAyuReplyDeletedAsQuote()
-                BalgramConfig.setAyuReplyDeletedAsQuote(next)
-                (view as TextCheckCell).isChecked = next
+        // 3. Оформление удалённых
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Оформление удалённых"))
+        val appearCard = BalgramSettingsUi.createCard(context)
+        appearCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Ответ на удалённое цитатой",
+                checked = BalgramConfig.isAyuReplyDeletedAsQuote(),
+                showDivider = true
+            ) { BalgramConfig.setAyuReplyDeletedAsQuote(it) }
+        )
+        appearCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Значок корзины вместо «удалено»",
+                subtitle = "Отображается в превью выше",
+                checked = BalgramConfig.isAyuDeletedIconInsteadOfText(),
+                showDivider = true
+            ) {
+                BalgramConfig.setAyuDeletedIconInsteadOfText(it)
+                updateLivePreview(context)
             }
-            deletedAlphaRow -> {
+        )
+        appearCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = "Полупрозрачность удалённых",
+                value = "${BalgramConfig.getAyuDeletedAlphaPercent()}%",
+                valueColor = accent,
+                showDivider = true
+            ) {
                 AyuDialogs.showDeletedAlphaDialog(context, BalgramConfig.getAyuDeletedAlphaPercent()) { percent ->
                     BalgramConfig.setAyuDeletedAlphaPercent(percent)
-                    listAdapter?.notifyItemChanged(deletedAlphaRow)
+                    updateLivePreview(context)
+                    rebuildUi(context)
                 }
             }
-            deletedIconRow -> {
-                val next = !BalgramConfig.isAyuDeletedIconInsteadOfText()
-                BalgramConfig.setAyuDeletedIconInsteadOfText(next)
-                (view as TextCheckCell).isChecked = next
-            }
-            deletedColorRow -> {
+        )
+        appearCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = "Цвет метки удалённых",
+                value = AyuDialogs.formatHexColor(BalgramConfig.getAyuDeletedMarkColor()),
+                valueColor = BalgramConfig.getAyuDeletedMarkColor(),
+                showDivider = false
+            ) {
                 AyuDialogs.showColorPickerDialog(context, BalgramConfig.getAyuDeletedMarkColor()) { color ->
                     BalgramConfig.setAyuDeletedMarkColor(color)
-                    listAdapter?.notifyItemChanged(deletedColorRow)
+                    updateLivePreview(context)
+                    rebuildUi(context)
                 }
             }
+        )
+        BalgramSettingsUi.addCardWithEdges(container, appearCard)
 
-            // 4. Activity
-            saveLastSeenRow -> {
-                val next = !BalgramConfig.isAyuSaveLastSeen()
-                BalgramConfig.setAyuSaveLastSeen(next)
-                (view as TextCheckCell).isChecked = next
+        // 4. Конфиденциальность
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Конфиденциальность"))
+        val privacyCard = BalgramSettingsUi.createCard(context)
+        privacyCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Сохранять дату последнего посещения",
+                checked = BalgramConfig.isAyuSaveLastSeen(),
+                showDivider = true
+            ) { BalgramConfig.setAyuSaveLastSeen(it) }
+        )
+        privacyCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Сохранять дату прочтения",
+                checked = BalgramConfig.isAyuSaveReadDate(),
+                showDivider = true
+            ) { BalgramConfig.setAyuSaveReadDate(it) }
+        )
+        privacyCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Обходить запрет пересылки",
+                subtitle = "Копирование и пересылка из защищённых чатов",
+                checked = BalgramConfig.isAyuBypassNoForwards(),
+                iconRes = R.drawable.msg_forward,
+                iconTint = 0xFF10B981.toInt(),
+                showDivider = true
+            ) { BalgramConfig.setAyuBypassNoForwards(it) }
+        )
+        privacyCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Скрыть номер телефона",
+                subtitle = "Маскирует номер в профиле и настройках",
+                checked = BalgramConfig.isAyuHidePhoneNumber(),
+                iconRes = R.drawable.msg_secret,
+                iconTint = accent,
+                showDivider = true
+            ) {
+                BalgramConfig.setAyuHidePhoneNumber(it)
+                updateLivePreview(context)
             }
-            saveReadDateRow -> {
-                val next = !BalgramConfig.isAyuSaveReadDate()
-                BalgramConfig.setAyuSaveReadDate(next)
-                (view as TextCheckCell).isChecked = next
-            }
-
-            // 5. Protected chats
-            bypassNoForwardsRow -> {
-                val next = !BalgramConfig.isAyuBypassNoForwards()
-                BalgramConfig.setAyuBypassNoForwards(next)
-                (view as TextCheckCell).isChecked = next
-            }
-
-            // 6. Security
-            hidePhoneRow -> {
-                val next = !BalgramConfig.isAyuHidePhoneNumber()
-                BalgramConfig.setAyuHidePhoneNumber(next)
-                (view as TextCheckCell).isChecked = next
-            }
-            botAccountRow -> {
+        )
+        privacyCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = "Аккаунт для ботов",
+                value = botAccountLabel(),
+                valueColor = accent,
+                iconRes = R.drawable.msg_bot,
+                iconTint = 0xFF8B5CF6.toInt(),
+                showDivider = false
+            ) {
                 AyuDialogs.showBotAccountPickerDialog(context, BalgramConfig.getAyuBotAccount()) { acc ->
                     BalgramConfig.setAyuBotAccount(acc)
-                    listAdapter?.notifyItemChanged(botAccountRow)
+                    rebuildUi(context)
                 }
             }
+        )
+        BalgramSettingsUi.addCardWithEdges(container, privacyCard)
 
-            // Storage
-            clearDbRow -> {
+        // 5. Локальное хранилище
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Локальное хранилище"))
+        val storageCard = BalgramSettingsUi.createCard(context)
+        val statsTv = BalgramSettingsUi.createBodyText(context, buildStatsText(), 13f).apply {
+            setPadding(
+                AndroidUtilities.dp(16f),
+                AndroidUtilities.dp(12f),
+                AndroidUtilities.dp(16f),
+                AndroidUtilities.dp(12f)
+            )
+        }
+        statsTextView = statsTv
+        storageCard.addView(statsTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
+        storageCard.addView(BalgramSettingsUi.createDivider(context, 16f))
+        storageCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = "Очистить историю сообщений",
+                titleColor = BalgramSettingsUi.dangerColor(),
+                iconRes = R.drawable.msg_delete,
+                iconTint = BalgramSettingsUi.dangerColor(),
+                showChevron = false,
+                showDivider = true
+            ) {
                 AlertDialog.Builder(context)
-                    .setTitle("Очистить базу AyuGram?")
-                    .setMessage("Удалить все сохранённые удалённые сообщения, историю правок, даты прочтения и last seen?")
+                    .setTitle("Очистить историю сообщений?")
+                    .setMessage("Удалить все сохранённые удалённые сообщения, историю правок, даты прочтения и визитов?")
                     .setPositiveButton("Очистить") { _, _ ->
                         AyuMessageManager.clearDatabase()
-                        listAdapter?.notifyItemChanged(statsInfoRow)
-                        Toast.makeText(context, "База balgram_ayu.db очищена", Toast.LENGTH_SHORT).show()
+                        updateLivePreview(context)
+                        Toast.makeText(context, "История сообщений очищена", Toast.LENGTH_SHORT).show()
                     }
                     .setNegativeButton("Отмена", null)
                     .show()
             }
-            clearMediaRow -> {
+        )
+        storageCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = "Очистить кэш медиа",
+                titleColor = BalgramSettingsUi.dangerColor(),
+                iconRes = R.drawable.msg_clear,
+                iconTint = BalgramSettingsUi.dangerColor(),
+                showChevron = false,
+                showDivider = false
+            ) {
                 AyuMediaManager.clearCache()
-                listAdapter?.notifyItemChanged(statsInfoRow)
-                Toast.makeText(context, "Кэш медиа ayu_media очищен", Toast.LENGTH_SHORT).show()
+                updateLivePreview(context)
+                Toast.makeText(context, "Кэш медиа очищен", Toast.LENGTH_SHORT).show()
             }
-        }
-    }
+        )
+        BalgramSettingsUi.addCardWithEdges(container, storageCard)
 
-    private inner class ListAdapter(private val context: Context) : RecyclerListView.SelectionAdapter() {
-        private val TYPE_HEADER = 0
-        private val TYPE_CHECK = 1
-        private val TYPE_SETTINGS = 2
-        private val TYPE_SHADOW = 3
-        private val TYPE_INFO = 4
-
-        override fun getItemCount(): Int = rowCount
-
-        override fun isEnabled(holder: RecyclerView.ViewHolder): Boolean {
-            val type = getItemViewType(holder.adapterPosition)
-            return type == TYPE_CHECK || type == TYPE_SETTINGS
-        }
-
-        override fun getItemViewType(position: Int): Int {
-            return when (position) {
-                ghostHeaderRow, historyHeaderRow, historyMediaHeaderRow,
-                appearHeaderRow, activityHeaderRow, protectedHeaderRow,
-                securityHeaderRow, storageHeaderRow -> TYPE_HEADER
-
-                ghostShadowRow, historyShadowRow, appearShadowRow,
-                activityShadowRow, protectedShadowRow, securityShadowRow -> TYPE_SHADOW
-
-                delModeRow, delExceptionsRow, editModeRow, editExceptionsRow,
-                deletedAlphaRow, deletedColorRow, botAccountRow,
-                clearDbRow, clearMediaRow -> TYPE_SETTINGS
-
-                statsInfoRow -> TYPE_INFO
-                else -> TYPE_CHECK
-            }
-        }
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-            val view: View = when (viewType) {
-                TYPE_HEADER -> HeaderCell(context).apply {
-                    setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite))
-                }
-                TYPE_CHECK -> TextCheckCell(context).apply {
-                    setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite))
-                }
-                TYPE_SETTINGS -> TextSettingsCell(context).apply {
-                    setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite))
-                }
-                TYPE_SHADOW -> ShadowSectionCell(context)
-                else -> TextInfoPrivacyCell(context).apply {
-                    setPadding(
-                        AndroidUtilities.dp(21f),
-                        AndroidUtilities.dp(12f),
-                        AndroidUtilities.dp(21f),
-                        AndroidUtilities.dp(18f)
-                    )
-                }
-            }
-            view.layoutParams = RecyclerView.LayoutParams(
-                RecyclerView.LayoutParams.MATCH_PARENT,
-                RecyclerView.LayoutParams.WRAP_CONTENT
+        container.addView(
+            BalgramSettingsUi.createHintText(
+                context,
+                "Вся история сообщений и вложений хранится исключительно локально на этом устройстве и никуда не отправляется."
             )
-            return RecyclerListView.Holder(view)
-        }
-
-        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-            when (position) {
-                // Headers
-                ghostHeaderRow -> (holder.itemView as HeaderCell).setText("1. Режим призрака (Ghost Mode)")
-                historyHeaderRow -> (holder.itemView as HeaderCell).setText("2. История сообщений (balgram_ayu.db)")
-                historyMediaHeaderRow -> (holder.itemView as HeaderCell).setText("Сохранять медиа (ayu_media)")
-                appearHeaderRow -> (holder.itemView as HeaderCell).setText("3. Оформление удалённых")
-                activityHeaderRow -> (holder.itemView as HeaderCell).setText("4. Активность")
-                protectedHeaderRow -> (holder.itemView as HeaderCell).setText("5. Пересылка из защищённых чатов")
-                securityHeaderRow -> (holder.itemView as HeaderCell).setText("6. Защита")
-                storageHeaderRow -> (holder.itemView as HeaderCell).setText("Хранилище AyuGram")
-
-                // Ghost Mode checks
-                ghostEnabledRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Включить режим призрака", BalgramConfig.isAyuGhostEnabled(), true)
-                ghostDontReadMsgsRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Не отправлять «прочитано»", BalgramConfig.isAyuGhostDontReadMessages(), true)
-                ghostDontTypingRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Не отправлять «печатает» / запись", BalgramConfig.isAyuGhostDontSendTyping(), true)
-                ghostDontOnlineRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Не отправлять статус «в сети»", BalgramConfig.isAyuGhostDontSendOnline(), true)
-                ghostDontReadStoriesRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Не отправлять просмотр историй", BalgramConfig.isAyuGhostDontReadStories(), true)
-                ghostAskBeforeStoryRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Спрашивать перед открытием истории", BalgramConfig.isAyuGhostAskBeforeStory(), true)
-                ghostMarkReadOnInteractRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Отмечать прочитанным после взаимодействия", BalgramConfig.isAyuGhostMarkReadOnInteract(), true)
-                ghostSendSilentRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Отправлять без звука", BalgramConfig.isAyuGhostSendSilent(), true)
-                ghostSendScheduledRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Отправлять отложкой (+10 сек)", BalgramConfig.isAyuGhostSendScheduled(), false)
-
-                // History checks
-                saveDeletedRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Сохранять удалённые сообщения", BalgramConfig.isAyuSaveDeleted(), true)
-                saveDelPrivateRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Личные чаты", BalgramConfig.isAyuSaveDeletedPrivate(), true)
-                saveDelGroupsRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Группы", BalgramConfig.isAyuSaveDeletedGroups(), true)
-                saveDelChannelsRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Каналы", BalgramConfig.isAyuSaveDeletedChannels(), true)
-                saveDelBotMsgsRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Сообщения ботов", BalgramConfig.isAyuSaveDeletedBotMessages(), true)
-                saveDelBotChatsRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Чаты с ботами", BalgramConfig.isAyuSaveDeletedBotChats(), true)
-                delModeRow -> (holder.itemView as TextSettingsCell).setTextAndValue("Режим исключений (удалённые)", modeText(BalgramConfig.getAyuDeletedExcludeMode()), true)
-                delExceptionsRow -> (holder.itemView as TextSettingsCell).setTextAndValue("Исключения для удалённых", "${BalgramConfig.getAyuDeletedExceptions().size} чатов", true)
-                saveEditedRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Сохранять историю изменений", BalgramConfig.isAyuSaveEdited(), true)
-                editModeRow -> (holder.itemView as TextSettingsCell).setTextAndValue("Режим исключений (правки)", modeText(BalgramConfig.getAyuEditedExcludeMode()), true)
-                editExceptionsRow -> (holder.itemView as TextSettingsCell).setTextAndValue("Исключения для истории изменений", "${BalgramConfig.getAyuEditedExceptions().size} чатов", true)
-                saveInArchivedRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Сохранять в архивных чатах", BalgramConfig.isAyuSaveInArchived(), false)
-
-                // Media checks
-                saveMediaPrivateRow -> (holder.itemView as TextCheckCell).setTextAndCheck("В личных чатах", BalgramConfig.isAyuSaveMediaPrivate(), true)
-                saveMediaPubChannelsRow -> (holder.itemView as TextCheckCell).setTextAndCheck("В публичных каналах", BalgramConfig.isAyuSaveMediaPublicChannels(), true)
-                saveMediaPrivChannelsRow -> (holder.itemView as TextCheckCell).setTextAndCheck("В частных каналах", BalgramConfig.isAyuSaveMediaPrivateChannels(), true)
-                saveMediaPubGroupsRow -> (holder.itemView as TextCheckCell).setTextAndCheck("В публичных группах", BalgramConfig.isAyuSaveMediaPublicGroups(), true)
-                saveMediaPrivGroupsRow -> (holder.itemView as TextCheckCell).setTextAndCheck("В частных группах", BalgramConfig.isAyuSaveMediaPrivateGroups(), false)
-
-                // Appearance
-                replyAsQuoteRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Ответ на удалённое цитатой", BalgramConfig.isAyuReplyDeletedAsQuote(), true)
-                deletedAlphaRow -> (holder.itemView as TextSettingsCell).setTextAndValue("Полупрозрачность удалённых", "${BalgramConfig.getAyuDeletedAlphaPercent()}%", true)
-                deletedIconRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Значок корзины вместо «удалено»", BalgramConfig.isAyuDeletedIconInsteadOfText(), true)
-                deletedColorRow -> (holder.itemView as TextSettingsCell).setTextAndValue("Цвет метки удалённых", AyuDialogs.formatHexColor(BalgramConfig.getAyuDeletedMarkColor()), false)
-
-                // Activity
-                saveLastSeenRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Сохранять дату последнего посещения", BalgramConfig.isAyuSaveLastSeen(), true)
-                saveReadDateRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Сохранять дату прочтения", BalgramConfig.isAyuSaveReadDate(), false)
-
-                // Protected
-                bypassNoForwardsRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Обходить запрет пересылки (noforwards)", BalgramConfig.isAyuBypassNoForwards(), false)
-
-                // Security
-                hidePhoneRow -> (holder.itemView as TextCheckCell).setTextAndCheck("Скрыть номер телефона", BalgramConfig.isAyuHidePhoneNumber(), true)
-                botAccountRow -> (holder.itemView as TextSettingsCell).setTextAndValue("Аккаунт для ботов", botAccountLabel(), false)
-
-                // Storage
-                clearDbRow -> (holder.itemView as TextSettingsCell).setText("Очистить базу balgram_ayu.db", true)
-                clearMediaRow -> (holder.itemView as TextSettingsCell).setText("Очистить кэш медиа", false)
-                statsInfoRow -> (holder.itemView as TextInfoPrivacyCell).setText(buildStatsText())
-            }
-        }
+        )
     }
 }

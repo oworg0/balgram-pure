@@ -55,7 +55,7 @@ object TgWsProxyDiagnostics {
     private fun buildReport(): String {
         val sb = StringBuilder()
         val net = TgWsProxyNetworkMonitor.getSnapshot()
-        sb.appendLine("Статус TgWsProxy: ${TgWsProxyManager.getStatusSummary()}")
+        sb.appendLine("Статус встроенного прокси: ${TgWsProxyManager.getStatusSummary()}")
         sb.appendLine("Сеть: ${net.describe()}")
         sb.appendLine("Активный маршрут: ${TgWsProxyRoutes.activeRouteForNetwork(net).title}")
         sb.appendLine("Резервный маршрут: ${TgWsProxyRoutes.RouteMode.fromKey(BalgramConfig.getTgWsFallbackRoute()).title}")
