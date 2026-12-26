@@ -1966,10 +1966,10 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                 currentSheetAnimation.setInterpolator(CubicBezierInterpolator.DEFAULT);
             } else {
                 currentSheetAnimation.setDuration(openDuration);
-                currentSheetAnimation.setInterpolator(openInterpolator);
+                currentSheetAnimation.setInterpolator(com.balgram.pure.ui.theme.PureGraphicsHelper.getPanelInterpolator(openInterpolator));
             }
             currentSheetAnimation.setStartDelay(waitingKeyboard ? 0 : 20);
-            currentSheetAnimation.setInterpolator(openInterpolator);
+            currentSheetAnimation.setInterpolator(com.balgram.pure.ui.theme.PureGraphicsHelper.getPanelInterpolator(openInterpolator));
             int finalAccount = currentAccount;
             notificationsLocker.lock();
             currentSheetAnimation.addListener(new AnimatorListenerAdapter() {

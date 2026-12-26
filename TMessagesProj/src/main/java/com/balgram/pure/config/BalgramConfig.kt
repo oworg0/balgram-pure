@@ -164,6 +164,9 @@ object BalgramConfig {
     const val KEY_INPUT_BG_STYLE = "pure_input_bg_style"
     const val KEY_INPUT_BG_ALPHA = "pure_input_bg_alpha"
     const val KEY_INPUT_BG_RADIUS = "pure_input_bg_radius"
+    const val KEY_INPUT_BG_MEDIA_PATH = "pure_input_bg_media_path"
+    const val KEY_INPUT_BG_MEDIA_IS_VIDEO = "pure_input_bg_media_is_video"
+    const val KEY_INPUT_BG_DIM_PERCENT = "pure_input_bg_dim_percent"
 
     const val KEY_HIDE_STORIES_PANEL = "pure_hide_stories_panel"
     const val KEY_AVATAR_RADIUS_PERCENT = "pure_avatar_radius_percent"
@@ -173,11 +176,18 @@ object BalgramConfig {
     const val KEY_DIALOGS_HEADER_TITLE = "pure_dialogs_header_title"
 
     const val KEY_ANIM_SCREEN_TRANSITIONS = "pure_anim_screen_transitions"
+    const val KEY_ANIM_TRANSITION_TYPE = "pure_anim_transition_type"
     const val KEY_ANIM_MESSAGE_APPEAR = "pure_anim_message_appear"
     const val KEY_ANIM_AUTOPLAY_MEDIA = "pure_anim_autoplay_media"
     const val KEY_ANIM_UI_BLUR = "pure_anim_ui_blur"
     const val KEY_ANIM_SPRING_SCROLL = "pure_anim_spring_scroll"
+    const val KEY_ANIM_SPRING_PHYSICS = "pure_anim_spring_physics"
     const val KEY_ANIM_SPEED_PERCENT = "pure_anim_speed_percent"
+
+    const val KEY_EFFECT_DISABLE_MSG_REACTIONS = "pure_effect_disable_msg_reactions"
+    const val KEY_EFFECT_DISABLE_PARTICLES = "pure_effect_disable_particles"
+    const val KEY_EFFECT_DISABLE_ANIMATED_BG = "pure_effect_disable_animated_bg"
+    const val KEY_EFFECT_DISABLE_PARALLAX = "pure_effect_disable_parallax"
 
     const val KEY_PERF_CLASS_OVERRIDE = "pure_perf_class_override"
 
@@ -188,6 +198,7 @@ object BalgramConfig {
 
     const val DEFAULT_INPUT_BG_ALPHA = 82
     const val DEFAULT_INPUT_BG_RADIUS = 22
+    const val DEFAULT_INPUT_BG_DIM_PERCENT = 35
     const val DEFAULT_AVATAR_RADIUS_PERCENT = 100
     const val DEFAULT_ANIM_SPEED_PERCENT = 100
 
@@ -300,6 +311,72 @@ object BalgramConfig {
 
     // --- Stage 4: Extra Privacy key ---
     const val KEY_HIDE_BOTS_IN_BLOCKED = "pure_hide_bots_in_blocked"
+
+    // --- Stage 5.2: Speech (STT & TTS) keys ---
+    const val KEY_STT_ENABLED = "stt_enabled"
+    const val KEY_STT_ENGINE = "stt_engine"
+    const val KEY_STT_GROQ_API_KEY = "stt_groq_api_key"
+    const val KEY_STT_GROQ_MODEL = "stt_groq_model"
+    const val KEY_STT_LANGUAGE = "stt_language"
+    const val KEY_STT_LOCAL_MODEL_PATH = "stt_local_model_path"
+    const val KEY_STT_LOCAL_MODEL_NAME = "stt_local_model_name"
+
+    const val KEY_TTS_ENABLED = "tts_enabled"
+    const val KEY_TTS_VOICE_NAME = "tts_voice_name"
+    const val KEY_TTS_SPEECH_RATE_PERCENT = "tts_speech_rate_percent"
+    const val KEY_TTS_PITCH_PERCENT = "tts_pitch_percent"
+
+    const val DEFAULT_TTS_RATE_PERCENT = 100
+    const val DEFAULT_TTS_PITCH_PERCENT = 100
+
+    enum class SttEngine(val key: String, val title: String, val subtitle: String) {
+        GROQ("groq", "Groq Whisper API", "Быстрая облачная расшифровка через Whisper"),
+        LOCAL("local", "Локальный движок", "Системный распознаватель / локальная модель .bin");
+
+        companion object {
+            @JvmStatic
+            fun fromKey(key: String?): SttEngine =
+                values().firstOrNull { it.key == key } ?: GROQ
+        }
+    }
+
+    enum class SttGroqModel(val id: String, val title: String) {
+        TURBO("whisper-large-v3-turbo", "whisper-large-v3-turbo"),
+        V3("whisper-large-v3", "whisper-large-v3");
+
+        companion object {
+            @JvmStatic
+            fun fromId(id: String?): SttGroqModel =
+                values().firstOrNull { it.id == id } ?: TURBO
+        }
+    }
+
+    enum class SttLanguage(val code: String, val title: String) {
+        AUTO("auto", "Авто"),
+        RU("ru", "Русский"),
+        EN("en", "Английский");
+
+        companion object {
+            @JvmStatic
+            fun fromCode(code: String?): SttLanguage =
+                values().firstOrNull { it.code == code } ?: AUTO
+        }
+    }
+
+    enum class ScreenTransitionType(val key: String, val title: String, val subtitle: String) {
+        STANDARD("standard", "Стандартный", "Классический переход Telegram"),
+        IOS("ios", "iOS", "Плавный сдвиг с параллаксом"),
+        FADE("fade", "Растворение", "Мягкое появление и затухание"),
+        SCALE("scale", "Масштабирование", "Плавное увеличение и растворение"),
+        SLIDE_UP("slide_up", "Выезд снизу", "Подъём экрана снизу вверх"),
+        NONE("none", "Без анимации", "Мгновенная смена экранов");
+
+        companion object {
+            @JvmStatic
+            fun fromKey(key: String?): ScreenTransitionType =
+                values().firstOrNull { it.key == key } ?: STANDARD
+        }
+    }
 
     // --- Stage 5.1: AI Assistant keys ---
     const val KEY_AI_ENABLED = "ai_enabled"
@@ -526,7 +603,8 @@ object BalgramConfig {
         STOCK("stock", "Стоковый", "Стандартный фон выбранного режима"),
         FROSTED("frosted", "Полупрозрачный / матовый", "Мягкая матовая подложка под тему"),
         CONTRAST("contrast", "Контрастный", "Плотная выделенная капсула ввода"),
-        TRANSPARENT("transparent", "Прозрачный", "Минимальная заметность поля ввода");
+        TRANSPARENT("transparent", "Прозрачный", "Минимальная заметность поля ввода"),
+        CUSTOM_MEDIA("custom_media", "Своё фото или видео", "Фото или зацикленное видео без звука");
 
         companion object {
             @JvmStatic
@@ -1424,6 +1502,29 @@ object BalgramConfig {
     @JvmStatic
     fun setInputBgRadiusDp(radiusDp: Int) = setInt(KEY_INPUT_BG_RADIUS, radiusDp.coerceIn(4, 28))
 
+    @JvmStatic
+    fun getInputBgMediaPath(): String =
+        if (isInitialized()) getString(KEY_INPUT_BG_MEDIA_PATH, "").trim() else ""
+
+    @JvmStatic
+    fun setInputBgMediaPath(path: String) = setString(KEY_INPUT_BG_MEDIA_PATH, path.trim())
+
+    @JvmStatic
+    fun isInputBgMediaVideo(): Boolean =
+        if (isInitialized()) getBoolean(KEY_INPUT_BG_MEDIA_IS_VIDEO, false) else false
+
+    @JvmStatic
+    fun setInputBgMediaVideo(isVideo: Boolean) = setBoolean(KEY_INPUT_BG_MEDIA_IS_VIDEO, isVideo)
+
+    @JvmStatic
+    fun getInputBgDimPercent(): Int {
+        val raw = if (isInitialized()) getInt(KEY_INPUT_BG_DIM_PERCENT, DEFAULT_INPUT_BG_DIM_PERCENT) else DEFAULT_INPUT_BG_DIM_PERCENT
+        return raw.coerceIn(0, 90)
+    }
+
+    @JvmStatic
+    fun setInputBgDimPercent(percent: Int) = setInt(KEY_INPUT_BG_DIM_PERCENT, percent.coerceIn(0, 90))
+
     // --- Typed Stage 3.2: Interface Tweaks (item 14) ---
     @JvmStatic
     fun isHideStoriesPanel(): Boolean =
@@ -1480,6 +1581,15 @@ object BalgramConfig {
     fun setAnimScreenTransitions(value: Boolean) = setBoolean(KEY_ANIM_SCREEN_TRANSITIONS, value)
 
     @JvmStatic
+    fun getAnimTransitionType(): ScreenTransitionType {
+        val raw = if (isInitialized()) getString(KEY_ANIM_TRANSITION_TYPE, ScreenTransitionType.STANDARD.key) else ScreenTransitionType.STANDARD.key
+        return ScreenTransitionType.fromKey(raw)
+    }
+
+    @JvmStatic
+    fun setAnimTransitionType(type: ScreenTransitionType) = setString(KEY_ANIM_TRANSITION_TYPE, type.key)
+
+    @JvmStatic
     fun isAnimMessageAppear(): Boolean =
         if (isInitialized()) getBoolean(KEY_ANIM_MESSAGE_APPEAR, true) else true
 
@@ -1506,6 +1616,41 @@ object BalgramConfig {
 
     @JvmStatic
     fun setAnimSpringScroll(value: Boolean) = setBoolean(KEY_ANIM_SPRING_SCROLL, value)
+
+    @JvmStatic
+    fun isAnimSpringPhysics(): Boolean =
+        if (isInitialized()) getBoolean(KEY_ANIM_SPRING_PHYSICS, false) else false
+
+    @JvmStatic
+    fun setAnimSpringPhysics(value: Boolean) = setBoolean(KEY_ANIM_SPRING_PHYSICS, value)
+
+    @JvmStatic
+    fun isEffectDisableMsgReactions(): Boolean =
+        if (isInitialized()) getBoolean(KEY_EFFECT_DISABLE_MSG_REACTIONS, false) else false
+
+    @JvmStatic
+    fun setEffectDisableMsgReactions(value: Boolean) = setBoolean(KEY_EFFECT_DISABLE_MSG_REACTIONS, value)
+
+    @JvmStatic
+    fun isEffectDisableParticles(): Boolean =
+        if (isInitialized()) getBoolean(KEY_EFFECT_DISABLE_PARTICLES, false) else false
+
+    @JvmStatic
+    fun setEffectDisableParticles(value: Boolean) = setBoolean(KEY_EFFECT_DISABLE_PARTICLES, value)
+
+    @JvmStatic
+    fun isEffectDisableAnimatedBg(): Boolean =
+        if (isInitialized()) getBoolean(KEY_EFFECT_DISABLE_ANIMATED_BG, false) else false
+
+    @JvmStatic
+    fun setEffectDisableAnimatedBg(value: Boolean) = setBoolean(KEY_EFFECT_DISABLE_ANIMATED_BG, value)
+
+    @JvmStatic
+    fun isEffectDisableParallax(): Boolean =
+        if (isInitialized()) getBoolean(KEY_EFFECT_DISABLE_PARALLAX, false) else false
+
+    @JvmStatic
+    fun setEffectDisableParallax(value: Boolean) = setBoolean(KEY_EFFECT_DISABLE_PARALLAX, value)
 
     @JvmStatic
     fun getAnimSpeedPercent(): Int {
@@ -2282,4 +2427,88 @@ object BalgramConfig {
 
     @JvmStatic
     fun getAiTemperature(): Float = getAiTemperaturePercent() / 100f
+
+    // --- Typed Stage 5.2: Speech (STT & TTS) ---
+    @JvmStatic
+    fun isSttEnabled(): Boolean =
+        if (isInitialized()) getBoolean(KEY_STT_ENABLED, false) else false
+
+    @JvmStatic
+    fun setSttEnabled(value: Boolean) = setBoolean(KEY_STT_ENABLED, value)
+
+    @JvmStatic
+    fun getSttEngine(): SttEngine =
+        if (isInitialized()) SttEngine.fromKey(getString(KEY_STT_ENGINE, SttEngine.GROQ.key)) else SttEngine.GROQ
+
+    @JvmStatic
+    fun setSttEngine(engine: SttEngine) = setString(KEY_STT_ENGINE, engine.key)
+
+    @JvmStatic
+    fun getSttGroqApiKey(): String =
+        if (isInitialized()) getString(KEY_STT_GROQ_API_KEY, "").trim() else ""
+
+    @JvmStatic
+    fun setSttGroqApiKey(key: String) = setString(KEY_STT_GROQ_API_KEY, key.trim())
+
+    @JvmStatic
+    fun getSttGroqModel(): SttGroqModel =
+        if (isInitialized()) SttGroqModel.fromId(getString(KEY_STT_GROQ_MODEL, SttGroqModel.TURBO.id)) else SttGroqModel.TURBO
+
+    @JvmStatic
+    fun setSttGroqModel(model: SttGroqModel) = setString(KEY_STT_GROQ_MODEL, model.id)
+
+    @JvmStatic
+    fun getSttLanguage(): SttLanguage =
+        if (isInitialized()) SttLanguage.fromCode(getString(KEY_STT_LANGUAGE, SttLanguage.AUTO.code)) else SttLanguage.AUTO
+
+    @JvmStatic
+    fun setSttLanguage(language: SttLanguage) = setString(KEY_STT_LANGUAGE, language.code)
+
+    @JvmStatic
+    fun getSttLocalModelPath(): String =
+        if (isInitialized()) getString(KEY_STT_LOCAL_MODEL_PATH, "").trim() else ""
+
+    @JvmStatic
+    fun setSttLocalModelPath(path: String) = setString(KEY_STT_LOCAL_MODEL_PATH, path.trim())
+
+    @JvmStatic
+    fun getSttLocalModelName(): String =
+        if (isInitialized()) getString(KEY_STT_LOCAL_MODEL_NAME, "").trim() else ""
+
+    @JvmStatic
+    fun setSttLocalModelName(name: String) = setString(KEY_STT_LOCAL_MODEL_NAME, name.trim())
+
+    @JvmStatic
+    fun isTtsEnabled(): Boolean =
+        if (isInitialized()) getBoolean(KEY_TTS_ENABLED, false) else false
+
+    @JvmStatic
+    fun setTtsEnabled(value: Boolean) = setBoolean(KEY_TTS_ENABLED, value)
+
+    @JvmStatic
+    fun getTtsVoiceName(): String =
+        if (isInitialized()) getString(KEY_TTS_VOICE_NAME, "").trim() else ""
+
+    @JvmStatic
+    fun setTtsVoiceName(name: String) = setString(KEY_TTS_VOICE_NAME, name.trim())
+
+    @JvmStatic
+    fun getTtsSpeechRatePercent(): Int =
+        if (isInitialized()) getInt(KEY_TTS_SPEECH_RATE_PERCENT, DEFAULT_TTS_RATE_PERCENT).coerceIn(50, 200) else DEFAULT_TTS_RATE_PERCENT
+
+    @JvmStatic
+    fun setTtsSpeechRatePercent(percent: Int) = setInt(KEY_TTS_SPEECH_RATE_PERCENT, percent.coerceIn(50, 200))
+
+    @JvmStatic
+    fun getTtsSpeechRate(): Float = getTtsSpeechRatePercent() / 100f
+
+    @JvmStatic
+    fun getTtsPitchPercent(): Int =
+        if (isInitialized()) getInt(KEY_TTS_PITCH_PERCENT, DEFAULT_TTS_PITCH_PERCENT).coerceIn(50, 150) else DEFAULT_TTS_PITCH_PERCENT
+
+    @JvmStatic
+    fun setTtsPitchPercent(percent: Int) = setInt(KEY_TTS_PITCH_PERCENT, percent.coerceIn(50, 150))
+
+    @JvmStatic
+    fun getTtsPitch(): Float = getTtsPitchPercent() / 100f
 }

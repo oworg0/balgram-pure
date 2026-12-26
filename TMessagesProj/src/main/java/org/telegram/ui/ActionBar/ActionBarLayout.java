@@ -1841,6 +1841,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         containerViewBack.setAlpha(1.0f);
         containerViewBack.setScaleX(1.0f);
         containerViewBack.setScaleY(1.0f);
+        com.balgram.pure.ui.theme.PureGraphicsHelper.resetTransitionViews(containerView, containerViewBack);
     }
 
     public BaseFragment getLastFragment() {
@@ -1921,6 +1922,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             fragment.detachSheets();
         }
         containerViewBack.setVisibility(View.INVISIBLE);
+        com.balgram.pure.ui.theme.PureGraphicsHelper.resetTransitionViews(containerView, containerViewBack);
     }
 
     private void startLayoutAnimation(final boolean open, final boolean first, final boolean preview) {
@@ -1947,7 +1949,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                 }
                 lastFrameTime = newTime;
                 float duration = preview && open ? 190.0f : 150.0f;
-                duration = com.balgram.pure.ui.theme.PureGraphicsHelper.scaleAnimationDurationFloat(duration);
+                duration = com.balgram.pure.ui.theme.PureGraphicsHelper.getTransitionDurationFloat(open, preview, duration);
                 animationProgress += dt / duration;
                 if (animationProgress > 1.0f) {
                     animationProgress = 1.0f;
@@ -1990,9 +1992,11 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                         interpolated = CubicBezierInterpolator.EASE_OUT_QUINT.getInterpolation(animationProgress);
                     }
                 } else {
-                    interpolated = decelerateInterpolator.getInterpolation(animationProgress);
+                    interpolated = com.balgram.pure.ui.theme.PureGraphicsHelper.getTransitionInterpolator(decelerateInterpolator).getInterpolation(animationProgress);
                 }
-                if (open) {
+                if (!preview && com.balgram.pure.ui.theme.PureGraphicsHelper.applyScreenTransitionFrame(open, containerView, containerViewBack, interpolated)) {
+                    // handled by balGram Pure transition mode
+                } else if (open) {
                     float clampedInterpolated = MathUtils.clamp(interpolated, 0, 1);
                     containerView.setAlpha(clampedInterpolated);
                     if (preview) {
@@ -2583,6 +2587,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         fragmentsStack.remove(fragment);
         containerViewBack.setVisibility(View.INVISIBLE);
         containerViewBack.setTranslationY(0);
+        com.balgram.pure.ui.theme.PureGraphicsHelper.resetTransitionViews(containerView, containerViewBack);
         bringChildToFront(containerView);
         if (sheetContainer != null) {
             bringChildToFront(sheetContainer);

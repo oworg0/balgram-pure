@@ -33,11 +33,16 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
     private WindowInsetsProvider windowInsetsProvider;
 
     private final View fadeView;
+    private final com.balgram.pure.ui.chat.InputBgMediaView inputBgMediaView;
     private final FrameLayout inputIslandBubbleContainer;
     private final FrameLayout inAppKeyboardBubbleContainer;
 
     public ChatInputViewsContainer(@NonNull Context context) {
         super(context);
+
+        inputBgMediaView = new com.balgram.pure.ui.chat.InputBgMediaView(context);
+        addView(inputBgMediaView,
+            LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT));
 
         inputIslandBubbleContainer = new FrameLayout(context);
         addView(inputIslandBubbleContainer,
@@ -288,6 +293,13 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
         blurredBackgroundDrawable.setBounds(tmpRect);
         if (drawInputBackground) {
             float extraA = (inputBubbleBaseAlpha * inputBubbleExtraAlpha) / 255f;
+            if (com.balgram.pure.ui.chat.InputBgMediaManager.isCustomMediaActive()) {
+                float rPx = org.telegram.messenger.AndroidUtilities.dpf2(com.balgram.pure.config.BalgramConfig.getInputBgRadiusDp());
+                inputBgMediaView.syncBoundsAndStyle(tmpRect.left, tmpRect.top, tmpRect.right, tmpRect.bottom, rPx, extraA);
+                if (inputBgMediaView.getVisibility() != VISIBLE) inputBgMediaView.setVisibility(VISIBLE);
+            } else if (inputBgMediaView.getVisibility() != GONE) {
+                inputBgMediaView.setVisibility(GONE);
+            }
             if (com.balgram.pure.ui.theme.PureGraphicsHelper.drawInputBackground(canvas, tmpRect, extraA)) {
                 // custom background drawn
             } else if (com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
@@ -304,6 +316,8 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
             } else {
                 blurredBackgroundDrawable.draw(canvas);
             }
+        } else if (inputBgMediaView.getVisibility() != GONE) {
+            inputBgMediaView.setVisibility(GONE);
         }
         if (dictationDrawer != null && drawInputBackground) { // [DICTATION] glow above the island's glass, under its content
             dictationDrawer.draw(canvas, blurredBackgroundDrawable.getPaddedBounds());
@@ -399,6 +413,14 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
         }
     }
 
+
+    public void setInputBgPaused(boolean paused) {
+        inputBgMediaView.setPaused(paused);
+    }
+
+    public void releaseInputBg() {
+        inputBgMediaView.release();
+    }
 
     private boolean captured;
 

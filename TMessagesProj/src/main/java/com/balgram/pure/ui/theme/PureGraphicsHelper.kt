@@ -219,6 +219,11 @@ object PureGraphicsHelper {
                 )
                 ColorUtils.setAlphaComponent(fillBase, subtleAlpha) to stroke
             }
+            InputBgStyle.CUSTOM_MEDIA -> {
+                val fillBase = if (isDark) 0xFF1A1A1D.toInt() else 0xFFEAECEF.toInt()
+                val stroke = ColorUtils.setAlphaComponent(accent, (alpha * 0.25f).toInt())
+                ColorUtils.setAlphaComponent(fillBase, alpha) to stroke
+            }
         }
     }
 
@@ -226,6 +231,30 @@ object PureGraphicsHelper {
     fun drawInputBackground(canvas: Canvas, bounds: Rect, extraAlpha: Float = 1f): Boolean {
         val style = BalgramConfig.getInputBgStyle()
         if (style == InputBgStyle.STOCK) return false
+        if (style == InputBgStyle.CUSTOM_MEDIA) {
+            if (com.balgram.pure.ui.chat.InputBgMediaManager.isCustomMediaActive()) {
+                // Media is rendered in InputBgMediaView beneath the input field; draw subtle rim only.
+                val radius = AndroidUtilities.dpf2(BalgramConfig.getInputBgRadiusDp().toFloat())
+                tmpRectF.set(bounds)
+                val clampedRadius = radius.coerceAtMost(tmpRectF.height() / 2f)
+                val isDark = PureThemeManager.isDarkThemeOverride() ?: Theme.isCurrentThemeDark()
+                val rimAlpha = ((if (isDark) 0x28 else 0x1A) * extraAlpha).toInt().coerceIn(0, 255)
+                if (rimAlpha > 0) {
+                    val sw = AndroidUtilities.dpf2(0.8f)
+                    strokePaint.strokeWidth = sw
+                    strokePaint.color = ColorUtils.setAlphaComponent(if (isDark) Color.WHITE else Color.BLACK, rimAlpha)
+                    tmpRectF.inset(sw / 2f, sw / 2f)
+                    canvas.drawRoundRect(
+                        tmpRectF,
+                        (clampedRadius - sw / 2f).coerceAtLeast(0f),
+                        (clampedRadius - sw / 2f).coerceAtLeast(0f),
+                        strokePaint
+                    )
+                }
+                return true
+            }
+            return false
+        }
 
         val (fillColor, strokeColor) = createInputBgColors(style, BalgramConfig.getInputBgAlphaPercent())
         val radius = AndroidUtilities.dpf2(BalgramConfig.getInputBgRadiusDp().toFloat())
@@ -332,6 +361,7 @@ object PureGraphicsHelper {
     @JvmStatic
     fun areScreenTransitionsEnabled(): Boolean {
         if (BalgramConfig.getAnimSpeedPercent() == 0) return false
+        if (BalgramConfig.getAnimTransitionType() == BalgramConfig.ScreenTransitionType.NONE) return false
         return BalgramConfig.isAnimScreenTransitions()
     }
 
@@ -342,7 +372,41 @@ object PureGraphicsHelper {
     }
 
     @JvmStatic
-    fun isSpringScrollEnabled(): Boolean = BalgramConfig.isAnimSpringScroll()
+    fun isSpringScrollEnabled(): Boolean =
+        BalgramConfig.isAnimSpringScroll() || BalgramConfig.isAnimSpringPhysics()
+
+    @JvmStatic
+    fun isWallpaperParallaxAllowed(): Boolean =
+        !BalgramConfig.isInitialized() || !BalgramConfig.isEffectDisableParallax()
+
+    @JvmStatic
+    fun getTransitionInterpolator(fallback: android.view.animation.Interpolator): android.view.animation.Interpolator =
+        PureSpringHelper.getTransitionInterpolator(fallback)
+
+    @JvmStatic
+    fun getPanelInterpolator(fallback: android.view.animation.Interpolator): android.view.animation.Interpolator =
+        PureSpringHelper.getPanelInterpolator(fallback)
+
+    @JvmStatic
+    fun getPopupInterpolator(fallback: android.view.animation.Interpolator): android.view.animation.Interpolator =
+        PureSpringHelper.getPopupInterpolator(fallback)
+
+    @JvmStatic
+    fun getTransitionDurationFloat(open: Boolean, preview: Boolean, fallbackMs: Float): Float =
+        scaleAnimationDurationFloat(PureSpringHelper.getTransitionDurationMs(open, preview, fallbackMs))
+
+    @JvmStatic
+    fun applyScreenTransitionFrame(
+        open: Boolean,
+        containerView: android.view.View,
+        containerViewBack: android.view.View,
+        interpolated: Float
+    ): Boolean = PureSpringHelper.applyScreenTransitionFrame(open, containerView, containerViewBack, interpolated)
+
+    @JvmStatic
+    fun resetTransitionViews(containerView: android.view.View?, containerViewBack: android.view.View?) {
+        PureSpringHelper.resetTransitionViews(containerView, containerViewBack)
+    }
 
     @JvmStatic
     fun scaleAnimationDuration(baseMs: Long): Long {
@@ -367,15 +431,31 @@ object PureGraphicsHelper {
     }
 
     @JvmStatic
+    fun filterAllowedLiteModeFlags(flag: Int): Int {
+        if (!BalgramConfig.isInitialized()) return flag
+        var result = flag
+        if (!BalgramConfig.isAnimUiBlur()) {
+            result = result and LiteMode.FLAG_CHAT_BLUR.inv()
+            result = result and LiteMode.FLAG_LIQUID_GLASS.inv()
+        }
+        if (!BalgramConfig.isAnimAutoplayMedia()) {
+            result = result and (LiteMode.FLAGS_ANIMATED_STICKERS or LiteMode.FLAGS_ANIMATED_EMOJI).inv()
+        }
+        if (BalgramConfig.isEffectDisableMsgReactions()) {
+            result = result and (LiteMode.FLAG_ANIMATED_EMOJI_REACTIONS or LiteMode.FLAG_ANIMATED_EMOJI_CHAT).inv()
+        }
+        if (BalgramConfig.isEffectDisableParticles()) {
+            result = result and (LiteMode.FLAG_PARTICLES or LiteMode.FLAG_CHAT_SPOILER or LiteMode.FLAG_CHAT_THANOS).inv()
+        }
+        if (BalgramConfig.isEffectDisableAnimatedBg()) {
+            result = result and LiteMode.FLAG_CHAT_BACKGROUND.inv()
+        }
+        return result
+    }
+
+    @JvmStatic
     fun isLiteModeFlagAllowed(flag: Int): Boolean {
-        if ((flag and LiteMode.FLAG_CHAT_BLUR) != 0 && !BalgramConfig.isAnimUiBlur()) {
-            return false
-        }
-        val animMediaFlags = LiteMode.FLAGS_ANIMATED_STICKERS or LiteMode.FLAGS_ANIMATED_EMOJI
-        if ((flag and animMediaFlags) != 0 && !BalgramConfig.isAnimAutoplayMedia()) {
-            return false
-        }
-        return true
+        return filterAllowedLiteModeFlags(flag) != 0
     }
 
     // --- Item 16: Performance Class ---

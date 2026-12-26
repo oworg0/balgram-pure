@@ -2,11 +2,14 @@ package com.balgram.pure.ui
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -44,6 +47,9 @@ class InterfaceTweaksActivity : BaseFragment() {
     private var previewAvatarValueText: TextView? = null
     private var previewSectionValueText: TextView? = null
     private var previewOuterCard: LinearLayout? = null
+    private var previewHeaderContainer: FrameLayout? = null
+    private var previewHeaderTitle: TextView? = null
+    private var previewHeaderDivider: View? = null
 
     private var headerExpanded = false
     private var chatListExpanded = false
@@ -134,7 +140,11 @@ class InterfaceTweaksActivity : BaseFragment() {
                     title = "Заголовок по центру",
                     checked = BalgramConfig.isCenterTitle(),
                     showDivider = true
-                ) { BalgramConfig.setCenterTitle(it) }
+                ) {
+                    BalgramConfig.setCenterTitle(it)
+                    refreshHeaderPreviewOnly()
+                    PureGraphicsHelper.notifyUiReload(false)
+                }
             )
             body.addView(
                 BalgramSettingsUi.createSwitchRow(
@@ -142,7 +152,11 @@ class InterfaceTweaksActivity : BaseFragment() {
                     title = "Размытие шапки и блик",
                     checked = BalgramConfig.isGlassStrokeHeaderBlur(),
                     showDivider = false
-                ) { BalgramConfig.setGlassStrokeHeaderBlur(it) }
+                ) {
+                    BalgramConfig.setGlassStrokeHeaderBlur(it)
+                    refreshHeaderPreviewOnly()
+                    PureGraphicsHelper.notifyUiReload(false)
+                }
             )
         }
         BalgramSettingsUi.addCardWithEdges(container, headerCard, topDp = 12f)
@@ -185,23 +199,52 @@ class InterfaceTweaksActivity : BaseFragment() {
                     title = "Минималистичные бейджи",
                     subtitle = "Verified, Bot, Scam, Fake, GiD",
                     checked = BalgramConfig.isMinimalBadgesEnabled(),
-                    showDivider = true
+                    showDivider = false
                 ) {
                     BalgramConfig.setMinimalBadgesEnabled(it)
                     notifyAndRebuild(context)
                 }
             )
+
+            // Distinct visual separation for standalone "Линия после закреплённых" switch
+            body.addView(BalgramSettingsUi.createDivider(context, 0f))
+            body.addView(View(context).apply {
+                setBackgroundColor(PureThemePalette.withAlpha(BalgramSettingsUi.screenBackgroundColor(), 0xB8))
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(8f)))
+            body.addView(BalgramSettingsUi.createDivider(context, 0f))
+
             body.addView(
                 BalgramSettingsUi.createSwitchRow(
                     context = context,
                     title = "Линия после закреплённых",
+                    subtitle = "Отделяет закреплённые чаты от остальных",
                     checked = BalgramConfig.isPinnedChatsSeparatorEnabled(),
-                    showDivider = true
+                    showDivider = false
                 ) {
                     BalgramConfig.setPinnedChatsSeparatorEnabled(it)
                     notifyAndRebuild(context)
                 }
             )
+
+            // Dedicated subsection header separating radio group from the toggle above
+            body.addView(BalgramSettingsUi.createDivider(context, 0f))
+            body.addView(View(context).apply {
+                setBackgroundColor(PureThemePalette.withAlpha(BalgramSettingsUi.screenBackgroundColor(), 0xB8))
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(8f)))
+            body.addView(BalgramSettingsUi.createDivider(context, 0f))
+
+            body.addView(TextView(context).apply {
+                text = "Разделители чатов"
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f)
+                typeface = AndroidUtilities.bold()
+                setTextColor(accent)
+                setPadding(
+                    AndroidUtilities.dp(16f),
+                    AndroidUtilities.dp(11f),
+                    AndroidUtilities.dp(16f),
+                    AndroidUtilities.dp(4f)
+                )
+            })
             val currentDivider = BalgramConfig.getDialogDividerStyle()
             DialogDividerStyle.values().forEachIndexed { idx, style ->
                 body.addView(
@@ -458,8 +501,22 @@ class InterfaceTweaksActivity : BaseFragment() {
             if (divStyle == DialogDividerStyle.SPACING) {
                 setPadding(AndroidUtilities.dp(6f), AndroidUtilities.dp(6f), AndroidUtilities.dp(6f), AndroidUtilities.dp(6f))
             }
+            if (!BalgramSettingsUi.isOldClassic()) {
+                clipToOutline = true
+            }
         }
         previewOuterCard = outer
+
+        // Compact live mini-header (ActionBar) reflecting "Верхняя панель и заголовок"
+        val miniHeader = buildMiniHeaderPreview(context, divStyle == DialogDividerStyle.SPACING, secRadius)
+        outer.addView(miniHeader)
+        val headerDivider = BalgramSettingsUi.createDivider(context, 0f)
+        previewHeaderDivider = headerDivider
+        outer.addView(headerDivider)
+        if (divStyle == DialogDividerStyle.SPACING) {
+            outer.addView(View(context), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(6f)))
+        }
+        refreshHeaderPreviewOnly()
 
         val avatarSizeDp = if (compact) 42f else 48f
         val avatarRadiusDp = PureGraphicsHelper.resolveAvatarRadiusDp(avatarSizeDp, avatarPct)
@@ -749,6 +806,139 @@ class InterfaceTweaksActivity : BaseFragment() {
             })
         }
         return outer
+    }
+
+    private fun buildMiniHeaderPreview(
+        context: Context,
+        spacingMode: Boolean,
+        secRadius: Float
+    ): FrameLayout {
+        val textPrimary = BalgramSettingsUi.textPrimary()
+        val textSecondary = BalgramSettingsUi.textSecondary()
+
+        val header = FrameLayout(context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                AndroidUtilities.dp(46f)
+            )
+            if (spacingMode) {
+                clipToOutline = true
+            }
+        }
+        previewHeaderContainer = header
+
+        // Clean 3-line menu icon
+        val menuIcon = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            for (i in 0 until 3) {
+                addView(View(context).apply {
+                    background = PureDrawableFactory.createPill(textPrimary, 1f)
+                }, LinearLayout.LayoutParams(AndroidUtilities.dp(16f), AndroidUtilities.dpf2(1.8f).toInt().coerceAtLeast(2)).apply {
+                    if (i > 0) topMargin = AndroidUtilities.dp(3.5f)
+                })
+            }
+        }
+        header.addView(menuIcon, FrameLayout.LayoutParams(
+            AndroidUtilities.dp(32f),
+            AndroidUtilities.dp(32f),
+            Gravity.START or Gravity.CENTER_VERTICAL
+        ).apply { leftMargin = AndroidUtilities.dp(10f) })
+
+        val titleTv = TextView(context).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16.5f)
+            typeface = AndroidUtilities.bold()
+            setTextColor(textPrimary)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        previewHeaderTitle = titleTv
+        header.addView(titleTv, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+
+        val searchIcon = ImageView(context).apply {
+            setImageResource(R.drawable.msg_search)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setColorFilter(textSecondary)
+        }
+        header.addView(searchIcon, FrameLayout.LayoutParams(
+            AndroidUtilities.dp(20f),
+            AndroidUtilities.dp(20f),
+            Gravity.END or Gravity.CENTER_VERTICAL
+        ).apply { rightMargin = AndroidUtilities.dp(14f) })
+
+        return header
+    }
+
+    private fun refreshHeaderPreviewOnly() {
+        val header = previewHeaderContainer ?: return
+        val titleTv = previewHeaderTitle ?: return
+        val divider = previewHeaderDivider
+
+        val titleText = PureGraphicsHelper.resolveDialogsHeaderTitle(currentAccount) ?: "Telegram"
+        titleTv.text = titleText
+
+        val centered = BalgramConfig.isCenterTitle()
+        val lp = titleTv.layoutParams as? FrameLayout.LayoutParams
+        if (lp != null) {
+            if (centered) {
+                lp.gravity = Gravity.CENTER
+                lp.leftMargin = AndroidUtilities.dp(48f)
+                lp.rightMargin = AndroidUtilities.dp(48f)
+            } else {
+                lp.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                lp.leftMargin = AndroidUtilities.dp(50f)
+                lp.rightMargin = AndroidUtilities.dp(44f)
+            }
+            titleTv.layoutParams = lp
+        }
+
+        val isDark = BalgramSettingsUi.isDark()
+        val glassBlur = BalgramConfig.isGlassStrokeHeaderBlur()
+        val spacingMode = BalgramConfig.getDialogDividerStyle() == DialogDividerStyle.SPACING
+        val cornerR = if (spacingMode && !BalgramSettingsUi.isOldClassic()) {
+            AndroidUtilities.dpf2(BalgramConfig.getSectionCornerRadiusDp().toFloat().coerceAtMost(18f))
+        } else 0f
+
+        val baseSurface = BalgramSettingsUi.cardBackgroundColor()
+        if (glassBlur) {
+            val tintedBg = PureThemePalette.mix(
+                baseSurface,
+                if (isDark) Color.WHITE else BalgramSettingsUi.accentColor(),
+                if (isDark) 0.12f else 0.08f
+            )
+            val fill = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    PureThemePalette.withAlpha(tintedBg, if (isDark) 0xD8 else 0xEC),
+                    PureThemePalette.withAlpha(baseSurface, if (isDark) 0xB8 else 0xDC)
+                )
+            ).apply { cornerRadius = cornerR }
+
+            val sheen = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    PureThemePalette.withAlpha(Color.WHITE, if (isDark) 0x26 else 0x70),
+                    Color.TRANSPARENT
+                )
+            ).apply {
+                cornerRadius = cornerR
+                setStroke(
+                    AndroidUtilities.dp(1f),
+                    PureThemePalette.withAlpha(if (isDark) Color.WHITE else Color.BLACK, if (isDark) 0x28 else 0x16)
+                )
+            }
+            header.background = LayerDrawable(arrayOf(fill, sheen))
+            divider?.visibility = View.GONE
+        } else {
+            header.background = PureDrawableFactory.createRoundedRect(
+                baseSurface,
+                if (spacingMode && !BalgramSettingsUi.isOldClassic()) BalgramConfig.getSectionCornerRadiusDp().toFloat().coerceAtMost(18f) else 0f
+            )
+            divider?.visibility = if (spacingMode) View.GONE else View.VISIBLE
+        }
     }
 
     private fun refreshAvatarPreviewOnly(percent: Int) {

@@ -426,8 +426,28 @@ class BalgramPureSettingsActivity : BaseFragment(),
                 valueColor = if (aiEnabled) accent else textSecondary,
                 iconRes = R.drawable.input_ai_star,
                 iconTint = 0xFF8B5CF6.toInt(),
-                showDivider = false
+                showDivider = true
             ) { presentFragment(AiSettingsActivity()) }
+        )
+        val sttOn = BalgramConfig.isSttEnabled()
+        val ttsOn = BalgramConfig.isTtsEnabled()
+        val speechStatus = when {
+            sttOn && ttsOn -> "STT · TTS"
+            sttOn -> "STT"
+            ttsOn -> "TTS"
+            else -> "Выкл."
+        }
+        aiCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = "Речь (STT и TTS)",
+                subtitle = "Распознавание голосовых и озвучка",
+                value = speechStatus,
+                valueColor = if (sttOn || ttsOn) accent else textSecondary,
+                iconRes = R.drawable.msg_voice_speaker,
+                iconTint = 0xFF0EA5E9.toInt(),
+                showDivider = false
+            ) { presentFragment(SpeechSettingsActivity()) }
         )
         BalgramSettingsUi.addCardWithEdges(container, aiCard)
 

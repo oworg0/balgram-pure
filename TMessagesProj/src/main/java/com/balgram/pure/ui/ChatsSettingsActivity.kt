@@ -1,6 +1,8 @@
 package com.balgram.pure.ui
 
+import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.text.TextUtils
 import android.util.TypedValue
@@ -12,10 +14,13 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.config.BalgramConfig.DoubleTapAction
 import com.balgram.pure.config.BalgramConfig.InputBgStyle
 import com.balgram.pure.config.BalgramConfig.SwipeAction
+import com.balgram.pure.ui.chat.InputBgMediaManager
+import com.balgram.pure.ui.chat.InputBgMediaView
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.theme.PureDrawableFactory
 import com.balgram.pure.ui.theme.PureGraphicsHelper
@@ -37,16 +42,23 @@ import org.telegram.ui.Components.LayoutHelper
  */
 class ChatsSettingsActivity : BaseFragment() {
 
+    companion object {
+        private const val REQUEST_PICK_INPUT_BG_MEDIA = 9301
+    }
+
     private var rootScroll: ScrollView? = null
     private var contentLayout: LinearLayout? = null
     private var stickersExpanded = false
     private var bubbleStyleExpanded = false
     private var chatBehaviorExpanded = false
+    private var isSavingInputBg = false
 
     // Input bar preview refs
     private var previewInputPill: LinearLayout? = null
+    private var previewInputMediaView: InputBgMediaView? = null
     private var previewAlphaValueText: TextView? = null
     private var previewRadiusValueText: TextView? = null
+    private var previewDimValueText: TextView? = null
 
     // Sticker preview refs
     private var stickerFrameView: FrameLayout? = null
@@ -70,7 +82,62 @@ class ChatsSettingsActivity : BaseFragment() {
 
     override fun onResume() {
         super.onResume()
+        previewInputMediaView?.setPaused(false)
         parentActivity?.let { rebuildUi(it) }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        previewInputMediaView?.setPaused(true)
+    }
+
+    override fun onFragmentDestroy() {
+        previewInputMediaView?.release()
+        previewInputMediaView = null
+        super.onFragmentDestroy()
+    }
+
+    override fun onActivityResultFragment(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == REQUEST_PICK_INPUT_BG_MEDIA && resultCode == Activity.RESULT_OK) {
+            val uri = data?.data ?: return
+            val ctx = parentActivity ?: return
+            isSavingInputBg = true
+            rebuildUi(ctx)
+            InputBgMediaManager.savePickedMedia(ctx, uri) { result ->
+                isSavingInputBg = false
+                result.onSuccess { info ->
+                    val kind = if (info.isVideo) "Видео" else "Фото"
+                    Toast.makeText(
+                        ctx,
+                        "$kind сохранено (${InputBgMediaManager.formatFileSize(info.sizeBytes)})",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }.onFailure { err ->
+                    Toast.makeText(
+                        ctx,
+                        err.message ?: "Не удалось загрузить файл",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+                parentActivity?.let { rebuildUi(it) }
+            }
+        }
+    }
+
+    private fun launchInputBgMediaPicker() {
+        try {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+                putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*"))
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivityForResult(intent, REQUEST_PICK_INPUT_BG_MEDIA)
+        } catch (_: Throwable) {
+            parentActivity?.let {
+                Toast.makeText(it, "Не удалось открыть выбор фото или видео", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     override fun createView(context: Context): View {
@@ -127,6 +194,13 @@ class ChatsSettingsActivity : BaseFragment() {
         InputBgStyle.FROSTED -> "Матовая подложка"
         InputBgStyle.CONTRAST -> "Плотная капсула"
         InputBgStyle.TRANSPARENT -> "Минимальная заметность"
+        InputBgStyle.CUSTOM_MEDIA -> {
+            if (InputBgMediaManager.hasValidCustomMedia()) {
+                if (BalgramConfig.isInputBgMediaVideo()) "Выбрано зацикленное видео без звука" else "Выбрано пользовательское фото"
+            } else {
+                "Фото или видео из галереи"
+            }
+        }
     }
 
     private fun rebuildUi(context: Context) {
@@ -163,6 +237,66 @@ class ChatsSettingsActivity : BaseFragment() {
         }
 
         val inputSlidersWrap = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+
+        // Custom photo/video picker controls
+        if (currentInputStyle == InputBgStyle.CUSTOM_MEDIA) {
+            val hasMedia = InputBgMediaManager.hasValidCustomMedia()
+            val mediaBtns = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(AndroidUtilities.dp(16f), AndroidUtilities.dp(12f), AndroidUtilities.dp(16f), AndroidUtilities.dp(12f))
+            }
+            mediaBtns.addView(
+                BalgramSettingsUi.createPrimaryButton(
+                    context = context,
+                    label = if (isSavingInputBg) "Сохранение…" else "Выбрать фото / видео",
+                    loading = isSavingInputBg,
+                    enabled = !isSavingInputBg
+                ) { launchInputBgMediaPicker() },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    rightMargin = AndroidUtilities.dp(8f)
+                }
+            )
+            val resetBtn = BalgramSettingsUi.createSecondaryButton(
+                context = context,
+                label = "Сбросить",
+                tintColor = if (hasMedia) BalgramSettingsUi.dangerColor() else BalgramSettingsUi.textSecondary()
+            ) {
+                if (hasMedia) {
+                    InputBgMediaManager.clearMedia(context)
+                    Toast.makeText(context, "Фон поля ввода сброшен", Toast.LENGTH_SHORT).show()
+                    rebuildUi(context)
+                }
+            }
+            resetBtn.isEnabled = hasMedia
+            resetBtn.alpha = if (hasMedia) 1f else 0.45f
+            mediaBtns.addView(
+                resetBtn,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            )
+            inputSlidersWrap.addView(mediaBtns)
+            inputSlidersWrap.addView(BalgramSettingsUi.createDivider(context, 16f))
+
+            val dimPct = BalgramConfig.getInputBgDimPercent()
+            val (dimRow, dimValueView) = BalgramSettingsUi.createSliderRow(
+                context = context,
+                title = "Затемнение фона",
+                valueText = "$dimPct%",
+                min = 0,
+                max = 90,
+                current = dimPct,
+                accent = accent,
+                onStopTracking = { PureGraphicsHelper.notifyUiReload(false) }
+            ) { v ->
+                previewDimValueText?.text = "$v%"
+                BalgramConfig.setInputBgDimPercent(v)
+                refreshInputPreviewOnly()
+            }
+            previewDimValueText = dimValueView
+            inputSlidersWrap.addView(dimRow)
+            inputSlidersWrap.addView(BalgramSettingsUi.createDivider(context, 16f))
+        }
+
         val alphaPct = BalgramConfig.getInputBgAlphaPercent()
         val (alphaRow, alphaValueView) = BalgramSettingsUi.createSliderRow(
             context = context,
@@ -581,6 +715,15 @@ class ChatsSettingsActivity : BaseFragment() {
             gravity = Gravity.CENTER_VERTICAL
         }
 
+        val inputPillHost = FrameLayout(context)
+
+        val inputMedia = InputBgMediaView(context)
+        previewInputMediaView = inputMedia
+        inputPillHost.addView(inputMedia, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+
         val inputPill = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -605,7 +748,11 @@ class ChatsSettingsActivity : BaseFragment() {
             }, LinearLayout.LayoutParams(AndroidUtilities.dp(20f), AndroidUtilities.dp(20f)))
         }
         previewInputPill = inputPill
-        barRow.addView(inputPill, LinearLayout.LayoutParams(0, AndroidUtilities.dp(44f), 1f).apply {
+        inputPillHost.addView(inputPill, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        barRow.addView(inputPillHost, LinearLayout.LayoutParams(0, AndroidUtilities.dp(44f), 1f).apply {
             rightMargin = AndroidUtilities.dp(8f)
         })
 
@@ -626,9 +773,23 @@ class ChatsSettingsActivity : BaseFragment() {
 
     private fun refreshInputPreviewOnly() {
         val pill = previewInputPill ?: return
+        val mediaView = previewInputMediaView
         val style = BalgramConfig.getInputBgStyle()
         val alphaPct = BalgramConfig.getInputBgAlphaPercent()
         val radiusDp = BalgramConfig.getInputBgRadiusDp()
+        if (style == InputBgStyle.CUSTOM_MEDIA && InputBgMediaManager.hasValidCustomMedia()) {
+            mediaView?.visibility = View.VISIBLE
+            mediaView?.refreshFromConfig(forceReload = false)
+            pill.background = PureDrawableFactory.createStrokeRoundedRect(
+                Color.TRANSPARENT,
+                PureThemePalette.withAlpha(if (BalgramSettingsUi.isDark()) Color.WHITE else Color.BLACK, if (BalgramSettingsUi.isDark()) 0x26 else 0x18),
+                1f,
+                radiusDp.toFloat()
+            )
+            return
+        }
+        mediaView?.visibility = View.GONE
+        mediaView?.release()
         pill.background = if (style == InputBgStyle.STOCK) {
             PureDrawableFactory.createPill(
                 PureThemeManager.getActivePalette()?.inputPill
@@ -759,10 +920,21 @@ class ChatsSettingsActivity : BaseFragment() {
         stickerReactionChip?.visibility = if (BalgramConfig.isHideReactions()) View.GONE else View.VISIBLE
     }
 
-    // --- Calm Gestures Preview (miniature chat + legend below, no weird floating pills) ---
+    // --- Calm Gestures Preview (rounded chat backdrop card matching theme) ---
     private fun buildGesturesPreview(context: Context): LinearLayout {
+        val isDark = BalgramSettingsUi.isDark()
+        val accent = BalgramSettingsUi.accentColor()
         val palette = PureThemeManager.getActivePalette()
-        val chatBg = palette?.background ?: BalgramSettingsUi.screenBackgroundColor()
+        val baseBg = palette?.background ?: BalgramSettingsUi.screenBackgroundColor()
+        val chatBackdrop = PureThemePalette.mix(
+            baseBg,
+            accent,
+            if (isDark) 0.16f else 0.08f
+        )
+        val borderColor = PureThemePalette.withAlpha(
+            BalgramSettingsUi.textPrimary(),
+            if (isDark) 0x1A else 0x14
+        )
         val inBg = palette?.inBubble ?: Theme.getColor(Theme.key_chat_inBubble)
         val outBg = palette?.outBubble ?: Theme.getColor(Theme.key_chat_outBubble)
         val inText = palette?.inBubbleText ?: Theme.getColor(Theme.key_chat_messageTextIn)
@@ -774,10 +946,13 @@ class ChatsSettingsActivity : BaseFragment() {
             orientation = LinearLayout.VERTICAL
         }
 
+        val chatWrap = FrameLayout(context).apply {
+            setPadding(AndroidUtilities.dp(12f), AndroidUtilities.dp(12f), AndroidUtilities.dp(12f), AndroidUtilities.dp(4f))
+        }
         val chatArea = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(chatBg)
-            setPadding(AndroidUtilities.dp(16f), AndroidUtilities.dp(12f), AndroidUtilities.dp(16f), AndroidUtilities.dp(12f))
+            background = PureDrawableFactory.createStrokeRoundedRect(chatBackdrop, borderColor, 1f, 14f)
+            setPadding(AndroidUtilities.dp(14f), AndroidUtilities.dp(12f), AndroidUtilities.dp(14f), AndroidUtilities.dp(12f))
         }
 
         val inBubble = LinearLayout(context).apply {
@@ -819,7 +994,11 @@ class ChatsSettingsActivity : BaseFragment() {
             })
         }
         chatArea.addView(outBubble, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.END, 0, 7, 0, 0))
-        outer.addView(chatArea)
+        chatWrap.addView(chatArea, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        outer.addView(chatWrap)
 
         val legend = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -864,17 +1043,31 @@ class ChatsSettingsActivity : BaseFragment() {
         gestureLegendSwipe?.text = "Свайп: ${BalgramConfig.getPrimarySwipeAction()?.title ?: "Выкл."}"
     }
 
-    // --- Clean Message Bubble Preview (vector icons, zero unicode stubs) ---
+    // --- Clean Message Bubble Preview (rounded chat backdrop card matching theme) ---
     private fun buildMessageBubblePreview(context: Context): FrameLayout {
+        val isDark = BalgramSettingsUi.isDark()
         val palette = PureThemeManager.getActivePalette()
-        val chatBg = palette?.background ?: BalgramSettingsUi.screenBackgroundColor()
+        val accent = BalgramSettingsUi.accentColor()
+        val baseBg = palette?.background ?: BalgramSettingsUi.screenBackgroundColor()
+        val chatBackdrop = PureThemePalette.mix(
+            baseBg,
+            accent,
+            if (isDark) 0.16f else 0.08f
+        )
+        val borderColor = PureThemePalette.withAlpha(
+            BalgramSettingsUi.textPrimary(),
+            if (isDark) 0x1A else 0x14
+        )
         val inText = palette?.inBubbleText ?: Theme.getColor(Theme.key_chat_messageTextIn)
         val inSec = palette?.inBubbleSecondary ?: Theme.getColor(Theme.key_chat_inTimeText)
-        val accent = BalgramSettingsUi.accentColor()
 
         val outer = FrameLayout(context).apply {
-            setBackgroundColor(chatBg)
-            setPadding(AndroidUtilities.dp(14f), AndroidUtilities.dp(14f), AndroidUtilities.dp(14f), AndroidUtilities.dp(14f))
+            setPadding(AndroidUtilities.dp(12f), AndroidUtilities.dp(12f), AndroidUtilities.dp(12f), AndroidUtilities.dp(12f))
+        }
+
+        val chatBox = FrameLayout(context).apply {
+            background = PureDrawableFactory.createStrokeRoundedRect(chatBackdrop, borderColor, 1f, 14f)
+            setPadding(AndroidUtilities.dp(12f), AndroidUtilities.dp(12f), AndroidUtilities.dp(12f), AndroidUtilities.dp(12f))
         }
 
         val row = LinearLayout(context).apply {
@@ -895,7 +1088,7 @@ class ChatsSettingsActivity : BaseFragment() {
         val dot = View(context).apply {
             background = PureDrawableFactory.createCircleWithStroke(
                 BalgramSettingsUi.successColor(),
-                chatBg,
+                chatBackdrop,
                 2f
             )
         }
@@ -996,7 +1189,11 @@ class ChatsSettingsActivity : BaseFragment() {
             leftMargin = AndroidUtilities.dp(8f)
         })
 
-        outer.addView(row, FrameLayout.LayoutParams(
+        chatBox.addView(row, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        outer.addView(chatBox, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
         ))

@@ -1305,6 +1305,8 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_BALGRAM_REPEAT = 9004;
     public final static int OPTION_BALGRAM_COPY_PHOTO = 9005;
     public final static int OPTION_BALGRAM_CLEAR = 9006;
+    public final static int OPTION_BALGRAM_STT = 9007;
+    public final static int OPTION_BALGRAM_TTS = 9008;
     public final static int OPTION_SEND_MONEY = 117;
     public final static int OPTION_STOP_LIVE_LOCATION = 118;
     public final static int OPTION_GIFT_ONCHAIN_OFFER_DECLINE = 119;
@@ -3438,6 +3440,10 @@ public class ChatActivity extends BaseFragment implements
         if (chatActivityEnterView != null) {
             chatActivityEnterView.onDestroy();
         }
+        if (chatInputViewsContainer != null) {
+            chatInputViewsContainer.releaseInputBg();
+        }
+        com.balgram.pure.speech.BalgramTtsSheetHelper.stopAndHide();
         if (avatarContainer != null) {
             avatarContainer.onDestroy();
         }
@@ -31428,6 +31434,9 @@ public class ChatActivity extends BaseFragment implements
         if (contentView != null) {
             contentView.onResume();
         }
+        if (chatInputViewsContainer != null) {
+            chatInputViewsContainer.setInputBgPaused(false);
+        }
         checkChecksHint();
 
         Bulletin.addDelegate(this, bulletinDelegate = new Bulletin.Delegate() {
@@ -31677,6 +31686,10 @@ public class ChatActivity extends BaseFragment implements
         if (contentView != null) {
             contentView.onPause();
         }
+        if (chatInputViewsContainer != null) {
+            chatInputViewsContainer.setInputBgPaused(true);
+        }
+        com.balgram.pure.speech.BalgramTtsSheetHelper.stopAndHide();
         if (chatMode == 0 || chatMode == MODE_SAVED && getUserConfig().getClientUserId() == getSavedDialogId() || chatMode == MODE_SUGGESTIONS && ChatObject.isMonoForum(currentChat)) {
             saveDraft();
             pausedDraft = getMediaDataController().getDraft(dialog_id, chatMode == MODE_SAVED ? 0 : threadMessageId);
@@ -36093,6 +36106,19 @@ public class ChatActivity extends BaseFragment implements
                         if (chatActivityEnterView != null) chatActivityEnterView.setFieldText(t);
                         return kotlin.Unit.INSTANCE;
                     });
+                }
+                break;
+            case OPTION_BALGRAM_STT:
+                if (selectedObject != null) {
+                    com.balgram.pure.speech.BalgramSttSheetHelper.showTranscribeSheet(this, selectedObject, t -> {
+                        if (chatActivityEnterView != null) chatActivityEnterView.setFieldText(t);
+                        return kotlin.Unit.INSTANCE;
+                    });
+                }
+                break;
+            case OPTION_BALGRAM_TTS:
+                if (selectedObject != null) {
+                    com.balgram.pure.speech.BalgramTtsSheetHelper.toggleSpeakMessage(this, contentView, selectedObject, selectedObjectGroup);
                 }
                 break;
             case OPTION_BALGRAM_REPEAT:
@@ -48037,6 +48063,17 @@ public class ChatActivity extends BaseFragment implements
             items.add("Спросить AI");
             options.add(OPTION_BALGRAM_AI);
             icons.add(R.drawable.input_ai_star);
+        }
+        if (com.balgram.pure.config.BalgramConfig.isSttEnabled() && com.balgram.pure.speech.BalgramSttSheetHelper.isTranscribableMessage(selectedObject)) {
+            items.add("Расшифровать (STT)");
+            options.add(OPTION_BALGRAM_STT);
+            icons.add(R.drawable.msg_filled_data_voice);
+        }
+        if (com.balgram.pure.config.BalgramConfig.isTtsEnabled() && selectedObject != null && !com.balgram.pure.ai.BalgramAiSheetHelper.getMessageText(selectedObject, selectedObjectGroup).isEmpty()) {
+            boolean speakingThis = com.balgram.pure.speech.BalgramTtsManager.isSpeakingMessage(com.balgram.pure.speech.BalgramTtsSheetHelper.buildMessageKey(selectedObject));
+            items.add(speakingThis ? "Остановить озвучку" : "Озвучить");
+            options.add(OPTION_BALGRAM_TTS);
+            icons.add(speakingThis ? R.drawable.msg_pollstop : R.drawable.msg_voice_speaker);
         }
         com.balgram.pure.ui.chat.MessageMenuHelper.filterAndAppendMenuItems(
             this, selectedObject, selectedObjectGroup, allowChatActions, noforwardsOrPaidMedia, icons, items, options

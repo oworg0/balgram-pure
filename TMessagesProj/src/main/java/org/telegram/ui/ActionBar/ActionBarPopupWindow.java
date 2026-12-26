@@ -421,7 +421,7 @@ public class ActionBarPopupWindow extends PopupWindow {
                         }
                     }
                 });
-                animatorSet.setInterpolator(decelerateInterpolator);
+                animatorSet.setInterpolator(com.balgram.pure.ui.theme.PureGraphicsHelper.getPopupInterpolator(decelerateInterpolator));
                 animatorSet.start();
                 if (itemAnimators == null) {
                     itemAnimators = new ArrayList<>();
