@@ -7445,6 +7445,9 @@ public class MessagesController extends BaseController implements NotificationCe
         if ((messages == null || messages.isEmpty()) && taskId == 0) {
             return;
         }
+        if (com.balgram.pure.utils.BalgramChatUtils.maybeSplitDeleteMessages(this, messages, randoms, encryptedChat, dialogId, forAll, mode, cacheOnly, taskId, topicId)) {
+            return;
+        }
         ArrayList<Integer> toSend = null;
         long channelId;
         if (taskId == 0) {

@@ -136,6 +136,7 @@ class FontsSettingsActivity : BaseFragment() {
         listView = RecyclerListView(context).apply {
             layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
             isVerticalScrollBarEnabled = false
+            clipToPadding = false
             adapter = listAdapter
 
             setOnItemClickListener { _, position ->
@@ -160,6 +161,13 @@ class FontsSettingsActivity : BaseFragment() {
             }
         }
         frame.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT.toFloat()))
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(frame) { _, insets ->
+            val bottom = insets.getInsets(
+                androidx.core.view.WindowInsetsCompat.Type.navigationBars() or androidx.core.view.WindowInsetsCompat.Type.ime()
+            ).bottom
+            listView?.setPadding(0, 0, 0, bottom + AndroidUtilities.dp(20f))
+            insets
+        }
         return frame
     }
 
@@ -451,7 +459,7 @@ class FontsSettingsActivity : BaseFragment() {
         init {
             val minH = PureUiStyleHelper.adjustSettingsRowHeightDp(64)
             minimumHeight = AndroidUtilities.dp(minH.toFloat())
-            setPadding(AndroidUtilities.dp(14f), AndroidUtilities.dp(10f), AndroidUtilities.dp(14f), AndroidUtilities.dp(10f))
+            setPadding(AndroidUtilities.dp(16f), AndroidUtilities.dp(10f), AndroidUtilities.dp(16f), AndroidUtilities.dp(10f))
 
             badgeView = TextView(context).apply {
                 text = "Aa"
@@ -468,15 +476,15 @@ class FontsSettingsActivity : BaseFragment() {
                 isFocusable = false
             }
             titleView = TextView(context).apply {
-                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15.5f)
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16f)
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
                 isClickable = false
                 isFocusable = false
             }
             subtitleView = TextView(context).apply {
-                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f)
-                maxLines = 1
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f)
+                maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END
                 isClickable = false
                 isFocusable = false
@@ -621,7 +629,7 @@ class FontsSettingsActivity : BaseFragment() {
                     val cell = holder.itemView as FontOptionCell
                     cell.bind(
                         title = "Встроенный",
-                        subtitle = "Стандартный шрифт Telegram (Roboto)",
+                        subtitle = "Roboto",
                         typeface = PureFontManager.getBuiltinTypeface(FontWeight.REGULAR),
                         selected = activeMode == BalgramConfig.FONT_MODE_BUILTIN,
                         needDivider = true,
@@ -634,7 +642,7 @@ class FontsSettingsActivity : BaseFragment() {
                     val cell = holder.itemView as FontOptionCell
                     cell.bind(
                         title = "Системный",
-                        subtitle = "Шрифт по умолчанию из Android",
+                        subtitle = "Шрифт Android",
                         typeface = Typeface.DEFAULT,
                         selected = activeMode == BalgramConfig.FONT_MODE_SYSTEM,
                         needDivider = false,
@@ -678,10 +686,7 @@ class FontsSettingsActivity : BaseFragment() {
                 }
                 footerInfoRow -> {
                     val info = holder.itemView as TextInfoPrivacyCell
-                    info.setText(
-                        "Поддерживаются файлы TTF и OTF. При выборе из файла можно выделить сразу несколько начертаний одного семейства (Regular, Medium, Bold, Italic) — они определятся автоматически.\n\n" +
-                            "Удерживайте установленный шрифт, чтобы изменить начертания, поделиться файлами или удалить семейство."
-                    )
+                    info.setText("TTF/OTF, мультивыбор начертаний. Долгий тап — правка и удаление.")
                     info.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText4))
                 }
             }

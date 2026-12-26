@@ -303,7 +303,7 @@ public class ProfileActionsView extends View {
                 action.rect.width() / 2.0f * (1.0f - action.getScale()),
                 action.rect.height() / 2.0f * (1.0f - action.getScale())
             );
-            if (glassFactory != null) {
+            if (glassFactory != null && !com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
                 drawGlass(canvas, AndroidUtilities.rectTmp, r, action.getAlpha() * alphaFraction1);
                 continue;
             }
@@ -313,7 +313,7 @@ public class ProfileActionsView extends View {
             paint.setShadowLayer(0, 0, 0, 0);
 
             canvas.drawRoundRect(AndroidUtilities.rectTmp, r, r, paint);
-            if (radialGradient != null) {
+            if (radialGradient != null && !com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
                 int wasAlpha2 = shaderPaint.getAlpha();
                 shaderPaint.setAlpha((int) (action.getAlpha() * alphaFraction1 * wasAlpha2));
                 matrix.setTranslate(AndroidUtilities.rectTmp.left, AndroidUtilities.rectTmp.top);
@@ -469,7 +469,7 @@ public class ProfileActionsView extends View {
     }
 
     public float getRoundRadius() {
-        return dp(16);
+        return com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic() ? dp(4) : dp(16);
     }
 
     private Action hit = null;

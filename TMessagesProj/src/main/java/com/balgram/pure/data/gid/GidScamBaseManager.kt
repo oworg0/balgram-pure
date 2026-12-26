@@ -11,6 +11,7 @@ import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.text.TextPaint
 import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.ui.theme.PureNicknameBadgeDrawable
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -49,8 +50,8 @@ object GidScamBaseManager {
     private const val MAX_DOWNLOAD_BYTES = 25 * 1024 * 1024 // 25 MB safety cap
     private const val CONNECT_TIMEOUT_MS = 15_000
     private const val READ_TIMEOUT_MS = 30_000
-    private const val AUTO_UPDATE_STARTUP_DELAY_MS = 7_000L
-    private const val AUTO_UPDATE_INTERVAL_MS = 24L * 60L * 60L * 1000L
+    private const val AUTO_UPDATE_STARTUP_DELAY_MS = 3_500L
+    private const val AUTO_UPDATE_COOLDOWN_MS = 30L * 60L * 1000L // 30 min cooldown
 
     const val STATUS_UP_TO_DATE = "Актуально"
     const val STATUS_UPDATED = "Обновлено"
@@ -108,17 +109,27 @@ object GidScamBaseManager {
 
     private fun scheduleAutoUpdateIfNeeded() {
         AndroidUtilities.runOnUIThread({
-            if (!BalgramConfig.isGidEnabled() || !BalgramConfig.isGidAutoUpdateEnabled()) {
-                return@runOnUIThread
-            }
-            val now = System.currentTimeMillis()
-            val lastCheck = BalgramConfig.getGidLastCheck()
-            val cacheMissing = entriesMap.isEmpty() && BalgramConfig.getGidCacheCount() == 0
-            if (!cacheMissing && lastCheck > 0L && now - lastCheck < AUTO_UPDATE_INTERVAL_MS) {
-                return@runOnUIThread
-            }
-            downloadFromUrlInternal(BalgramConfig.getGidSourceUrl(), null)
+            checkAutoUpdateOnLaunch()
         }, AUTO_UPDATE_STARTUP_DELAY_MS)
+    }
+
+    /**
+     * Silently checks and updates the GiD ScamBase from the official built-in source
+     * on app launch/resume, respecting a 30-minute cooldown (unless cache is empty).
+     */
+    @JvmStatic
+    fun checkAutoUpdateOnLaunch() {
+        if (!BalgramConfig.isInitialized() || !BalgramConfig.isGidEnabled() || !BalgramConfig.isGidAutoUpdateEnabled()) {
+            return
+        }
+        if (isLoading) return
+        val now = System.currentTimeMillis()
+        val lastCheck = BalgramConfig.getGidLastCheck()
+        val cacheMissing = entriesMap.isEmpty() && BalgramConfig.getGidCacheCount() == 0
+        if (!cacheMissing && lastCheck > 0L && now - lastCheck < AUTO_UPDATE_COOLDOWN_MS) {
+            return
+        }
+        downloadFromUrlInternal(BalgramConfig.DEFAULT_GID_URL, null)
     }
 
     @JvmStatic
@@ -318,12 +329,13 @@ object GidScamBaseManager {
 
     @JvmStatic
     fun updateNow(callback: OperationCallback?) {
-        downloadFromUrlInternal(BalgramConfig.getGidSourceUrl(), callback)
+        downloadFromUrlInternal(BalgramConfig.DEFAULT_GID_URL, callback)
     }
 
     @JvmStatic
     fun downloadFromUrl(rawUrl: String, callback: OperationCallback) {
-        downloadFromUrlInternal(rawUrl, callback)
+        // Strictly update only from the built-in official source.
+        downloadFromUrlInternal(BalgramConfig.DEFAULT_GID_URL, callback)
     }
 
     private fun downloadFromUrlInternal(rawUrl: String, callback: OperationCallback?) {
@@ -635,7 +647,12 @@ object GidScamBaseManager {
         if (avatarContainer == null || user == null || UserObject.isUserSelf(user)) return
         val titleView = avatarContainer.titleTextView ?: return
         if (isScammer(user.id)) {
-            titleView.setRightDrawable(createBadgeDrawable())
+            val badge = if (BalgramConfig.isMinimalBadgesEnabled()) {
+                PureNicknameBadgeDrawable.create(PureNicknameBadgeDrawable.Type.GID, sizeDp = 15.5f)
+            } else {
+                createBadgeDrawable()
+            }
+            titleView.setRightDrawable(badge)
             titleView.setRightDrawableOutside(true)
             titleView.setRightDrawableOnClick {
                 showDetailsDialog(fragment, user.id, UserObject.getUserName(user))
@@ -651,7 +668,12 @@ object GidScamBaseManager {
     ) {
         if (nameTextView == null || user == null) return
         if (isScammer(user.id)) {
-            nameTextView.setRightDrawable(createBadgeDrawable())
+            val badge = if (BalgramConfig.isMinimalBadgesEnabled()) {
+                PureNicknameBadgeDrawable.create(PureNicknameBadgeDrawable.Type.GID, sizeDp = 16.5f)
+            } else {
+                createBadgeDrawable()
+            }
+            nameTextView.setRightDrawable(badge)
             nameTextView.setRightDrawableOutside(true)
             nameTextView.setRightDrawableOnClick {
                 showDetailsDialog(fragment, user.id, UserObject.getUserName(user))

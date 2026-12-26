@@ -368,8 +368,8 @@ object PureThemeManager {
         map.put(Theme.key_checkboxSquareDisabled, p.switchUnchecked)
 
         // ActionBar & actionMode & submenu
-        val headerBg = if (cachedStyle == DesignStyle.OLD_CLASSIC && !p.isDark) p.surface else p.background
-        val headerFg = if (cachedStyle == DesignStyle.OLD_CLASSIC && !p.isDark) p.textPrimary else p.textPrimary
+        val headerBg = if (!p.isDark) p.surface else p.background
+        val headerFg = p.textPrimary
         map.put(Theme.key_actionBarDefault, headerBg)
         map.put(Theme.key_actionBarDefaultTitle, headerFg)
         map.put(Theme.key_actionBarDefaultSubtitle, p.textSecondary)

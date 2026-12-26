@@ -176,10 +176,51 @@ object AyuMessageManager {
 
     @JvmStatic
     fun shouldSaveEdited(account: Int, dialogId: Long): Boolean {
+        return shouldSaveEdited(account, dialogId, null)
+    }
+
+    @JvmStatic
+    fun shouldSaveEdited(account: Int, dialogId: Long, message: TLRPC.Message?): Boolean {
         if (!BalgramConfig.isInitialized() || !BalgramConfig.isAyuSaveEdited()) return false
         if (dialogId == 0L) return false
         if (!BalgramConfig.isAyuSaveInArchived() && isArchivedDialog(account, dialogId)) return false
-        return matchesExceptionRule(dialogId, BalgramConfig.getAyuEditedExcludeMode(), BalgramConfig.getAyuEditedExceptions())
+        if (!matchesExceptionRule(dialogId, BalgramConfig.getAyuEditedExcludeMode(), BalgramConfig.getAyuEditedExceptions())) {
+            return false
+        }
+
+        val controller = MessagesController.getInstance(account)
+        val fromId = message?.let { DialogObject.getPeerDialogId(it.from_id) } ?: 0L
+        val senderIsBot = if (fromId > 0) {
+            controller.getUser(fromId)?.bot == true
+        } else {
+            false
+        }
+
+        if (DialogObject.isUserDialog(dialogId)) {
+            val peerUser = controller.getUser(dialogId)
+            if (peerUser?.bot == true) {
+                return BalgramConfig.isAyuSaveEditedBotChats()
+            }
+            if (senderIsBot && !BalgramConfig.isAyuSaveEditedBotMessages()) {
+                return false
+            }
+            return BalgramConfig.isAyuSaveEditedPrivate()
+        }
+
+        if (DialogObject.isChatDialog(dialogId)) {
+            val chat = controller.getChat(-dialogId)
+            if (senderIsBot && !BalgramConfig.isAyuSaveEditedBotMessages()) {
+                return false
+            }
+            val isChannel = chat != null && ChatObject.isChannelAndNotMegaGroup(chat)
+            return if (isChannel) {
+                BalgramConfig.isAyuSaveEditedChannels()
+            } else {
+                BalgramConfig.isAyuSaveEditedGroups()
+            }
+        }
+
+        return BalgramConfig.isAyuSaveEditedPrivate()
     }
 
     @JvmStatic
@@ -412,7 +453,7 @@ object AyuMessageManager {
     fun onMessageEdited(account: Int, oldMsg: MessageObject?, newMsg: MessageObject?) {
         if (newMsg?.messageOwner == null) return
         val dialogId = newMsg.dialogId
-        if (!shouldSaveEdited(account, dialogId)) return
+        if (!shouldSaveEdited(account, dialogId, newMsg.messageOwner)) return
         val database = db() ?: return
 
         val msgId = newMsg.id
@@ -558,20 +599,24 @@ object AyuMessageManager {
         if (!BalgramConfig.isInitialized() || msgObj == null || !isMessageDeleted(msgObj)) {
             return base
         }
+        val style = BalgramConfig.getAyuDeletedMarkStyle()
+        if (style == BalgramConfig.DeletedMarkStyle.NONE) {
+            return base
+        }
         val color = BalgramConfig.getAyuDeletedMarkColor()
         val ssb = SpannableStringBuilder()
-        if (BalgramConfig.isAyuDeletedIconInsteadOfText()) {
-            val iconSize = AndroidUtilities.dp(11f)
-            val icon = DeletedTrashDrawable(iconSize, color).apply {
-                setBounds(0, 0, iconSize, iconSize)
-            }
-            ssb.append("\uFFFC")
-            ssb.setSpan(CenteredTrashSpan(icon, iconSize, AndroidUtilities.dp(2f)), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            ssb.append(" ")
-        } else {
+        if (style == BalgramConfig.DeletedMarkStyle.TEXT) {
             val label = "удалено"
             ssb.append(label)
             ssb.setSpan(ForegroundColorSpan(color), 0, label.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            ssb.append(" ")
+        } else {
+            val iconSize = AndroidUtilities.dp(11.5f)
+            val icon = DeletedMarkDrawable(style, iconSize, color).apply {
+                setBounds(0, 0, iconSize, iconSize)
+            }
+            ssb.append("\uFFFC")
+            ssb.setSpan(CenteredMarkSpan(icon, iconSize, AndroidUtilities.dp(2f)), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             ssb.append(" ")
         }
         ssb.append(base)
@@ -583,15 +628,18 @@ object AyuMessageManager {
         if (!BalgramConfig.isInitialized() || msgObj == null || !isMessageDeleted(msgObj)) {
             return 0
         }
-        return if (BalgramConfig.isAyuDeletedIconInsteadOfText()) AndroidUtilities.dp(13f) else 0
+        return when (BalgramConfig.getAyuDeletedMarkStyle()) {
+            BalgramConfig.DeletedMarkStyle.TEXT, BalgramConfig.DeletedMarkStyle.NONE -> 0
+            else -> AndroidUtilities.dp(13.5f)
+        }
     }
 
     /**
-     * API-safe DynamicDrawableSpan that explicitly centers the trash icon vertically
+     * API-safe DynamicDrawableSpan that explicitly centers the deleted mark icon vertically
      * relative to the time text font metrics and respects paint alpha without clipping.
      */
-    private class CenteredTrashSpan(
-        private val iconDrawable: DeletedTrashDrawable,
+    private class CenteredMarkSpan(
+        private val iconDrawable: DeletedMarkDrawable,
         private val iconSize: Int,
         private val rightPadding: Int
     ) : DynamicDrawableSpan(ALIGN_BOTTOM) {
@@ -684,19 +732,24 @@ object AyuMessageManager {
     }
 
     /**
-     * Compact crisp vector trash-bin icon drawn directly onto Canvas.
-     * Avoids adding extra APK drawable assets.
+     * Compact crisp vector mark drawable drawn directly onto Canvas for deleted messages.
+     * Supports: TRASH, CROSS, GHOST, EYE.
      */
-    class DeletedTrashDrawable(
+    class DeletedMarkDrawable(
+        private val style: BalgramConfig.DeletedMarkStyle,
         private val sizePx: Int,
         color: Int
     ) : Drawable() {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.color = color
             style = Paint.Style.STROKE
-            strokeWidth = maxOf(1.2f, sizePx * 0.11f)
+            strokeWidth = maxOf(1.25f, sizePx * 0.115f)
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
+        }
+        private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color
+            style = Paint.Style.FILL
         }
         private val path = Path()
 
@@ -713,38 +766,96 @@ object AyuMessageManager {
             val h = b.height().toFloat()
             val ox = b.left.toFloat()
             val oy = b.top.toFloat()
+            val cx = ox + w * 0.5f
+            val cy = oy + h * 0.5f
 
-            // Lid line
-            canvas.drawLine(ox + w * 0.16f, oy + h * 0.24f, ox + w * 0.84f, oy + h * 0.24f, paint)
-            // Handle
-            path.reset()
-            path.moveTo(ox + w * 0.37f, oy + h * 0.24f)
-            path.lineTo(ox + w * 0.37f, oy + h * 0.12f)
-            path.lineTo(ox + w * 0.63f, oy + h * 0.12f)
-            path.lineTo(ox + w * 0.63f, oy + h * 0.24f)
-            canvas.drawPath(path, paint)
-            // Bin body
-            path.reset()
-            path.moveTo(ox + w * 0.25f, oy + h * 0.26f)
-            path.lineTo(ox + w * 0.30f, oy + h * 0.88f)
-            path.lineTo(ox + w * 0.70f, oy + h * 0.88f)
-            path.lineTo(ox + w * 0.75f, oy + h * 0.26f)
-            canvas.drawPath(path, paint)
-            // Inner ribs
-            canvas.drawLine(ox + w * 0.43f, oy + h * 0.42f, ox + w * 0.44f, oy + h * 0.74f, paint)
-            canvas.drawLine(ox + w * 0.57f, oy + h * 0.42f, ox + w * 0.56f, oy + h * 0.74f, paint)
+            when (style) {
+                BalgramConfig.DeletedMarkStyle.CROSS -> {
+                    val m = w * 0.22f
+                    canvas.drawLine(ox + m, oy + m, ox + w - m, oy + h - m, paint)
+                    canvas.drawLine(ox + w - m, oy + m, ox + m, oy + h - m, paint)
+                }
+                BalgramConfig.DeletedMarkStyle.GHOST -> {
+                    path.reset()
+                    path.moveTo(ox + w * 0.22f, oy + h * 0.86f)
+                    path.lineTo(ox + w * 0.22f, oy + h * 0.44f)
+                    path.cubicTo(
+                        ox + w * 0.22f, oy + h * 0.12f,
+                        ox + w * 0.78f, oy + h * 0.12f,
+                        ox + w * 0.78f, oy + h * 0.44f
+                    )
+                    path.lineTo(ox + w * 0.78f, oy + h * 0.86f)
+                    path.lineTo(ox + w * 0.64f, oy + h * 0.74f)
+                    path.lineTo(ox + w * 0.50f, oy + h * 0.86f)
+                    path.lineTo(ox + w * 0.36f, oy + h * 0.74f)
+                    path.close()
+                    canvas.drawPath(path, paint)
+                    val eyeR = maxOf(0.9f, sizePx * 0.065f)
+                    canvas.drawCircle(ox + w * 0.40f, oy + h * 0.46f, eyeR, fillPaint)
+                    canvas.drawCircle(ox + w * 0.60f, oy + h * 0.46f, eyeR, fillPaint)
+                }
+                BalgramConfig.DeletedMarkStyle.EYE -> {
+                    path.reset()
+                    path.moveTo(ox + w * 0.10f, cy)
+                    path.quadTo(cx, oy + h * 0.10f, ox + w * 0.90f, cy)
+                    path.quadTo(cx, oy + h * 0.90f, ox + w * 0.10f, cy)
+                    path.close()
+                    canvas.drawPath(path, paint)
+                    canvas.drawCircle(cx, cy, w * 0.14f, paint)
+                }
+                else -> {
+                    // Trash bin
+                    canvas.drawLine(ox + w * 0.16f, oy + h * 0.24f, ox + w * 0.84f, oy + h * 0.24f, paint)
+                    path.reset()
+                    path.moveTo(ox + w * 0.37f, oy + h * 0.24f)
+                    path.lineTo(ox + w * 0.37f, oy + h * 0.12f)
+                    path.lineTo(ox + w * 0.63f, oy + h * 0.12f)
+                    path.lineTo(ox + w * 0.63f, oy + h * 0.24f)
+                    canvas.drawPath(path, paint)
+                    path.reset()
+                    path.moveTo(ox + w * 0.25f, oy + h * 0.26f)
+                    path.lineTo(ox + w * 0.30f, oy + h * 0.88f)
+                    path.lineTo(ox + w * 0.70f, oy + h * 0.88f)
+                    path.lineTo(ox + w * 0.75f, oy + h * 0.26f)
+                    canvas.drawPath(path, paint)
+                    canvas.drawLine(ox + w * 0.43f, oy + h * 0.42f, ox + w * 0.44f, oy + h * 0.74f, paint)
+                    canvas.drawLine(ox + w * 0.57f, oy + h * 0.42f, ox + w * 0.56f, oy + h * 0.74f, paint)
+                }
+            }
         }
 
         override fun setAlpha(alpha: Int) {
             paint.alpha = alpha
+            fillPaint.alpha = alpha
         }
 
         fun getCurrentAlpha(): Int = paint.alpha
 
         override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {
             paint.colorFilter = colorFilter
+            fillPaint.colorFilter = colorFilter
         }
 
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+    }
+
+    /**
+     * Legacy alias kept for compatibility with existing callers.
+     */
+    class DeletedTrashDrawable(
+        sizePx: Int,
+        color: Int
+    ) : Drawable() {
+        private val delegate = DeletedMarkDrawable(BalgramConfig.DeletedMarkStyle.TRASH, sizePx, color)
+        override fun getIntrinsicWidth(): Int = delegate.intrinsicWidth
+        override fun getIntrinsicHeight(): Int = delegate.intrinsicHeight
+        override fun draw(canvas: Canvas) {
+            delegate.bounds = bounds
+            delegate.draw(canvas)
+        }
+        override fun setAlpha(alpha: Int) { delegate.alpha = alpha }
+        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) { delegate.colorFilter = colorFilter }
         @Deprecated("Deprecated in Java")
         override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
     }

@@ -347,6 +347,7 @@ public class ApplicationLoader extends Application {
             com.balgram.pure.data.ayu.AyuMessageManager.init(applicationContext);
             com.balgram.pure.data.pins.LocalPinsManager.init(applicationContext);
             com.balgram.pure.data.gid.GidScamBaseManager.init(applicationContext);
+            com.balgram.pure.badges.BalgramBadgeManager.init(applicationContext);
             com.balgram.pure.ui.theme.PureThemeManager.init();
             com.balgram.pure.ui.fonts.PureFontManager.init(applicationContext);
         }

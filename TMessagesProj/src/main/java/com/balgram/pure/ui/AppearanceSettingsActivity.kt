@@ -18,9 +18,8 @@ import android.widget.Toast
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.config.BalgramConfig.DesignStyle
 import com.balgram.pure.config.BalgramConfig.PureThemeMode
+import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.fonts.FontPreviewCardView
-import com.balgram.pure.ui.fonts.FontsSettingsActivity
-import com.balgram.pure.ui.fonts.PureFontManager
 import com.balgram.pure.ui.theme.PureDrawableFactory
 import com.balgram.pure.ui.theme.PureThemeManager
 import com.balgram.pure.ui.theme.PureThemePalette
@@ -35,13 +34,9 @@ import org.telegram.ui.Components.LayoutHelper
 import org.telegram.ui.Components.RadioButton
 
 /**
- * Unified appearance settings screen for Stage 3:
- * - Compact live preview card
- * - Design mode selector (Classic / Old Classic / Minimal Pill)
- * - Custom theme palette selector (System / Black AMOLED / White / Emerald)
- * - Accent color presets + manual HEX input
- * - Entry point to Font Manager ("Шрифты")
- * - Full UI rebuild helper
+ * Appearance settings screen ("Оформление и темы"):
+ * Focused strictly on Design Style, Theme Palette, Accent Color (+ HEX), and live preview.
+ * Zero duplicate links (Fonts / Chat List / Animations live cleanly in the main hub).
  */
 class AppearanceSettingsActivity : BaseFragment() {
 
@@ -62,17 +57,8 @@ class AppearanceSettingsActivity : BaseFragment() {
                 if (id == -1) finishFragment()
             }
         })
-        PureUiStyleHelper.applyActionBarStyle(actionBar)
 
-        val scroll = ScrollView(context).apply {
-            isVerticalScrollBarEnabled = false
-        }
-        val content = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, AndroidUtilities.dp(4f), 0, AndroidUtilities.dp(28f))
-        }
-        scroll.addView(content, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT.toFloat()))
-
+        val (scroll, content) = BalgramSettingsUi.createScrollRoot(context, actionBar, bottomExtraDp = 32)
         rootScroll = scroll
         contentLayout = content
         fragmentView = scroll
@@ -90,58 +76,52 @@ class AppearanceSettingsActivity : BaseFragment() {
     private fun rebuildUi(context: Context) {
         val container = contentLayout ?: return
         container.removeAllViews()
+        BalgramSettingsUi.refreshScaffold(rootScroll, actionBar)
 
-        val bgColor = PureUiStyleHelper.getScreenBackgroundColor()
-        val cardColor = PureUiStyleHelper.getCardBackgroundColor()
-        val textPrimary = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText)
-        val textSecondary = Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2)
-        val dividerColor = Theme.getColor(Theme.key_divider)
-        val accent = PureThemeManager.getEffectiveAccentColor()
-        val onAccent = PureThemeManager.getOnAccentColor(accent)
+        val accent = BalgramSettingsUi.accentColor()
+        val textPrimary = BalgramSettingsUi.textPrimary()
+        val textSecondary = BalgramSettingsUi.textSecondary()
         val currentStyle = BalgramConfig.getDesignStyle()
         val currentTheme = BalgramConfig.getPureThemeMode()
         val currentAccent = BalgramConfig.getAccentColorOverride()
-        val isPill = currentStyle == DesignStyle.MINIMAL_PILL
-        val cardRadius = PureUiStyleHelper.getCornerRadiusDp(16f)
-        val sideMargin = if (isPill) AndroidUtilities.dp(12f) else 0
 
-        rootScroll?.setBackgroundColor(bgColor)
-        PureUiStyleHelper.applyActionBarStyle(actionBar)
-
-        // 1. Compact live preview
-        val preview = FontPreviewCardView(context, compact = true)
+        // 1. Live chat preview
+        val preview = FontPreviewCardView(context, compact = true, neutralMessages = true)
         container.addView(preview, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
 
-        // 2. Design Style section
-        container.addView(createSectionHeader(context, "Режим дизайна", accent, sideMargin))
-        val styleCard = createCardLinear(context, cardColor, cardRadius, sideMargin)
+        // 2. Design Style
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Стиль интерфейса", topDp = 8f))
+        val styleCard = BalgramSettingsUi.createCard(context)
         DesignStyle.values().forEachIndexed { idx, style ->
-            val row = createRadioRow(
-                context = context,
-                title = style.title,
-                subtitle = style.subtitle,
-                selected = style == currentStyle,
-                textPrimary = textPrimary,
-                textSecondary = textSecondary,
-                accent = accent,
-                needDivider = idx < DesignStyle.values().lastIndex,
-                dividerColor = dividerColor
-            ) {
-                if (BalgramConfig.getDesignStyle() != style) {
-                    BalgramConfig.setDesignStyle(style)
-                    applyAndRefresh(context)
-                    parentActivity?.let {
-                        Toast.makeText(it, "Режим «${style.title}» применён", Toast.LENGTH_SHORT).show()
+            val shortSub = when (style) {
+                DesignStyle.CLASSIC -> "Стоковый Telegram"
+                DesignStyle.OLD_CLASSIC -> "Плотная классическая сетка"
+                DesignStyle.MINIMAL_PILL -> "Пилюли и матовые карточки"
+            }
+            styleCard.addView(
+                BalgramSettingsUi.createRadioRow(
+                    context = context,
+                    title = style.title,
+                    subtitle = shortSub,
+                    selected = style == currentStyle,
+                    accent = accent,
+                    showDivider = idx < DesignStyle.values().lastIndex
+                ) {
+                    if (BalgramConfig.getDesignStyle() != style) {
+                        BalgramConfig.setDesignStyle(style)
+                        applyAndRefresh(context)
+                        parentActivity?.let {
+                            Toast.makeText(it, "Режим «${style.title}» применён", Toast.LENGTH_SHORT).show()
+                        }
                     }
                 }
-            }
-            styleCard.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
+            )
         }
-        container.addView(styleCard, createCardLp(sideMargin))
+        BalgramSettingsUi.addCardWithEdges(container, styleCard)
 
-        // 3. Theme Mode section
-        container.addView(createSectionHeader(context, "Цветовая тема", accent, sideMargin))
-        val themeCard = createCardLinear(context, cardColor, cardRadius, sideMargin)
+        // 3. Theme Mode
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Цветовая тема"))
+        val themeCard = BalgramSettingsUi.createCard(context)
         PureThemeMode.values().forEachIndexed { idx, mode ->
             val swatch = when (mode) {
                 PureThemeMode.SYSTEM -> Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4)
@@ -149,35 +129,33 @@ class AppearanceSettingsActivity : BaseFragment() {
                 PureThemeMode.WHITE -> 0xFFF7F8FA.toInt()
                 PureThemeMode.EMERALD -> 0xFF10B981.toInt()
             }
-            val row = createThemeRow(
-                context = context,
-                mode = mode,
-                swatchColor = swatch,
-                selected = mode == currentTheme,
-                textPrimary = textPrimary,
-                textSecondary = textSecondary,
-                accent = accent,
-                needDivider = idx < PureThemeMode.values().lastIndex,
-                dividerColor = dividerColor
-            ) {
-                if (BalgramConfig.getPureThemeMode() != mode) {
-                    BalgramConfig.setPureThemeMode(mode)
-                    applyAndRefresh(context)
-                    parentActivity?.let {
-                        Toast.makeText(it, "Тема «${mode.title}» применена", Toast.LENGTH_SHORT).show()
+            themeCard.addView(
+                createThemeRow(
+                    context = context,
+                    mode = mode,
+                    swatchColor = swatch,
+                    selected = mode == currentTheme,
+                    accent = accent,
+                    showDivider = idx < PureThemeMode.values().lastIndex
+                ) {
+                    if (BalgramConfig.getPureThemeMode() != mode) {
+                        BalgramConfig.setPureThemeMode(mode)
+                        applyAndRefresh(context)
+                        parentActivity?.let {
+                            Toast.makeText(it, "Тема «${mode.title}» применена", Toast.LENGTH_SHORT).show()
+                        }
                     }
                 }
-            }
-            themeCard.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
+            )
         }
-        container.addView(themeCard, createCardLp(sideMargin))
+        BalgramSettingsUi.addCardWithEdges(container, themeCard)
 
-        // 4. Accent Color section
-        container.addView(createSectionHeader(context, "Акцентный цвет", accent, sideMargin))
-        val accentCard = createCardLinear(context, cardColor, cardRadius, sideMargin)
+        // 4. Accent Color
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Акцентный цвет"))
+        val accentCard = BalgramSettingsUi.createCard(context)
         val swatchesScroll = HorizontalScrollView(context).apply {
             isHorizontalScrollBarEnabled = false
-            setPadding(AndroidUtilities.dp(14f), AndroidUtilities.dp(14f), AndroidUtilities.dp(14f), AndroidUtilities.dp(10f))
+            setPadding(AndroidUtilities.dp(12f), AndroidUtilities.dp(14f), AndroidUtilities.dp(12f), AndroidUtilities.dp(12f))
             clipToPadding = false
         }
         val swatchesRow = LinearLayout(context).apply {
@@ -216,79 +194,132 @@ class AppearanceSettingsActivity : BaseFragment() {
                 }
                 circle.addView(mark, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT.toFloat()))
             }
-            val circleLp = LinearLayout.LayoutParams(AndroidUtilities.dp(36f), AndroidUtilities.dp(36f))
-            itemWrap.addView(circle, circleLp)
+            itemWrap.addView(circle, LinearLayout.LayoutParams(AndroidUtilities.dp(34f), AndroidUtilities.dp(34f)))
 
             val label = TextView(context).apply {
                 text = if (preset.color == 0) "Авто" else preset.name
-                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f)
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f)
                 setTextColor(if (selected) accent else textSecondary)
                 maxLines = 1
             }
-            val labelLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = AndroidUtilities.dp(4f)
-            }
-            itemWrap.addView(label, labelLp)
-            swatchesRow.addView(itemWrap, LinearLayout.LayoutParams(AndroidUtilities.dp(56f), ViewGroup.LayoutParams.WRAP_CONTENT))
+            itemWrap.addView(label, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = AndroidUtilities.dp(5f) })
+            swatchesRow.addView(itemWrap, LinearLayout.LayoutParams(AndroidUtilities.dp(58f), ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         swatchesScroll.addView(swatchesRow)
         accentCard.addView(swatchesScroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
+        accentCard.addView(BalgramSettingsUi.createDivider(context, 16f))
 
-        accentCard.addView(createDivider(context, dividerColor, 16f))
+        val hexLabel = if (currentAccent == 0) "Авто" else PureThemePalette.formatHexColor(currentAccent)
+        accentCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = "Свой HEX-код",
+                value = hexLabel,
+                valueColor = accent,
+                showDivider = false
+            ) { showHexColorDialog(context) }
+        )
+        BalgramSettingsUi.addCardWithEdges(container, accentCard)
 
-        val hexLabel = if (currentAccent == 0) "По умолчанию" else PureThemePalette.formatHexColor(currentAccent)
-        val hexRow = createSimpleActionRow(
+        // 5. Rebuild button
+        val m = BalgramSettingsUi.sideMarginPx()
+        val rebuildBtn = BalgramSettingsUi.createPrimaryButton(
             context = context,
-            title = "Свой HEX-код",
-            value = hexLabel,
-            textPrimary = textPrimary,
-            valueColor = accent
+            label = "Применить ко всем экранам",
+            bgColor = accent,
+            fgColor = BalgramSettingsUi.onAccentColor(accent)
         ) {
-            showHexColorDialog(context)
+            PureThemeManager.applyChanges(parentActivity ?: context, rebuildAll = true)
+            Toast.makeText(context, "Интерфейс обновлён", Toast.LENGTH_SHORT).show()
         }
-        accentCard.addView(hexRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
-        container.addView(accentCard, createCardLp(sideMargin))
+        container.addView(rebuildBtn, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            setMargins(m, AndroidUtilities.dp(18f), m, AndroidUtilities.dp(6f))
+        })
 
-        // 5. Fonts section entry
-        container.addView(createSectionHeader(context, "Шрифты", accent, sideMargin))
-        val fontsCard = createCardLinear(context, cardColor, cardRadius, sideMargin)
-        val fontRow = createSimpleActionRow(
-            context = context,
-            title = "Менеджер шрифтов",
-            value = PureFontManager.getActiveFontDisplayName(context),
-            textPrimary = textPrimary,
-            valueColor = accent
-        ) {
-            presentFragment(FontsSettingsActivity())
-        }
-        fontsCard.addView(fontRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
-        container.addView(fontsCard, createCardLp(sideMargin))
+        container.addView(
+            BalgramSettingsUi.createHintText(
+                context,
+                "Нажмите «Применить ко всем экранам» для пересборки открытых чатов.",
+                topDp = 4f,
+                bottomDp = 8f
+            )
+        )
+    }
 
-        // 6. Rebuild button
-        val rebuildBtn = TextView(context).apply {
-            text = "Применить ко всем экранам"
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f)
-            typeface = AndroidUtilities.bold()
-            setTextColor(onAccent)
-            gravity = Gravity.CENTER
-            background = PureDrawableFactory.createPill(accent, if (currentStyle == DesignStyle.OLD_CLASSIC) 6f else 22f)
-            setPadding(AndroidUtilities.dp(20f), AndroidUtilities.dp(12f), AndroidUtilities.dp(20f), AndroidUtilities.dp(12f))
-            setOnClickListener {
-                PureThemeManager.applyChanges(parentActivity ?: context, rebuildAll = true)
-                Toast.makeText(context, "Интерфейс обновлён", Toast.LENGTH_SHORT).show()
-            }
+    private fun createThemeRow(
+        context: Context,
+        mode: PureThemeMode,
+        swatchColor: Int,
+        selected: Boolean,
+        accent: Int,
+        showDivider: Boolean,
+        onClick: () -> Unit
+    ): LinearLayout {
+        val wrapper = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = BalgramSettingsUi.createRowRipple()
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onClick() }
         }
-        val btnLp = LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 16f, 18f, 16f, 8f)
-        container.addView(rebuildBtn, btnLp)
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(AndroidUtilities.dp(16f), AndroidUtilities.dp(11f), AndroidUtilities.dp(16f), AndroidUtilities.dp(11f))
+            minimumHeight = AndroidUtilities.dp(58f)
+        }
+        val swatch = View(context).apply {
+            background = PureDrawableFactory.createCircleWithStroke(
+                swatchColor,
+                if (mode == PureThemeMode.WHITE) 0x33000000 else 0x33FFFFFF,
+                1f
+            )
+        }
+        row.addView(swatch, LinearLayout.LayoutParams(AndroidUtilities.dp(26f), AndroidUtilities.dp(26f)).apply {
+            rightMargin = AndroidUtilities.dp(14f)
+        })
 
-        val hint = TextView(context).apply {
-            text = "В режиме Classic со стандартной темой и встроенным шрифтом интерфейс полностью совпадает со стоковым Telegram. Для полной пересборки нижней панели и всех открытых чатов нажмите «Применить ко всем экранам» или перезапустите приложение."
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f)
-            setTextColor(textSecondary)
-            setPadding(AndroidUtilities.dp(20f), AndroidUtilities.dp(6f), AndroidUtilities.dp(20f), AndroidUtilities.dp(8f))
-            setLineSpacing(AndroidUtilities.dpf2(2f), 1.0f)
+        val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(TextView(context).apply {
+            text = mode.title
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, BalgramSettingsUi.ROW_TITLE_SP)
+            setTextColor(BalgramSettingsUi.textPrimary())
+        })
+        val shortModeSub = when (mode) {
+            PureThemeMode.SYSTEM -> "Текущая тема Telegram"
+            PureThemeMode.BLACK -> "#0B0B0C · тёмный монохром"
+            PureThemeMode.WHITE -> "#F7F8FA · светлая тема"
+            PureThemeMode.EMERALD -> "#0B0F0E · акцент #10B981"
         }
-        container.addView(hint, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
+        col.addView(TextView(context).apply {
+            text = shortModeSub
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, BalgramSettingsUi.ROW_SUBTITLE_SP)
+            setTextColor(BalgramSettingsUi.textSecondary())
+            maxLines = 1
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = AndroidUtilities.dp(2f)
+        })
+        row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+
+        val radio = RadioButton(context).apply {
+            setSize(AndroidUtilities.dp(20f))
+            setColor(Theme.getColor(Theme.key_radioBackground), accent)
+            setChecked(selected, false)
+            isClickable = false
+            isFocusable = false
+        }
+        row.addView(radio, LinearLayout.LayoutParams(AndroidUtilities.dp(24f), AndroidUtilities.dp(24f)).apply {
+            leftMargin = AndroidUtilities.dp(14f)
+        })
+        wrapper.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
+        if (showDivider) wrapper.addView(BalgramSettingsUi.createDivider(context, 56f))
+        return wrapper
     }
 
     private fun showHexColorDialog(context: Context) {
@@ -306,6 +337,7 @@ class AppearanceSettingsActivity : BaseFragment() {
             setText(PureThemePalette.formatHexColor(initial))
             setSelection(text.length)
             hint = "#10B981"
+            setSingleLine(true)
             setTextColor(Theme.getColor(Theme.key_dialogTextBlack))
             setHintTextColor(Theme.getColor(Theme.key_dialogTextHint))
         }
@@ -324,7 +356,7 @@ class AppearanceSettingsActivity : BaseFragment() {
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            addView(preview, LinearLayout.LayoutParams(AndroidUtilities.dp(36f), AndroidUtilities.dp(36f)).apply {
+            addView(preview, LinearLayout.LayoutParams(AndroidUtilities.dp(34f), AndroidUtilities.dp(34f)).apply {
                 rightMargin = AndroidUtilities.dp(12f)
             })
             addView(input, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -332,7 +364,7 @@ class AppearanceSettingsActivity : BaseFragment() {
         wrap.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
 
         AlertDialog.Builder(context).apply {
-            setTitle("Свой акцентный цвет (HEX)")
+            setTitle("Свой акцент (HEX)")
             setView(wrap)
             setPositiveButton("Применить") { _, _ ->
                 val c = PureThemePalette.parseHexColor(input.text.toString())
@@ -349,180 +381,5 @@ class AppearanceSettingsActivity : BaseFragment() {
             }
             setNegativeButton("Отмена", null)
         }.show()
-    }
-
-    private fun createSectionHeader(context: Context, text: String, accent: Int, sideMargin: Int): TextView {
-        return TextView(context).apply {
-            this.text = text
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f)
-            typeface = AndroidUtilities.bold()
-            setTextColor(accent)
-            setPadding(
-                sideMargin + AndroidUtilities.dp(16f),
-                AndroidUtilities.dp(14f),
-                sideMargin + AndroidUtilities.dp(16f),
-                AndroidUtilities.dp(6f)
-            )
-        }
-    }
-
-    private fun createCardLinear(context: Context, color: Int, radiusDp: Float, sideMargin: Int): LinearLayout {
-        return LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            background = if (sideMargin > 0) PureDrawableFactory.createCard(color, radiusDp) else PureDrawableFactory.createRoundedRect(color, 0f)
-        }
-    }
-
-    private fun createCardLp(sideMargin: Int): LinearLayout.LayoutParams {
-        return LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            leftMargin = sideMargin
-            rightMargin = sideMargin
-        }
-    }
-
-    private fun createDivider(context: Context, color: Int, startInsetDp: Float): View {
-        val v = View(context).apply { setBackgroundColor(color) }
-        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1).apply {
-            leftMargin = AndroidUtilities.dp(startInsetDp)
-        }
-        v.layoutParams = lp
-        return v
-    }
-
-    private fun createRadioRow(
-        context: Context,
-        title: String,
-        subtitle: String,
-        selected: Boolean,
-        textPrimary: Int,
-        textSecondary: Int,
-        accent: Int,
-        needDivider: Boolean,
-        dividerColor: Int,
-        onClick: () -> Unit
-    ): LinearLayout {
-        val wrapper = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setOnClickListener { onClick() }
-            background = Theme.getSelectorDrawable(false)
-        }
-        val row = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(AndroidUtilities.dp(16f), AndroidUtilities.dp(11f), AndroidUtilities.dp(16f), AndroidUtilities.dp(11f))
-        }
-        val textCol = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        textCol.addView(TextView(context).apply {
-            text = title
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15.5f)
-            typeface = if (selected) AndroidUtilities.bold() else android.graphics.Typeface.DEFAULT
-            setTextColor(textPrimary)
-        })
-        textCol.addView(TextView(context).apply {
-            text = subtitle
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f)
-            setTextColor(textSecondary)
-        })
-        row.addView(textCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-
-        val radio = RadioButton(context).apply {
-            setSize(AndroidUtilities.dp(20f))
-            setColor(Theme.getColor(Theme.key_radioBackground), accent)
-            setChecked(selected, false)
-        }
-        row.addView(radio, LinearLayout.LayoutParams(AndroidUtilities.dp(24f), AndroidUtilities.dp(24f)).apply {
-            leftMargin = AndroidUtilities.dp(12f)
-        })
-        wrapper.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
-        if (needDivider) wrapper.addView(createDivider(context, dividerColor, 16f))
-        return wrapper
-    }
-
-    private fun createThemeRow(
-        context: Context,
-        mode: PureThemeMode,
-        swatchColor: Int,
-        selected: Boolean,
-        textPrimary: Int,
-        textSecondary: Int,
-        accent: Int,
-        needDivider: Boolean,
-        dividerColor: Int,
-        onClick: () -> Unit
-    ): LinearLayout {
-        val wrapper = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setOnClickListener { onClick() }
-            background = Theme.getSelectorDrawable(false)
-        }
-        val row = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(AndroidUtilities.dp(16f), AndroidUtilities.dp(10f), AndroidUtilities.dp(16f), AndroidUtilities.dp(10f))
-        }
-        val swatch = View(context).apply {
-            background = PureDrawableFactory.createCircleWithStroke(
-                swatchColor,
-                if (mode == PureThemeMode.WHITE) 0x33000000 else 0x33FFFFFF,
-                1f
-            )
-        }
-        row.addView(swatch, LinearLayout.LayoutParams(AndroidUtilities.dp(28f), AndroidUtilities.dp(28f)).apply {
-            rightMargin = AndroidUtilities.dp(14f)
-        })
-
-        val textCol = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        textCol.addView(TextView(context).apply {
-            text = mode.title
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15.5f)
-            typeface = if (selected) AndroidUtilities.bold() else android.graphics.Typeface.DEFAULT
-            setTextColor(textPrimary)
-        })
-        textCol.addView(TextView(context).apply {
-            text = mode.subtitle
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f)
-            setTextColor(textSecondary)
-        })
-        row.addView(textCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-
-        val radio = RadioButton(context).apply {
-            setSize(AndroidUtilities.dp(20f))
-            setColor(Theme.getColor(Theme.key_radioBackground), accent)
-            setChecked(selected, false)
-        }
-        row.addView(radio, LinearLayout.LayoutParams(AndroidUtilities.dp(24f), AndroidUtilities.dp(24f)).apply {
-            leftMargin = AndroidUtilities.dp(10f)
-        })
-        wrapper.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
-        if (needDivider) wrapper.addView(createDivider(context, dividerColor, 58f))
-        return wrapper
-    }
-
-    private fun createSimpleActionRow(
-        context: Context,
-        title: String,
-        value: String,
-        textPrimary: Int,
-        valueColor: Int,
-        onClick: () -> Unit
-    ): LinearLayout {
-        return LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(AndroidUtilities.dp(16f), AndroidUtilities.dp(13f), AndroidUtilities.dp(16f), AndroidUtilities.dp(13f))
-            setOnClickListener { onClick() }
-            background = Theme.getSelectorDrawable(false)
-            addView(TextView(context).apply {
-                text = title
-                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15.5f)
-                setTextColor(textPrimary)
-            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(TextView(context).apply {
-                text = value
-                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f)
-                typeface = AndroidUtilities.bold()
-                setTextColor(valueColor)
-            })
-        }
     }
 }

@@ -193,6 +193,7 @@ class AyuChatExceptionsActivity(private val isForEdited: Boolean) : BaseFragment
         listView = RecyclerListView(context).apply {
             layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
             isVerticalScrollBarEnabled = false
+            clipToPadding = false
             adapter = this@AyuChatExceptionsActivity.adapter
             setOnItemClickListener { view, position ->
                 if (position !in filteredRows.indices) return@setOnItemClickListener
@@ -209,6 +210,13 @@ class AyuChatExceptionsActivity(private val isForEdited: Boolean) : BaseFragment
             }
         }
         frame.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT.toFloat()))
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(frame) { _, insets ->
+            val bottom = insets.getInsets(
+                androidx.core.view.WindowInsetsCompat.Type.navigationBars() or androidx.core.view.WindowInsetsCompat.Type.ime()
+            ).bottom
+            listView?.setPadding(0, 0, 0, bottom + AndroidUtilities.dp(12f))
+            insets
+        }
         return fragmentView
     }
 

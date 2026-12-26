@@ -145,6 +145,7 @@ class GoogleFontsActivity : BaseFragment() {
         listView = RecyclerListView(context).apply {
             layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
             isVerticalScrollBarEnabled = false
+            clipToPadding = false
             adapter = listAdapter
             setOnItemClickListener { _, position ->
                 val entry = filteredEntries.getOrNull(position) ?: return@setOnItemClickListener
@@ -163,6 +164,13 @@ class GoogleFontsActivity : BaseFragment() {
         listWrapper.addView(emptyView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER))
 
         root.addView(listWrapper, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 0, 1f))
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val bottom = insets.getInsets(
+                androidx.core.view.WindowInsetsCompat.Type.navigationBars() or androidx.core.view.WindowInsetsCompat.Type.ime()
+            ).bottom
+            listView?.setPadding(0, 0, 0, bottom + AndroidUtilities.dp(16f))
+            insets
+        }
         return root
     }
 
@@ -260,7 +268,7 @@ class GoogleFontsActivity : BaseFragment() {
         init {
             val minH = PureUiStyleHelper.adjustSettingsRowHeightDp(72)
             minimumHeight = AndroidUtilities.dp(minH.toFloat())
-            setPadding(AndroidUtilities.dp(14f), AndroidUtilities.dp(10f), AndroidUtilities.dp(14f), AndroidUtilities.dp(10f))
+            setPadding(AndroidUtilities.dp(16f), AndroidUtilities.dp(10f), AndroidUtilities.dp(16f), AndroidUtilities.dp(10f))
 
             previewBox = TextView(context).apply {
                 text = "Aa"
@@ -277,13 +285,13 @@ class GoogleFontsActivity : BaseFragment() {
                 isFocusable = false
             }
             titleView = TextView(context).apply {
-                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15.5f)
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16f)
                 typeface = AndroidUtilities.bold()
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
             }
             subtitleView = TextView(context).apply {
-                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f)
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f)
                 maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END
             }

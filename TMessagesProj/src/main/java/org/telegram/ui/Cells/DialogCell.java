@@ -571,6 +571,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     public boolean useSeparator;
     public boolean fullSeparator;
     public boolean fullSeparator2;
+    public boolean isPurePinnedBoundary;
 
     private boolean useMeForMyMessages;
 
@@ -691,6 +692,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
 
     private int drawScam;
     private static final int DRAW_SCAM_SPAM = 3;
+    private com.balgram.pure.ui.theme.PureNicknameBadgeDrawable.Type pureMinBadge;
+    private com.balgram.pure.badges.BalgramBadgeManager.BadgeType pureBrandBadge;
 
     private static ScamDrawable getScamDrawable(int drawScam) {
         switch (drawScam) {
@@ -1068,7 +1071,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private int computeHeight() {
         int height;
         if (isForumCell() && !isTransitionSupport && !collapsed) {
-            height = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 86 : 91);
+            int baseDp = useForceThreeLines || SharedConfig.useThreeLinesLayout ? 86 : 91;
+            height = dp(com.balgram.pure.ui.theme.PureGraphicsHelper.adjustDialogHeightDp(baseDp, useForceThreeLines || SharedConfig.useThreeLinesLayout));
             if (useSeparator) {
                 height += 1;
             }
@@ -1082,7 +1086,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     }
 
     private int getCollapsedHeight() {
-        int height = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? heightThreeLines : heightDefault);
+        boolean three = useForceThreeLines || SharedConfig.useThreeLinesLayout;
+        int baseDp = three ? heightThreeLines : heightDefault;
+        int height = dp(com.balgram.pure.ui.theme.PureGraphicsHelper.adjustDialogHeightDp(baseDp, three));
         if (useSeparator || true) {
             height += 1;
         }
@@ -1356,6 +1362,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         drawForwardIcon = false;
         drawGiftIcon = false;
         drawScam = 0;
+        pureMinBadge = null;
+        pureBrandBadge = null;
         drawPinBackground = false;
         thumbsCount = 0;
         hasVideoThumb = false;
@@ -1587,6 +1595,19 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     }
                     if (dialogBotVerificationIcon != 0 && drawBotVerified) {
                         botVerification.set(dialogBotVerificationIcon, false);
+                    }
+                    pureBrandBadge = com.balgram.pure.badges.BalgramBadgeManager.getBadgeForDialog(user, chat);
+                    pureMinBadge = com.balgram.pure.ui.theme.PureNicknameBadgeDrawable.resolveForDialog(user, chat, encryptedChat != null, drawScam, drawVerified);
+                    if (pureMinBadge != null) {
+                        drawVerified = false;
+                        if (drawScam != DRAW_SCAM_SPAM) {
+                            drawScam = 0;
+                        }
+                        if (pureMinBadge == com.balgram.pure.ui.theme.PureNicknameBadgeDrawable.Type.GID
+                                || pureMinBadge == com.balgram.pure.ui.theme.PureNicknameBadgeDrawable.Type.SCAM
+                                || pureMinBadge == com.balgram.pure.ui.theme.PureNicknameBadgeDrawable.Type.FAKE) {
+                            drawPremium = false;
+                        }
                     }
                 }
             }
@@ -2430,6 +2451,20 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             if (LocaleController.isRTL) {
                 nameLeft += w;
             }
+        } else if (pureMinBadge != null) {
+            int w = dp(5) + com.balgram.pure.ui.theme.PureNicknameBadgeDrawable.getDialogBadgeSizePx();
+            nameWidth -= w;
+            nameAdditionalsForChannelSubscriber += w;
+            if (LocaleController.isRTL) {
+                nameLeft += w;
+            }
+        } else if (pureBrandBadge != null) {
+            int w = dp(5) + com.balgram.pure.badges.BalgramBadgeDrawable.getDialogBadgeSizePx();
+            nameWidth -= w;
+            nameAdditionalsForChannelSubscriber += w;
+            if (LocaleController.isRTL) {
+                nameLeft += w;
+            }
         } else if (drawScam != 0) {
             int w = dp(6) + getScamDrawable(drawScam).getIntrinsicWidth();
             nameWidth -= w;
@@ -2493,13 +2528,14 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         int avatarTop;
         int thumbLeft;
         if (useForceThreeLines || SharedConfig.useThreeLinesLayout) {
-            avatarTop = dp(11);
-            messageNameTop = dp(32);
-            timeTop = dp(13);
-            errorTop = dp(42.33f);
-            pinTop = dp(43);
-            countTop = dp(42.33f);
-            checkDrawTop = dp(13);
+            boolean compact3 = com.balgram.pure.ui.theme.PureGraphicsHelper.isCompactChatList();
+            avatarTop = dp(compact3 ? 6 : 11);
+            messageNameTop = dp(compact3 ? 28 : 32);
+            timeTop = dp(compact3 ? 9 : 13);
+            errorTop = dp(compact3 ? 36f : 42.33f);
+            pinTop = dp(compact3 ? 37 : 43);
+            countTop = dp(compact3 ? 36f : 42.33f);
+            checkDrawTop = dp(compact3 ? 9 : 13);
             messageWidth = getMeasuredWidth() - dp(messagePaddingStart + 21);
 
             if (LocaleController.isRTL) {
@@ -2516,25 +2552,27 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 thumbImage[i].setImageCoords(thumbLeft + (thumbSize + 2) * i, avatarTop + dp(31) + (twoLinesForName ? dp(20) : 0) - (!(useForceThreeLines || SharedConfig.useThreeLinesLayout) && tags != null && !tags.isEmpty() ? dp(9) : 0), dp(18), dp(18));
             }
         } else {
-            avatarTop = dp(9);
-            messageNameTop = dp(31);
-            timeTop = dp(16);
-            errorTop = dp(38);
-            pinTop = dp(39);
-            countTop = isTopic ? dp(35f) : dp(38f);
-            checkDrawTop = dp(17);
+            boolean compact = com.balgram.pure.ui.theme.PureGraphicsHelper.isCompactChatList();
+            avatarTop = dp(compact ? 6 : 9);
+            messageNameTop = dp(compact ? 27 : 31);
+            timeTop = dp(compact ? 11 : 16);
+            errorTop = dp(compact ? 31 : 38);
+            pinTop = dp(compact ? 32 : 39);
+            countTop = isTopic ? dp(compact ? 29f : 35f) : dp(compact ? 31f : 38f);
+            checkDrawTop = dp(compact ? 12 : 17);
             messageWidth = getMeasuredWidth() - dp(messagePaddingStart + 20 - (LocaleController.isRTL ? 0 : 12));
 
+            int avSize = dp(compact ? 46 : 52);
             if (LocaleController.isRTL) {
                 buttonLeft = typingLeft = messageLeft = messageNameLeft = dp(22);
-                avatarLeft = getMeasuredWidth() - dp(52 + avatarStart);
+                avatarLeft = getMeasuredWidth() - avSize - dp(avatarStart);
                 thumbLeft = avatarLeft - dp(11 + (thumbsCount * (thumbSize + 2) - 2));
             } else {
                 buttonLeft = typingLeft = messageLeft = messageNameLeft = dp(messagePaddingStart + 4);
                 avatarLeft = dp(avatarStart);
                 thumbLeft = avatarLeft + dp(56 + 11);
             }
-            storyParams.originalAvatarRect.set(avatarLeft, avatarTop, avatarLeft + dp(52), avatarTop + dp(52));
+            storyParams.originalAvatarRect.set(avatarLeft, avatarTop, avatarLeft + avSize, avatarTop + avSize);
             for (int i = 0; i < thumbImage.length; ++i) {
                 thumbImage[i].setImageCoords(thumbLeft + (thumbSize + 2) * i, avatarTop + dp(30) + (twoLinesForName ? dp(20) : 0) - (!(useForceThreeLines || SharedConfig.useThreeLinesLayout) && tags != null && !tags.isEmpty() ? dp(9) : 0), dp(thumbSize), dp(thumbSize));
             }
@@ -2901,6 +2939,12 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 } else if (drawPremium) {
                     nameMuteLeft = (int) (nameLeft + (nameWidth - widthpx - left) - dp(24));
                     nameMutedIconLeft = nameMuteLeft - dp(6) - Theme.dialogs_muteDrawable.getIntrinsicWidth();
+                } else if (pureMinBadge != null) {
+                    nameMuteLeft = (int) (nameLeft + (nameWidth - widthpx) - dp(5) - com.balgram.pure.ui.theme.PureNicknameBadgeDrawable.getDialogBadgeSizePx());
+                    nameMutedIconLeft = nameMuteLeft - dp(5) - Theme.dialogs_muteDrawable.getIntrinsicWidth();
+                } else if (pureBrandBadge != null) {
+                    nameMuteLeft = (int) (nameLeft + (nameWidth - widthpx) - dp(5) - com.balgram.pure.badges.BalgramBadgeDrawable.getDialogBadgeSizePx());
+                    nameMutedIconLeft = nameMuteLeft - dp(5) - Theme.dialogs_muteDrawable.getIntrinsicWidth();
                 } else if (drawScam != 0) {
                     nameMuteLeft = (int) (nameLeft + (nameWidth - widthpx) - dp(6) - getScamDrawable(drawScam).getIntrinsicWidth());
                 } else {
@@ -2989,10 +3033,14 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 if (drawBotVerified) {
                     nameLeft += dp(21);
                 }
-                if ((dialogMuted || true) || drawUnmute || drawVerified || drawPremium || drawScam != 0) {
+                if ((dialogMuted || true) || drawUnmute || drawVerified || drawPremium || drawScam != 0 || pureMinBadge != null || pureBrandBadge != null) {
                     nameMuteLeft = (int) (nameLeft + left + dp(6));
                     if (drawPremium) {
                         nameMutedIconLeft = nameMuteLeft + dp(24 + 6);
+                    } else if (pureMinBadge != null) {
+                        nameMutedIconLeft = nameMuteLeft + com.balgram.pure.ui.theme.PureNicknameBadgeDrawable.getDialogBadgeSizePx() + dp(5);
+                    } else if (pureBrandBadge != null) {
+                        nameMutedIconLeft = nameMuteLeft + com.balgram.pure.badges.BalgramBadgeDrawable.getDialogBadgeSizePx() + dp(5);
                     } else if (drawScam == DRAW_SCAM_SPAM) {
                         nameMutedIconLeft = nameMuteLeft + Theme.dialogs_spamDrawable.getIntrinsicWidth() + dp(6);
                     }
@@ -3785,7 +3833,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 avatarRadius = dp(28);
             }
 
-            avatarImage.setRoundRadius(avatarRadius);
+            avatarImage.setRoundRadius(com.balgram.pure.ui.theme.PureGraphicsHelper.resolveAvatarRadiusPx(avatarRadius));
         }
         if (!isTopic && (getMeasuredWidth() != 0 || getMeasuredHeight() != 0)) {
             rebuildLayout = true;
@@ -4533,7 +4581,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         invalidate();
                     }
                 }
-                int muteAnchor = drawPremium || drawScam == DRAW_SCAM_SPAM ? nameMutedIconLeft : nameMuteLeft;
+                int muteAnchor = drawPremium || pureMinBadge != null || pureBrandBadge != null || drawScam == DRAW_SCAM_SPAM ? nameMutedIconLeft : nameMuteLeft;
                 float muteX = muteAnchor - dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 0 : 1);
                 float muteY = dp(SharedConfig.useThreeLinesLayout ? 13.5f : 17.5f);
                 if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
@@ -4607,6 +4655,18 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     setDrawableBounds(premiumDrawable, nameMuteLeft - dp(1), dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 12.5f : 15.5f));
                     premiumDrawable.draw(canvas);
                 }
+            } else if (pureMinBadge != null) {
+                float badgeCy = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 20f : 23f);
+                if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
+                    badgeCy -= dp(9);
+                }
+                com.balgram.pure.ui.theme.PureNicknameBadgeDrawable.drawDialogBadge(canvas, pureMinBadge, nameMuteLeft, badgeCy);
+            } else if (pureBrandBadge != null) {
+                float badgeCy = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 20f : 23f);
+                if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
+                    badgeCy -= dp(9);
+                }
+                com.balgram.pure.badges.BalgramBadgeDrawable.drawDialogBadge(canvas, pureBrandBadge, nameMuteLeft, badgeCy);
             } else if (drawScam != 0) {
                 int y = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 12 : 15);
                 if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
@@ -4897,7 +4957,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             canvas.restore();
         }
 
-        if (useSeparator) {
+        if (isPurePinnedBoundary) {
+            com.balgram.pure.ui.theme.PureGraphicsHelper.drawPinnedBoundaryDivider(canvas, getMeasuredWidth(), getMeasuredHeight());
+        } else if (useSeparator) {
             int left;
             if (fullSeparator || currentDialogFolderId != 0 && archiveHidden && !fullSeparator2 || fullSeparator2 && !archiveHidden) {
                 left = 0;

@@ -993,6 +993,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     private boolean canScrollInternal(MotionEvent ev, boolean forward) {
+        if (com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
+            return false;
+        }
         final BaseFragment fragment = getCurrentVisibleFragment();
         if (fragment instanceof TabFragmentDelegate) {
             final TabFragmentDelegate delegate = (TabFragmentDelegate) fragment;
@@ -1458,6 +1461,20 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 tabView.updateColorsLottie();
             }
         }
+    }
+
+    @Override
+    public boolean isLightStatusBar() {
+        Boolean pureDark = com.balgram.pure.ui.theme.PureThemeManager.isDarkThemeOverride();
+        if (pureDark != null) {
+            return !pureDark;
+        }
+        BaseFragment current = getCurrentVisibleFragment();
+        if (current != null && current != this) {
+            return current.isLightStatusBar();
+        }
+        int color = getThemedColor(Theme.key_actionBarDefault);
+        return ColorUtils.calculateLuminance(color) > 0.7f;
     }
 
     @Override

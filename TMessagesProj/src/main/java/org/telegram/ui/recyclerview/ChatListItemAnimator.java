@@ -325,6 +325,14 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
 
     @Override
     public boolean animateAdd(RecyclerView.ViewHolder holder) {
+        if (!com.balgram.pure.ui.theme.PureGraphicsHelper.areMessageAppearAnimsEnabled()) {
+            resetAnimation(holder);
+            holder.itemView.setAlpha(1);
+            holder.itemView.setScaleX(1);
+            holder.itemView.setScaleY(1);
+            dispatchAddFinished(holder);
+            return false;
+        }
         resetAnimation(holder);
         holder.itemView.setAlpha(0);
         if (!shouldAnimateEnterFromBottom) {
@@ -1646,12 +1654,19 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
 
     @Override
     public long getMoveDuration() {
-        return DEFAULT_DURATION;
+        return com.balgram.pure.ui.theme.PureGraphicsHelper.scaleAnimationDuration(DEFAULT_DURATION);
     }
 
     @Override
     public long getChangeDuration() {
-        return DEFAULT_DURATION;
+        return com.balgram.pure.ui.theme.PureGraphicsHelper.scaleAnimationDuration(DEFAULT_DURATION);
+    }
+
+    @Override
+    public long getAddDuration() {
+        return com.balgram.pure.ui.theme.PureGraphicsHelper.areMessageAppearAnimsEnabled()
+            ? com.balgram.pure.ui.theme.PureGraphicsHelper.scaleAnimationDuration(DEFAULT_DURATION)
+            : 0;
     }
 
     public void runOnAnimationEnd(Runnable runnable) {

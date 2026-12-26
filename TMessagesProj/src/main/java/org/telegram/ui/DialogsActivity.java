@@ -928,7 +928,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint) {
-            if (!SharedConfig.chatBlurEnabled() || iBlur3SourceGlassFrosted == null || !BlurredBackgroundProviderImpl.checkBlurEnabled(currentAccount, resourceProvider)) {
+            if (com.balgram.pure.ui.theme.PureUiStyleHelper.shouldUseFlatHeader()
+                    || !SharedConfig.chatBlurEnabled()
+                    || iBlur3SourceGlassFrosted == null
+                    || !BlurredBackgroundProviderImpl.checkBlurEnabled(currentAccount, resourceProvider)) {
                 canvas.drawRect(rectTmp, blurScrimPaint);
                 return;
             }
@@ -3454,14 +3457,19 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             } else {
                 statusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(null, dp(26));
                 statusDrawable.center = true;
-                logoDrawable = context.getResources().getDrawable(R.drawable.telegram_logo_2).mutate();
-                logoDrawable.setBounds(0, dp(2), logoDrawable.getIntrinsicWidth(), dp(2) + logoDrawable.getIntrinsicHeight());
-                // a new drawable (also when the view is recreated after a theme switch made elsewhere): remember its tint, the
-                // theme hook only recolors when the color differs from the last one applied
-                logoDrawable.setColorFilter(lastLogoDrawableColor = getThemedColor(Theme.key_telegram_color_dialogsLogo), PorterDuff.Mode.MULTIPLY);
-                SpannableStringBuilder ssb = new SpannableStringBuilder(getString(R.string.AppName));
-                ssb.setSpan(new ImageSpan(logoDrawable), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                actionBar.setTitle(ssb, statusDrawable);
+                String customTitle = com.balgram.pure.ui.theme.PureGraphicsHelper.resolveDialogsHeaderTitle(currentAccount);
+                if (customTitle != null) {
+                    actionBar.setTitle(customTitle, statusDrawable);
+                } else {
+                    logoDrawable = context.getResources().getDrawable(R.drawable.telegram_logo_2).mutate();
+                    logoDrawable.setBounds(0, dp(2), logoDrawable.getIntrinsicWidth(), dp(2) + logoDrawable.getIntrinsicHeight());
+                    // a new drawable (also when the view is recreated after a theme switch made elsewhere): remember its tint, the
+                    // theme hook only recolors when the color differs from the last one applied
+                    logoDrawable.setColorFilter(lastLogoDrawableColor = getThemedColor(Theme.key_telegram_color_dialogsLogo), PorterDuff.Mode.MULTIPLY);
+                    SpannableStringBuilder ssb = new SpannableStringBuilder(getString(R.string.AppName));
+                    ssb.setSpan(new ImageSpan(logoDrawable), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    actionBar.setTitle(ssb, statusDrawable);
+                }
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
             }
             if (folderId == 0) {
@@ -3471,6 +3479,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         //if (!onlySelect || initialDialogsType == DIALOGS_TYPE_FORWARD) {
             actionBar.setAddToContainer(false);
             actionBar.setCastShadows(false);
+            actionBar.setElevation(0f);
             actionBar.setClipContent(true);
         //}
         actionBar.setTitleActionRunnable(() -> {
@@ -4657,9 +4666,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         topBubblesFadeView = new DialogsActivityTopBubblesFadeView(context);
         topBubblesFadeView.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
-        if (com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
-            topBubblesFadeView.setVisibility(View.GONE);
-        }
+        topBubblesFadeView.setVisibility(View.GONE);
+        topBubblesFadeView.setAlpha(0f);
         contentView.addView(topBubblesFadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 100, Gravity.TOP));
 
         searchViewPagerIndex = contentView.getChildCount();
@@ -5357,7 +5365,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             contentView.addView(blurredView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         }
 
-        actionBarDefaultPaint.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
+        actionBarDefaultPaint.setColor(getThemedColor(com.balgram.pure.ui.theme.PureThemeManager.isOverrideActive() ? Theme.key_actionBarDefault : Theme.key_windowBackgroundWhite));
         /*
         if (inPreviewMode) {
             final TLRPC.User currentUser = getUserConfig().getCurrentUser();
@@ -6597,10 +6605,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         if (topBubblesFadeView != null) {
-            topBubblesFadeView.setTranslationY(fadeViewT - searchOffset);
-            final float s = lerp(dp(7), dp(50), Math.min(topPanelsVisibility, filtersTabVisibility));
-            topBubblesFadeView.setPosition(s, Math.min(dp(40), topPanelsHeight + filtersTabHeight - s));
-            topBubblesFadeView.setAlpha(Math.max(filtersTabVisibility, topPanelsVisibility));
+            topBubblesFadeView.setVisibility(View.GONE);
+            topBubblesFadeView.setAlpha(0f);
         }
     }
 
@@ -6861,13 +6867,21 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     selectWithStableId = true;
                 }
                 filterTabsView.removeTabs();
+                boolean hideAllChatsTab = com.balgram.pure.ui.theme.PureGraphicsHelper.shouldHideAllChatsTab() && filters.size() > 1;
                 for (int a = 0, N = filters.size(); a < N; a++) {
                     if (filters.get(a).isDefault()) {
+                        if (hideAllChatsTab) {
+                            continue;
+                        }
                         filterTabsView.addTab(a, 0, LocaleController.getString(R.string.FilterAllChats), null, false, true, filters.get(a).locked);
                     } else {
                         final MessagesController.DialogFilter filter = filters.get(a);
                         filterTabsView.addTab(a, filter.localId, filter.name, filter.entities, filter.title_noanimate, false, filters.get(a).locked);
                     }
+                }
+                if (hideAllChatsTab && viewPages[0].selectedType == filterTabsView.getDefaultTabId()) {
+                    viewPages[0].selectedType = 1 < filters.size() ? 1 : 0;
+                    updateCurrentTab = true;
                 }
                 if (stableId >= 0) {
                     if (selectWithStableId) {
@@ -7052,8 +7066,24 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             additionNavigationBarHeight = dp(com.balgram.pure.ui.theme.PureUiStyleHelper.getBottomTabsHeightDp(MAIN_TABS_HEIGHT_WITH_MARGINS));
             additionFloatingButtonOffset = dp(com.balgram.pure.ui.theme.PureUiStyleHelper.getFloatingButtonOffsetDp(DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN));
             updateFloatingButtonOffset();
+            updateFloatingButtonVisibility(false);
+            updateStoriesVisibility(false);
+            updateFilterTabs(true, false);
+            if (!searching && folderId == 0 && communityId == 0 && !onlySelect) {
+                String customTitle = com.balgram.pure.ui.theme.PureGraphicsHelper.resolveDialogsHeaderTitle(currentAccount);
+                if (customTitle != null) {
+                    actionBar.setTitle(customTitle, statusDrawable);
+                } else if (logoDrawable != null) {
+                    SpannableStringBuilder ssb = new SpannableStringBuilder(getString(R.string.AppName));
+                    ssb.setSpan(new ImageSpan(logoDrawable), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    actionBar.setTitle(ssb, statusDrawable);
+                }
+            }
             com.balgram.pure.ui.theme.PureUiStyleHelper.applyActionBarStyle(actionBar);
             if (com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
+                if (actionBar != null) {
+                    actionBar.setEnabled(true);
+                }
                 com.balgram.pure.ui.theme.ClassicDrawerHelper.syncLockState(fragmentView);
                 if (!searching && (actionBar == null || !actionBar.isActionModeShowed())) {
                     com.balgram.pure.ui.theme.ClassicDrawerHelper.restoreHamburgerButton(actionBar);
@@ -7412,6 +7442,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     public void onBecomeFullyVisible() {
         super.onBecomeFullyVisible();
         if (hasMainTabs && com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
+            if (actionBar != null) {
+                actionBar.setEnabled(true);
+            }
             com.balgram.pure.ui.theme.ClassicDrawerHelper.syncLockState(fragmentView);
             if (!searching && (actionBar == null || !actionBar.isActionModeShowed())) {
                 com.balgram.pure.ui.theme.ClassicDrawerHelper.restoreHamburgerButton(actionBar);
@@ -8928,7 +8961,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void updateFloatingButtonVisibility(boolean animated) {
-        final boolean isVisible = !(onlySelect && initialDialogsType != 10 || folderId != 0 || communityId != 0 || inPreviewMode || (searching && !onlySelect) || floatingButtonHidden);
+        final boolean isVisible = !com.balgram.pure.ui.theme.PureGraphicsHelper.shouldHideFabButton() && !(onlySelect && initialDialogsType != 10 || folderId != 0 || communityId != 0 || inPreviewMode || (searching && !onlySelect) || floatingButtonHidden);
 
         if (floatingButton3 != null) {
             floatingButton3.setButtonVisible(isVisible, animated);
@@ -12744,7 +12777,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         boolean onlySelfStories = !isArchive() && getStoriesController().hasOnlySelfStories();
         boolean newVisibility;
-        if (communityId != 0) {
+        if (com.balgram.pure.ui.theme.PureGraphicsHelper.shouldHideStoriesPanel()) {
+            onlySelfStories = false;
+            newVisibility = false;
+        } else if (communityId != 0) {
             newVisibility = false;
         } else if (isArchive()) {
             newVisibility = !getStoriesController().getHiddenList().isEmpty();
@@ -12973,7 +13009,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             @Override
             protected void dispatchDraw(@NonNull Canvas canvas) {
                 super.dispatchDraw(canvas);
-                if (searchTabsView != null || communityId != 0) {
+                if (!com.balgram.pure.ui.theme.PureUiStyleHelper.shouldHideHeaderShadow() && (searchTabsView != null || communityId != 0)) {
                     final int h = dp(36 + 7 + 7 + 4);
                     final int t = actionBar.getMeasuredHeight()
                         + dp(ADDITIONAL_LIST_HEIGHT_DP)
@@ -14291,7 +14327,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void drawHeaderShadow(Canvas canvas, int sy) {
-        if (com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
+        if (com.balgram.pure.ui.theme.PureUiStyleHelper.shouldHideHeaderShadow()) {
             return;
         }
         if (parentLayout == null || actionBar == null /*|| !actionBar.getCastShadows()*/) {
@@ -14444,7 +14480,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     public void onThemeColorsChanged() {
         try {
             super.onThemeColorsChanged();
-            actionBarDefaultPaint.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
+            actionBarDefaultPaint.setColor(getThemedColor(com.balgram.pure.ui.theme.PureThemeManager.isOverrideActive() ? Theme.key_actionBarDefault : Theme.key_windowBackgroundWhite));
             cellDelegateThemeColors();
             updateExtraThemeColors();
         } catch (Exception e) {

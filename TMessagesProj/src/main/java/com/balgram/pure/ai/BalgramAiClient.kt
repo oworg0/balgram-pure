@@ -1,0 +1,448 @@
+package com.balgram.pure.ai
+
+import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.config.BalgramConfig.AiProvider
+import org.json.JSONArray
+import org.json.JSONObject
+import org.telegram.messenger.AndroidUtilities
+import java.io.BufferedReader
+import java.io.InputStream
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
+import java.net.ConnectException
+import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
+import java.net.URL
+import java.net.URLEncoder
+import java.net.UnknownHostException
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
+
+/**
+ * Lightweight asynchronous API client supporting:
+ * - OpenAI-compatible `/chat/completions` (OpenAI, Groq, OpenRouter, DeepSeek, Ollama, custom URL)
+ * - Google Gemini `generateContent`
+ *
+ * Uses standard HttpURLConnection on background daemon threads with zero heavy SDK dependencies.
+ */
+object BalgramAiClient {
+
+    private const val CONNECT_TIMEOUT_MS = 15_000
+    private const val READ_TIMEOUT_MS = 60_000
+    private const val TEST_READ_TIMEOUT_MS = 25_000
+    private const val MAX_RESPONSE_BYTES = 4 * 1024 * 1024 // 4 MB safety cap
+
+    private val executor = Executors.newCachedThreadPool { runnable ->
+        Thread(runnable, "balgram-ai-client").apply { isDaemon = true }
+    }
+
+    interface RequestHandle {
+        fun cancel()
+        fun isCancelled(): Boolean
+    }
+
+    data class AiConfigSnapshot(
+        val provider: AiProvider,
+        val baseUrl: String,
+        val apiKey: String,
+        val model: String,
+        val systemPrompt: String,
+        val temperature: Float
+    ) {
+        companion object {
+            @JvmStatic
+            fun fromConfig(): AiConfigSnapshot = AiConfigSnapshot(
+                provider = BalgramConfig.getAiProvider(),
+                baseUrl = BalgramConfig.getAiBaseUrl().trim(),
+                apiKey = BalgramConfig.getAiApiKey().trim(),
+                model = BalgramConfig.getAiModel().trim(),
+                systemPrompt = BalgramConfig.getAiSystemPrompt().trim(),
+                temperature = BalgramConfig.getAiTemperature()
+            )
+        }
+    }
+
+    data class AiResult(
+        val text: String,
+        val latencyMs: Long,
+        val model: String
+    )
+
+    class AiException(message: String, val httpCode: Int = 0, cause: Throwable? = null) :
+        Exception(message, cause)
+
+    private class InternalHandle : RequestHandle {
+        val cancelled = AtomicBoolean(false)
+        val connectionRef = AtomicReference<HttpURLConnection?>(null)
+
+        override fun cancel() {
+            if (cancelled.compareAndSet(false, true)) {
+                val conn = connectionRef.getAndSet(null)
+                if (conn != null) {
+                    executor.execute {
+                        try {
+                            conn.disconnect()
+                        } catch (_: Throwable) {
+                        }
+                    }
+                }
+            }
+        }
+
+        override fun isCancelled(): Boolean = cancelled.get()
+    }
+
+    @JvmStatic
+    fun sendPrompt(
+        userPrompt: String,
+        systemPromptOverride: String? = null,
+        config: AiConfigSnapshot = AiConfigSnapshot.fromConfig(),
+        readTimeoutMs: Int = READ_TIMEOUT_MS,
+        callback: (Result<AiResult>) -> Unit
+    ): RequestHandle {
+        val handle = InternalHandle()
+        val effectiveConfig = if (systemPromptOverride != null) {
+            config.copy(systemPrompt = systemPromptOverride.trim())
+        } else {
+            config
+        }
+
+        val validationError = validateConfig(effectiveConfig)
+        if (validationError != null) {
+            AndroidUtilities.runOnUIThread {
+                if (!handle.isCancelled()) {
+                    callback(Result.failure(AiException(validationError)))
+                }
+            }
+            return handle
+        }
+
+        executor.execute {
+            val startedAt = System.currentTimeMillis()
+            try {
+                val replyText = when (effectiveConfig.provider) {
+                    AiProvider.OPENAI_COMPAT -> executeOpenAiCompat(effectiveConfig, userPrompt, readTimeoutMs, handle)
+                    AiProvider.GEMINI -> executeGemini(effectiveConfig, userPrompt, readTimeoutMs, handle)
+                }
+                if (handle.isCancelled()) return@execute
+                val latency = (System.currentTimeMillis() - startedAt).coerceAtLeast(1L)
+                val result = AiResult(
+                    text = replyText.trim(),
+                    latencyMs = latency,
+                    model = effectiveConfig.model
+                )
+                AndroidUtilities.runOnUIThread {
+                    if (!handle.isCancelled()) {
+                        callback(Result.success(result))
+                    }
+                }
+            } catch (e: Throwable) {
+                if (handle.isCancelled()) return@execute
+                val friendly = toFriendlyException(e)
+                AndroidUtilities.runOnUIThread {
+                    if (!handle.isCancelled()) {
+                        callback(Result.failure(friendly))
+                    }
+                }
+            } finally {
+                handle.connectionRef.getAndSet(null)?.let {
+                    try {
+                        it.disconnect()
+                    } catch (_: Throwable) {
+                    }
+                }
+            }
+        }
+        return handle
+    }
+
+    @JvmStatic
+    fun testConnection(
+        config: AiConfigSnapshot = AiConfigSnapshot.fromConfig(),
+        callback: (Result<AiResult>) -> Unit
+    ): RequestHandle {
+        return sendPrompt(
+            userPrompt = "Ответь одним словом: OK",
+            systemPromptOverride = "You are a connectivity check endpoint. Reply briefly with OK.",
+            config = config.copy(temperature = 0f),
+            readTimeoutMs = TEST_READ_TIMEOUT_MS,
+            callback = callback
+        )
+    }
+
+    private fun validateConfig(cfg: AiConfigSnapshot): String? {
+        if (cfg.baseUrl.isEmpty() || (!cfg.baseUrl.startsWith("http://") && !cfg.baseUrl.startsWith("https://"))) {
+            return "Укажите корректный Base URL (http:// или https://)."
+        }
+        if (cfg.model.isEmpty()) {
+            return "Укажите название модели."
+        }
+        val isLocal = cfg.baseUrl.contains("127.0.0.1") || cfg.baseUrl.contains("localhost") ||
+            cfg.baseUrl.contains("10.0.2.2") || cfg.baseUrl.contains("192.168.")
+        if (cfg.provider == AiProvider.GEMINI && cfg.apiKey.isEmpty()) {
+            return "Введите API-ключ для Google Gemini."
+        }
+        if (cfg.provider == AiProvider.OPENAI_COMPAT && cfg.apiKey.isEmpty() && !isLocal) {
+            return "Введите API-ключ (или укажите локальный адрес Ollama)."
+        }
+        return null
+    }
+
+    private fun executeOpenAiCompat(
+        cfg: AiConfigSnapshot,
+        userPrompt: String,
+        readTimeoutMs: Int,
+        handle: InternalHandle
+    ): String {
+        val cleanBase = cfg.baseUrl.trimEnd('/')
+        val endpoint = when {
+            cleanBase.endsWith("/chat/completions") -> cleanBase
+            else -> "$cleanBase/chat/completions"
+        }
+
+        val messages = JSONArray()
+        if (cfg.systemPrompt.isNotEmpty()) {
+            messages.put(JSONObject().apply {
+                put("role", "system")
+                put("content", cfg.systemPrompt)
+            })
+        }
+        messages.put(JSONObject().apply {
+            put("role", "user")
+            put("content", userPrompt)
+        })
+
+        val body = JSONObject().apply {
+            put("model", cfg.model)
+            put("messages", messages)
+            put("temperature", cfg.temperature.coerceIn(0f, 1.5f).toDouble())
+        }
+
+        val conn = openPostConnection(endpoint, readTimeoutMs, handle)
+        if (cfg.apiKey.isNotEmpty()) {
+            conn.setRequestProperty("Authorization", "Bearer ${cfg.apiKey}")
+        }
+        if (endpoint.contains("openrouter.ai")) {
+            conn.setRequestProperty("X-Title", "balGram Pure")
+        }
+
+        writeJsonBody(conn, body.toString())
+        val code = conn.responseCode
+        val raw = readResponseBody(conn, code)
+        if (code !in 200..299) {
+            throw buildHttpError(code, raw)
+        }
+        return parseOpenAiResponse(raw)
+    }
+
+    private fun executeGemini(
+        cfg: AiConfigSnapshot,
+        userPrompt: String,
+        readTimeoutMs: Int,
+        handle: InternalHandle
+    ): String {
+        val cleanBase = cfg.baseUrl.trimEnd('/')
+        val versionedBase = when {
+            cleanBase.endsWith("/v1beta") || cleanBase.endsWith("/v1") -> cleanBase
+            else -> "$cleanBase/v1beta"
+        }
+        val cleanModel = cfg.model.removePrefix("models/")
+        val encodedModel = URLEncoder.encode(cleanModel, "UTF-8").replace("+", "%20")
+        val encodedKey = URLEncoder.encode(cfg.apiKey, "UTF-8")
+        val endpoint = "$versionedBase/models/$encodedModel:generateContent?key=$encodedKey"
+
+        val body = JSONObject().apply {
+            if (cfg.systemPrompt.isNotEmpty()) {
+                put("systemInstruction", JSONObject().apply {
+                    put("parts", JSONArray().put(JSONObject().put("text", cfg.systemPrompt)))
+                })
+            }
+            put("contents", JSONArray().put(JSONObject().apply {
+                put("role", "user")
+                put("parts", JSONArray().put(JSONObject().put("text", userPrompt)))
+            }))
+            put("generationConfig", JSONObject().apply {
+                put("temperature", cfg.temperature.coerceIn(0f, 1.5f).toDouble())
+            })
+        }
+
+        val conn = openPostConnection(endpoint, readTimeoutMs, handle)
+        if (cfg.apiKey.isNotEmpty()) {
+            conn.setRequestProperty("x-goog-api-key", cfg.apiKey)
+        }
+
+        writeJsonBody(conn, body.toString())
+        val code = conn.responseCode
+        val raw = readResponseBody(conn, code)
+        if (code !in 200..299) {
+            throw buildHttpError(code, raw)
+        }
+        return parseGeminiResponse(raw)
+    }
+
+    private fun openPostConnection(
+        endpoint: String,
+        readTimeoutMs: Int,
+        handle: InternalHandle
+    ): HttpURLConnection {
+        if (handle.isCancelled()) throw AiException("Запрос отменён.")
+        val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            doOutput = true
+            doInput = true
+            instanceFollowRedirects = true
+            connectTimeout = CONNECT_TIMEOUT_MS
+            readTimeout = readTimeoutMs
+            setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("User-Agent", "balGramPure/AI")
+        }
+        handle.connectionRef.set(conn)
+        if (handle.isCancelled()) {
+            conn.disconnect()
+            throw AiException("Запрос отменён.")
+        }
+        return conn
+    }
+
+    private fun writeJsonBody(conn: HttpURLConnection, json: String) {
+        OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
+            writer.write(json)
+            writer.flush()
+        }
+    }
+
+    private fun readResponseBody(conn: HttpURLConnection, httpCode: Int): String {
+        val stream: InputStream = if (httpCode in 200..299) {
+            conn.inputStream
+        } else {
+            conn.errorStream ?: conn.inputStream
+        } ?: return ""
+
+        val sb = StringBuilder()
+        BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).use { reader ->
+            val buf = CharArray(4096)
+            var total = 0
+            while (true) {
+                val read = reader.read(buf)
+                if (read <= 0) break
+                total += read
+                if (total > MAX_RESPONSE_BYTES) {
+                    throw AiException("Ответ API слишком большой (>4 МБ).")
+                }
+                sb.append(buf, 0, read)
+            }
+        }
+        return sb.toString()
+    }
+
+    private fun parseOpenAiResponse(raw: String): String {
+        if (raw.isBlank()) throw AiException("API вернул пустой ответ.")
+        val root = JSONObject(raw)
+        val choices = root.optJSONArray("choices")
+        if (choices == null || choices.length() == 0) {
+            val apiErr = extractErrorMessage(raw)
+            throw AiException(apiErr ?: "Ответ не содержит поля choices.")
+        }
+        val first = choices.optJSONObject(0) ?: throw AiException("Некорректный формат ответа API.")
+        val message = first.optJSONObject("message")
+        val content = when {
+            message != null -> {
+                val rawContent = message.opt("content")
+                when (rawContent) {
+                    is String -> rawContent
+                    is JSONArray -> buildString {
+                        for (i in 0 until rawContent.length()) {
+                            val part = rawContent.optJSONObject(i)
+                            val t = part?.optString("text", "") ?: ""
+                            if (t.isNotEmpty()) {
+                                if (isNotEmpty()) append('\n')
+                                append(t)
+                            }
+                        }
+                    }
+                    else -> message.optString("reasoning_content", "")
+                }
+            }
+            else -> first.optString("text", "")
+        }
+        if (content.isNullOrBlank()) {
+            throw AiException("Модель вернула пустой текст.")
+        }
+        return content
+    }
+
+    private fun parseGeminiResponse(raw: String): String {
+        if (raw.isBlank()) throw AiException("Gemini API вернул пустой ответ.")
+        val root = JSONObject(raw)
+        val candidates = root.optJSONArray("candidates")
+        if (candidates == null || candidates.length() == 0) {
+            val feedback = root.optJSONObject("promptFeedback")?.optString("blockReason", "")
+            if (!feedback.isNullOrBlank()) {
+                throw AiException("Запрос отклонён фильтром безопасности Gemini ($feedback).")
+            }
+            val apiErr = extractErrorMessage(raw)
+            throw AiException(apiErr ?: "Gemini не вернул ни одного ответа.")
+        }
+        val content = candidates.optJSONObject(0)?.optJSONObject("content")
+        val parts = content?.optJSONArray("parts")
+            ?: throw AiException("Ответ Gemini не содержит текста.")
+        val sb = StringBuilder()
+        for (i in 0 until parts.length()) {
+            val part = parts.optJSONObject(i) ?: continue
+            val text = part.optString("text", "")
+            if (text.isNotEmpty()) {
+                if (sb.isNotEmpty()) sb.append('\n')
+                sb.append(text)
+            }
+        }
+        if (sb.isEmpty()) {
+            throw AiException("Gemini вернул пустой текст.")
+        }
+        return sb.toString()
+    }
+
+    private fun buildHttpError(code: Int, rawBody: String): AiException {
+        val detail = extractErrorMessage(rawBody)
+        val base = when (code) {
+            400 -> "Некорректный запрос (HTTP 400)"
+            401 -> "Ошибка авторизации (HTTP 401): проверьте API-ключ"
+            403 -> "Доступ запрещён (HTTP 403): проверьте ключ или регион"
+            404 -> "Не найден эндпоинт или модель (HTTP 404): проверьте Base URL и модель"
+            429 -> "Превышен лимит запросов (HTTP 429): попробуйте чуть позже"
+            in 500..599 -> "Ошибка сервера провайдера (HTTP $code)"
+            else -> "Ошибка API (HTTP $code)"
+        }
+        val full = if (!detail.isNullOrBlank() && detail.length <= 240) {
+            "$base.\n$detail"
+        } else {
+            "$base."
+        }
+        return AiException(full, httpCode = code)
+    }
+
+    private fun extractErrorMessage(rawBody: String): String? {
+        if (rawBody.isBlank()) return null
+        return try {
+            val root = JSONObject(rawBody)
+            when (val err = root.opt("error")) {
+                is JSONObject -> err.optString("message", "").takeIf { it.isNotBlank() }
+                is String -> err.takeIf { it.isNotBlank() }
+                else -> root.optString("message", "").takeIf { it.isNotBlank() }
+            }
+        } catch (_: Throwable) {
+            rawBody.trim().take(180).takeIf { it.isNotEmpty() && !it.startsWith("<") }
+        }
+    }
+
+    private fun toFriendlyException(e: Throwable): AiException {
+        return when (e) {
+            is AiException -> e
+            is SocketTimeoutException -> AiException("Превышено время ожидания ответа от API.", cause = e)
+            is UnknownHostException -> AiException("Не удалось найти хост. Проверьте интернет или Base URL.", cause = e)
+            is ConnectException -> AiException("Не удалось подключиться к серверу API.", cause = e)
+            else -> AiException(e.message?.takeIf { it.isNotBlank() } ?: "Неизвестная ошибка сети.", cause = e)
+        }
+    }
+}

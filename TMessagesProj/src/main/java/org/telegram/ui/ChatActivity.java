@@ -1301,6 +1301,10 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_WELCOME_REVERT = 116;
     public final static int OPTION_AYU_EDIT_HISTORY = 9001;
     public final static int OPTION_AYU_INFO = 9002;
+    public final static int OPTION_BALGRAM_AI = 9003;
+    public final static int OPTION_BALGRAM_REPEAT = 9004;
+    public final static int OPTION_BALGRAM_COPY_PHOTO = 9005;
+    public final static int OPTION_BALGRAM_CLEAR = 9006;
     public final static int OPTION_SEND_MONEY = 117;
     public final static int OPTION_STOP_LIVE_LOCATION = 118;
     public final static int OPTION_GIFT_ONCHAIN_OFFER_DECLINE = 119;
@@ -1719,6 +1723,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int open_forum = 61;
 
     private final static int translate = 62;
+    private final static int balgram_ai_summary = 9004;
     private final static int scheduled = 63;
     private final static int edit_quick_reply = 64;
 
@@ -1827,7 +1832,7 @@ public class ChatActivity extends BaseFragment implements
                         return;
                     }
                     if (messageObject.contentType == 0) {
-                        if (selected && selectedMessagesIds[0].size() + selectedMessagesIds[1].size() >= 100) {
+                        if (selected && selectedMessagesIds[0].size() + selectedMessagesIds[1].size() >= com.balgram.pure.utils.BalgramChatUtils.getMaxSelectedMessages()) {
                             limitReached = true;
                         } else {
                             limitReached = false;
@@ -1972,6 +1977,11 @@ public class ChatActivity extends BaseFragment implements
             if (isQuickRepliesOrWelcomeMessagesMode()) return false;
             // A double tap over a widget is the widget's (dblclick, docs/sdk-v1.md §5.5): the reaction is outside it.
             if (view instanceof ChatMessageCell && ((ChatMessageCell) view).isWidgetPress()) return false;
+            MessageObject pureDtMsg = view instanceof ChatMessageCell ? ((ChatMessageCell) view).getPrimaryMessageObject() : (view instanceof ChatActionCell ? ((ChatActionCell) view).getMessageObject() : null);
+            int pureDtCheck = com.balgram.pure.ui.chat.ChatGesturesHelper.checkHasDoubleTap(pureDtMsg);
+            if (pureDtCheck != 0) {
+                return pureDtCheck > 0 && !actionBar.isActionModeShowed() && !isSecretChat() && !isInScheduleMode();
+            }
             String reactionStringSetting = getMediaDataController().getDoubleTapReaction();
             TLRPC.TL_availableReaction reaction = getMediaDataController().getReactionsMap().get(reactionStringSetting);
             if (reaction == null && (reactionStringSetting == null || !reactionStringSetting.startsWith("animated_"))) {
@@ -2012,6 +2022,9 @@ public class ChatActivity extends BaseFragment implements
                 return;
             }
             if (messageObject.isSecret() || !messageObject.canSetReaction() || messageObject.isExpiredStory() || messageObject.type == MessageObject.TYPE_JOINED_CHANNEL) {
+                return;
+            }
+            if (com.balgram.pure.ui.chat.ChatGesturesHelper.handleDoubleTap(ChatActivity.this, messageObject)) {
                 return;
             }
             if (!(currentChat == null || ChatObject.isChannelAndNotMegaGroup(currentChat) || ChatObject.canUserDoAction(currentChat, ChatObject.ACTION_SEND_REACTIONS))) {
@@ -4093,9 +4106,18 @@ public class ChatActivity extends BaseFragment implements
                     if (!getMessagesController().getTranslateController().toggleTranslatingDialog(getDialogId(), true)) {
                         updateTopPanel(true);
                     }
+                } else if (id == balgram_ai_summary) {
+                    String chatTitle = currentChat != null ? currentChat.title : (currentUser != null ? UserObject.getUserName(currentUser) : null);
+                    com.balgram.pure.ai.BalgramAiSheetHelper.showChatSummarySheet(ChatActivity.this, messages, currentAccount, chatTitle, t -> {
+                        if (chatActivityEnterView != null) chatActivityEnterView.setFieldText(t);
+                        return kotlin.Unit.INSTANCE;
+                    });
                 } else if (id == call || id == video_call) {
                     if (currentUser != null && getParentActivity() != null) {
-                        VoIPHelper.startCall(currentUser, id == video_call, userInfo != null && userInfo.video_calls_available, getParentActivity(), getMessagesController().getUserFull(currentUser.id), getAccountInstance());
+                        boolean isVideo = id == video_call;
+                        com.balgram.pure.utils.BalgramChatUtils.confirmCallIfNeeded(getParentActivity(), UserObject.getUserName(currentUser), isVideo, () ->
+                                VoIPHelper.startCall(currentUser, isVideo, userInfo != null && userInfo.video_calls_available, getParentActivity(), getMessagesController().getUserFull(currentUser.id), getAccountInstance())
+                        );
                     }
                 } else if (id == change_colors) {
                     showChatThemeBottomSheet();
@@ -4502,6 +4524,8 @@ public class ChatActivity extends BaseFragment implements
             }
             translateItem = headerItem.lazilyAddSubItem(translate, R.drawable.msg_translate, LocaleController.getString(R.string.TranslateMessage));
             updateTranslateItemVisibility();
+            headerItem.lazilyAddSubItem(balgram_ai_summary, R.drawable.input_ai_star, "Пересказать последние сообщения");
+            headerItem.setSubItemShown(balgram_ai_summary, com.balgram.pure.config.BalgramConfig.isAiEnabled());
             if (currentChat != null && !currentChat.creator && !ChatObject.hasAdminRights(currentChat)) {
                 headerItem.lazilyAddSubItem(report, R.drawable.msg_report, LocaleController.getString(R.string.ReportChat));
             }
@@ -5271,7 +5295,9 @@ public class ChatActivity extends BaseFragment implements
                             fragment.setDelegate(ChatActivity.this);
                             presentFragment(fragment);
                         } else {
-                            showFieldPanelForReply(getSlidingMessageObject());
+                            if (!com.balgram.pure.ui.chat.ChatGesturesHelper.handleSwipeAction(ChatActivity.this, getSlidingMessageObject(), slidingView)) {
+                                showFieldPanelForReply(getSlidingMessageObject());
+                            }
                         }
                     }
                     endTrackingX = slidingViewGetOffsetX();
@@ -11961,6 +11987,9 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void updateTranslateItemVisibility() {
+        if (headerItem != null) {
+            headerItem.setSubItemShown(balgram_ai_summary, com.balgram.pure.config.BalgramConfig.isAiEnabled());
+        }
         if (translateItem == null) {
             return;
         }
@@ -20400,7 +20429,7 @@ public class ChatActivity extends BaseFragment implements
                     }
                 }
             } else {
-                if (selectedMessagesIds[0].size() + selectedMessagesIds[1].size() >= 100) {
+                if (selectedMessagesIds[0].size() + selectedMessagesIds[1].size() >= com.balgram.pure.utils.BalgramChatUtils.getMaxSelectedMessages()) {
                     AndroidUtilities.shakeView(selectedMessagesCountTextView);
                     Vibrator vibrator = (Vibrator) ApplicationLoader.applicationContext.getSystemService(Context.VIBRATOR_SERVICE);
                     if (vibrator != null) {
@@ -20923,6 +20952,7 @@ public class ChatActivity extends BaseFragment implements
         }
         avatarContainer.setTitleIcons(leftIcon, rightIcon);
         com.balgram.pure.data.gid.GidScamBaseManager.applyChatHeaderBadge(this, avatarContainer, currentUser);
+        com.balgram.pure.badges.BalgramBadgeManager.applyChatHeaderBadge(this, avatarContainer, currentUser, currentChat);
         if (!forceToggleMuted && muteItem != null) {
             if (isMuted) {
                 muteItem.setRightIconVisibility(View.GONE);
@@ -32767,8 +32797,10 @@ public class ChatActivity extends BaseFragment implements
                 .setColorProvider(BlurredBackgroundProviderImpl.messageMenuBackground(resourceProvider))
                 .setRadius(dp(12))
                 .setPadding(dp(8)));
+            com.balgram.pure.ui.chat.MessageMenuHelper.applyPopupStyle(popupLayout);
 
             boolean addGap = false;
+            java.util.ArrayList<com.balgram.pure.ui.chat.MessageMenuHelper.GroupedAction> balgramGroupedActions = null;
 
             if (optionsView == null) {
                 if (showWelcomeMessageRevertOption(selectedObject)) {
@@ -33509,6 +33541,8 @@ public class ChatActivity extends BaseFragment implements
                         popupLayout.addView(new ActionBarPopupWindow.GapView(contentView.getContext(), themeDelegate), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
                     }
                 }
+                balgramGroupedActions =
+                    com.balgram.pure.ui.chat.MessageMenuHelper.extractGroupedActions(icons, items, options);
                 scrimPopupWindowItems = new ActionBarMenuSubItem[items.size()];
                 scrimPopupRedItem = null;
                 for (int a = 0, N = items.size(); a < N; a++) {
@@ -33520,6 +33554,7 @@ public class ChatActivity extends BaseFragment implements
                     ActionBarMenuSubItem cell = new ActionBarMenuSubItem(getParentActivity(), a == 0, a == N - 1, themeDelegate);
                     cell.setMinimumWidth(AndroidUtilities.dp(200));
                     cell.setTextAndIcon(items.get(a), icons.get(a));
+                    com.balgram.pure.ui.chat.MessageMenuHelper.adjustMenuItemHeightIfCompact(cell);
 
 
                     if (option == OPTION_WELCOME_REVERT) {
@@ -33910,6 +33945,20 @@ public class ChatActivity extends BaseFragment implements
                 boolean showNoForwards = (isPeerNoForwards() || message.messageOwner.noforwards && currentUser != null && currentUser.bot) && message.messageOwner.action == null && message.isSent() && !message.isEditing() && chatMode != MODE_SCHEDULED && chatMode != MODE_SAVED && getDialogId() != UserObject.VERIFY;
                 scrimPopupContainerLayout.addView(popupLayout, LayoutHelper.createLinearRelatively(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT, isReactionsAvailable ? 16 : 0, 0, isReactionsAvailable ? 36 : 0, 0));
                 scrimPopupContainerLayout.setPopupWindowLayout(popupLayout);
+                if (balgramGroupedActions != null && !balgramGroupedActions.isEmpty()) {
+                    LinearLayout groupedBar = com.balgram.pure.ui.chat.MessageMenuHelper.buildGroupedActionsBar(
+                        contentView.getContext(),
+                        balgramGroupedActions,
+                        isReactionsAvailable,
+                        opt -> {
+                            if (selectedObject != null) {
+                                processSelectedOption(opt);
+                            }
+                            return kotlin.Unit.INSTANCE;
+                        }
+                    );
+                    scrimPopupContainerLayout.addView(groupedBar, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT, isReactionsAvailable ? 16 : 0, 6, isReactionsAvailable ? 36 : 0, 0));
+                }
                 if (showNoForwards) {
                     popupLayout.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
                     boolean isChannel = ChatObject.isChannel(currentChat) && !currentChat.megagroup;
@@ -34145,7 +34194,7 @@ public class ChatActivity extends BaseFragment implements
             }
             chatListView.stopScroll();
             chatLayoutManager.setCanScrollVertically(false);
-            dimBehindView(v, true);
+            dimBehindView(com.balgram.pure.ui.chat.MessageMenuHelper.shouldLiftMessage() ? v : null, true);
             hideHints(false);
             if (topUndoView != null) {
                 topUndoView.hide(true, 1);
@@ -36037,6 +36086,19 @@ public class ChatActivity extends BaseFragment implements
                 if (selectedObject != null) {
                     com.balgram.pure.ui.AyuDialogs.showMessageInfoDialog(getParentActivity(), currentAccount, dialog_id, selectedObject);
                 }
+                break;
+            case OPTION_BALGRAM_AI:
+                if (selectedObject != null) {
+                    com.balgram.pure.ai.BalgramAiSheetHelper.showMessageActionSheet(this, selectedObject, selectedObjectGroup, t -> {
+                        if (chatActivityEnterView != null) chatActivityEnterView.setFieldText(t);
+                        return kotlin.Unit.INSTANCE;
+                    });
+                }
+                break;
+            case OPTION_BALGRAM_REPEAT:
+            case OPTION_BALGRAM_COPY_PHOTO:
+            case OPTION_BALGRAM_CLEAR:
+                com.balgram.pure.ui.chat.MessageMenuHelper.handleCustomOption(this, option, selectedObject, selectedObjectGroup);
                 break;
             case OPTION_SUGGESTION_ADD_OFFER:
             case OPTION_SUGGESTION_EDIT_PRICE: {
@@ -46616,10 +46678,14 @@ public class ChatActivity extends BaseFragment implements
                 options.add(R.drawable.msg_discussion, getString(R.string.SendMessage), () -> presentFragment(ChatActivity.of(user.id)));
                 if (!UserObject.isUserSelf(user)) {
                     options.add(R.drawable.msg_calls, getString(R.string.VoiceCallViaTelegram), () -> {
-                        VoIPHelper.startCall(user, false, userInfo != null && userInfo.video_calls_available, getParentActivity(), userInfo, getAccountInstance());
+                        com.balgram.pure.utils.BalgramChatUtils.confirmCallIfNeeded(getParentActivity(), UserObject.getUserName(user), false, () ->
+                                VoIPHelper.startCall(user, false, userInfo != null && userInfo.video_calls_available, getParentActivity(), userInfo, getAccountInstance())
+                        );
                     });
                     options.add(R.drawable.msg_videocall, getString(R.string.VideoCallViaTelegram), () -> {
-                        VoIPHelper.startCall(user, true, userInfo != null && userInfo.video_calls_available, getParentActivity(), userInfo, getAccountInstance());
+                        com.balgram.pure.utils.BalgramChatUtils.confirmCallIfNeeded(getParentActivity(), UserObject.getUserName(user), true, () ->
+                                VoIPHelper.startCall(user, true, userInfo != null && userInfo.video_calls_available, getParentActivity(), userInfo, getAccountInstance())
+                        );
                     });
                 }
                 options.add(R.drawable.msg_calls_regular, getString(R.string.VoiceCallViaCarrier), () -> {
@@ -47965,6 +48031,37 @@ public class ChatActivity extends BaseFragment implements
                 items.add("О сообщении");
                 options.add(OPTION_AYU_INFO);
                 icons.add(R.drawable.msg_info);
+            }
+        }
+        if (com.balgram.pure.config.BalgramConfig.isAiEnabled() && selectedObject != null && !com.balgram.pure.ai.BalgramAiSheetHelper.getMessageText(selectedObject, selectedObjectGroup).isEmpty()) {
+            items.add("Спросить AI");
+            options.add(OPTION_BALGRAM_AI);
+            icons.add(R.drawable.input_ai_star);
+        }
+        com.balgram.pure.ui.chat.MessageMenuHelper.filterAndAppendMenuItems(
+            this, selectedObject, selectedObjectGroup, allowChatActions, noforwardsOrPaidMedia, icons, items, options
+        );
+    }
+
+    public void performBalgramMenuOption(MessageObject message, MessageObject.GroupedMessages group, int option) {
+        if (message == null) return;
+        selectedObject = message;
+        selectedObjectGroup = group;
+        processSelectedOption(option);
+    }
+
+    public void triggerBalgramQuickReaction(View cellView, MessageObject messageObject) {
+        if (messageObject == null || getParentActivity() == null) return;
+        String reactionString = getMediaDataController().getDoubleTapReaction();
+        if (reactionString == null) return;
+        float cx = cellView != null ? cellView.getWidth() * 0.5f : 0f;
+        float cy = cellView != null ? cellView.getHeight() * 0.5f : 0f;
+        if (reactionString.startsWith("animated_")) {
+            selectReaction(cellView, messageObject, null, null, cx, cy, ReactionsLayoutInBubble.VisibleReaction.fromEmojicon(reactionString), true, false, false, false);
+        } else {
+            TLRPC.TL_availableReaction reaction = getMediaDataController().getReactionsMap().get(reactionString);
+            if (reaction != null) {
+                selectReaction(cellView, messageObject, null, null, cx, cy, ReactionsLayoutInBubble.VisibleReaction.fromEmojicon(reaction), true, false, false, false);
             }
         }
     }

@@ -496,7 +496,7 @@ public class ActionBarMenuItem extends FrameLayout {
         location = new int[2];
         popupLayout = new ActionBarPopupWindow.ActionBarPopupWindowLayout(getContext(), R.drawable.popup_fixed_alert4, resourcesProvider, ActionBarPopupWindow.ActionBarPopupWindowLayout.FLAG_USE_SWIPEBACK);
 
-        if (subMenuFactory != null) {
+        if (subMenuFactory != null && !com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
             popupLayout.setBackground(subMenuFactory.create(popupLayout, true)
                     .setColorProvider(subMenuProvider)
                     .setRadius(dp(12))
@@ -836,7 +836,7 @@ public class ActionBarMenuItem extends FrameLayout {
     public void setBlurredBackgroundFactory(BlurredBackgroundDrawableViewFactory subMenuFactory, BlurredBackgroundProvider subMenuProvider) {
         this.subMenuFactory = subMenuFactory;
         this.subMenuProvider = subMenuProvider;
-        if (popupLayout != null && subMenuFactory != null) {
+        if (popupLayout != null && subMenuFactory != null && !com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
             popupLayout.setBackground(subMenuFactory.create(popupLayout, true)
                     .setColorProvider(subMenuProvider)
                     .setRadius(dp(12))
@@ -884,6 +884,9 @@ public class ActionBarMenuItem extends FrameLayout {
 
     /** Opens or closes the sub menu in the overlay; false when it has none, then the popup window is used. */
     private boolean toggleSubMenuInOverlay() {
+        if (com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
+            return false;
+        }
         final MenuOverlayHost host = getSubMenuOverlayHost();
         final SimpleActionBarMenuOverlay overlay = host != null ? getSubMenuOverlay() : null;
         if (overlay == null || popupWindow != null && popupWindow.isShowing()) {
@@ -985,7 +988,12 @@ public class ActionBarMenuItem extends FrameLayout {
                 ((ViewGroup) topView.getParent()).removeView(topView);
             }
             if (topView instanceof ActionBarMenuSubItem || topView instanceof LinearLayout) {
-                if (subMenuFactory != null) {
+                if (com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
+                    frameLayout.setBackground(com.balgram.pure.ui.theme.PureUiStyleHelper.createClassicPopupBackground(
+                        popupLayout.getBackgroundColor(),
+                        Theme.getColor(Theme.key_actionBarDefaultSubmenuSeparator, resourcesProvider)
+                    ));
+                } else if (subMenuFactory != null) {
                     frameLayout.setBackground(subMenuFactory.create(popupLayout, true)
                         .setColorProvider(subMenuProvider)
                         .setRadius(dp(12))
@@ -1006,7 +1014,7 @@ public class ActionBarMenuItem extends FrameLayout {
             popupLayout.setTopView(null);
         }
 
-        if (subMenuFactory != null) {
+        if (subMenuFactory != null && !com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
             ItemOptions.setGapBackgroundColor(popupLayout, Theme.multAlpha(getThemedColor(Theme.key_actionBarDefaultSubmenuItem), 0.06f));
         }
 

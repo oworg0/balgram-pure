@@ -2233,7 +2233,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         final int action = ev.getAction();
         if (action == MotionEvent.ACTION_DOWN) {
             if (activeTouches == 0 && adaptiveOverScroll) {
-                setOverScrollMode(OVER_SCROLL_ALWAYS);
+                setOverScrollMode(com.balgram.pure.ui.theme.PureGraphicsHelper.isSpringScrollEnabled() ? OVER_SCROLL_ALWAYS : OVER_SCROLL_NEVER);
             }
             activeTouches++;
         } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {

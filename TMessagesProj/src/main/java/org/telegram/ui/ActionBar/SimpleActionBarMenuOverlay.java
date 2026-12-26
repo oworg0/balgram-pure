@@ -727,10 +727,14 @@ public class SimpleActionBarMenuOverlay extends FrameLayout {
             final float hw = shapeRect.width() / 2f * (1f + wobble * 0.5f), hh = shapeRect.height() / 2f * (1f - wobble);
             shapeRect.set(cx - hw, cy - hh, cx + hw, cy + hh);
         }
-        final float radius = Math.min(Math.min(shapeRect.height(), shapeRect.width()) / 2f, lerp(startRect.height() / 2f, dp(MENU_RADIUS), Utilities.clamp01(ph)));
+        final boolean isOldClassicPopup = com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic();
+        final float targetRadius = isOldClassicPopup ? dp(com.balgram.pure.ui.theme.PureUiStyleHelper.getClassicPopupRadiusDp()) : dp(MENU_RADIUS);
+        final float radius = isOldClassicPopup
+            ? targetRadius
+            : Math.min(Math.min(shapeRect.height(), shapeRect.width()) / 2f, lerp(startRect.height() / 2f, targetRadius, Utilities.clamp01(ph)));
         // out of a pill below (the QR screen's chip menu): the moving top edge bulges forward with its speed, as liquid;
         // a dome of the glass's own shape, the top raised and its corners rounder, so the rim follows it
-        final float bulge = pillBelow ? 0.75f * dp(5) * Utilities.clamp01(menuHVel / 9f) : 0f;
+        final float bulge = (!isOldClassicPopup && pillBelow) ? 0.75f * dp(5) * Utilities.clamp01(menuHVel / 9f) : 0f;
         final float topRadius = radius + bulge;
         shapeRadii[0] = shapeRadii[1] = shapeRadii[2] = shapeRadii[3] = topRadius;
         shapeRadii[4] = shapeRadii[5] = shapeRadii[6] = shapeRadii[7] = radius;
@@ -760,7 +764,13 @@ public class SimpleActionBarMenuOverlay extends FrameLayout {
             // the host draws the button's glass under the menu's until it is shown (see getGlassAlpha)
             bar.getMenuHostView().invalidate();
         }
-        if (glass != null) {
+        if (isOldClassicPopup) {
+            fallbackPaint.setColor(Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, bar.getMenuResourcesProvider()));
+            fallbackPaint.setAlpha((int) (255 * glassAlpha));
+            clipPath.rewind();
+            clipPath.addRoundRect(bulgedRect, shapeRadii, Path.Direction.CW);
+            canvas.drawPath(clipPath, fallbackPaint);
+        } else if (glass != null) {
             // from the color of the button's glass (a tinted header) to the menu's
             glassColorsFactor = pillGlass ? Utilities.clamp01(m) : 1f;
             // and from the button's glass to the frosted glass of the open menu

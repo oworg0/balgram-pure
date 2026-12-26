@@ -8,6 +8,7 @@ import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -44,10 +45,16 @@ import org.telegram.ui.LaunchActivity
 import org.telegram.ui.LoginActivity
 import org.telegram.ui.ProfileActivity
 import org.telegram.ui.SettingsActivity
+import java.lang.ref.WeakReference
 
 /**
  * Classic Telegram-style side navigation drawer for Old Classic mode.
- * Reads AyuMessageManager.maskPhoneNumber(...) without modifying any AyuGram logic.
+ *
+ * Performance guarantees:
+ * - Menu rows are constructed ONCE in init (zero view inflation / zero requestLayout during swipe or open).
+ * - Theme/account/phone changes are gated by a lightweight signature cache.
+ * - Header padding and avatar image binding run only when their values actually change.
+ * - DrawerLayout enables LAYER_TYPE_HARDWARE on both drawer & content strictly during DRAGGING/SETTLING.
  */
 class ClassicDrawerView(
     context: Context,
@@ -55,18 +62,34 @@ class ClassicDrawerView(
     private val onCloseDrawer: (animated: Boolean) -> Unit
 ) : ScrollView(context) {
 
+    private class MenuRowRefs(
+        val root: LinearLayout,
+        val icon: ImageView,
+        val label: TextView,
+        val isAccent: Boolean
+    )
+
     private val rootContainer: LinearLayout
     private val headerLayout: FrameLayout
     private val avatarView: BackupImageView
     private val nameView: TextView
     private val phoneView: TextView
-    private val themeToggleView: TextView
+    private val themeToggleView: ImageView
     private val expandArrowView: ImageView
     private val accountsContainer: LinearLayout
     private val menuContainer: LinearLayout
+    private val menuDivider: View
+    private val menuRows = ArrayList<MenuRowRefs>(10)
 
     private var accountsExpanded = false
     private var topStatusBarInset = 0
+    private var lastAppliedHeaderTop = -1
+    private var lastThemeSignature = 0
+    private var lastBoundUserId = 0L
+    private var lastBoundPhotoId = 0L
+    private var lastBoundName = ""
+    private var lastBoundPhone = ""
+    private var accountsDirty = true
 
     init {
         isVerticalScrollBarEnabled = false
@@ -78,12 +101,14 @@ class ClassicDrawerView(
         }
         addView(rootContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT.toFloat()))
 
-        // Header with dynamic status bar top padding
         headerLayout = FrameLayout(context).apply {
             setOnClickListener {
                 accountsExpanded = !accountsExpanded
-                rebuildAccounts()
-                expandArrowView.rotation = if (accountsExpanded) 180f else 0f
+                if (accountsExpanded && accountsDirty) {
+                    rebuildAccounts()
+                }
+                accountsContainer.visibility = if (accountsExpanded) View.VISIBLE else View.GONE
+                expandArrowView.animate().rotation(if (accountsExpanded) 180f else 0f).setDuration(160).start()
             }
         }
         updateHeaderPadding()
@@ -98,16 +123,15 @@ class ClassicDrawerView(
         }
 
         avatarView = BackupImageView(context).apply {
-            setRoundRadius(AndroidUtilities.dp(32f))
+            setRoundRadius(AndroidUtilities.dp(31f))
         }
         headerLayout.addView(avatarView, LayoutHelper.createFrame(62, 62, Gravity.START or Gravity.TOP))
 
-        themeToggleView = TextView(context).apply {
-            gravity = Gravity.CENTER
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18f)
-            setOnClickListener {
-                toggleDayNight()
-            }
+        themeToggleView = ImageView(context).apply {
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setPadding(AndroidUtilities.dp(9f), AndroidUtilities.dp(9f), AndroidUtilities.dp(9f), AndroidUtilities.dp(9f))
+            background = Theme.getSelectorDrawable(false)
+            setOnClickListener { toggleDayNight() }
         }
         headerLayout.addView(themeToggleView, LayoutHelper.createFrame(40, 40, Gravity.END or Gravity.TOP))
 
@@ -127,7 +151,10 @@ class ClassicDrawerView(
         }
         infoCol.addView(nameView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
         infoCol.addView(phoneView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0f, 2f, 0f, 0f))
-        headerLayout.addView(infoCol, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT.toFloat(), Gravity.BOTTOM, 0f, 76f, 40f, 0f))
+        headerLayout.addView(
+            infoCol,
+            LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT.toFloat(), Gravity.BOTTOM, 0f, 76f, 40f, 0f)
+        )
 
         expandArrowView = ImageView(context).apply {
             setImageResource(R.drawable.msg_expand)
@@ -147,6 +174,8 @@ class ClassicDrawerView(
             orientation = LinearLayout.VERTICAL
             setPadding(0, AndroidUtilities.dp(6f), 0, AndroidUtilities.dp(20f))
         }
+        menuDivider = View(context)
+        buildStaticMenuOnce()
         rootContainer.addView(menuContainer, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
 
         setOnKeyListener { _, keyCode, event ->
@@ -157,7 +186,58 @@ class ClassicDrawerView(
             false
         }
 
-        refresh()
+        refresh(force = true)
+    }
+
+    private fun buildStaticMenuOnce() {
+        val items: List<Triple<Int, String, () -> Unit>> = listOf(
+            Triple(R.drawable.msg_openprofile, "Мой профиль") {
+                val selfId = UserConfig.getInstance(UserConfig.selectedAccount).clientUserId
+                val args = Bundle().apply { putLong("user_id", selfId) }
+                hostFragment.presentFragment(ProfileActivity(args))
+            },
+            Triple(R.drawable.msg_groups, "Новая группа") {
+                hostFragment.presentFragment(GroupCreateActivity(Bundle()))
+            },
+            Triple(R.drawable.msg_contacts, "Контакты") {
+                hostFragment.presentFragment(ContactsActivity(Bundle()))
+            },
+            Triple(R.drawable.msg_calls, "Звонки") {
+                hostFragment.presentFragment(CallLogActivity())
+            },
+            Triple(R.drawable.msg_saved, "Избранное") {
+                val selfId = UserConfig.getInstance(UserConfig.selectedAccount).clientUserId
+                val args = Bundle().apply { putLong("user_id", selfId) }
+                hostFragment.presentFragment(ChatActivity(args))
+            },
+            Triple(R.drawable.msg_settings, "Настройки") {
+                hostFragment.presentFragment(SettingsActivity())
+            },
+            Triple(R.drawable.msg_contact_add, "Пригласить друзей") {
+                hostFragment.presentFragment(InviteContactsActivity())
+            },
+            Triple(R.drawable.msg_help, "Возможности Telegram") {
+                Browser.openUrl(context, "https://telegram.org/faq")
+            }
+        )
+
+        for ((iconRes, title, action) in items) {
+            val refs = createMenuItem(iconRes, title, isAccent = false) {
+                onCloseDrawer(false)
+                action()
+            }
+            menuRows.add(refs)
+            menuContainer.addView(refs.root, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
+        }
+
+        menuContainer.addView(menuDivider, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1, 0f, 6f, 0f, 6f))
+
+        val pureRefs = createMenuItem(R.drawable.msg_palette, "balGram Pure", isAccent = true) {
+            onCloseDrawer(false)
+            hostFragment.presentFragment(BalgramPureSettingsActivity())
+        }
+        menuRows.add(pureRefs)
+        menuContainer.addView(pureRefs.root, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
     }
 
     fun setStatusBarInset(insetTop: Int) {
@@ -169,6 +249,8 @@ class ClassicDrawerView(
 
     private fun updateHeaderPadding() {
         val statusTop = maxOf(topStatusBarInset, AndroidUtilities.statusBarHeight)
+        if (statusTop == lastAppliedHeaderTop) return
+        lastAppliedHeaderTop = statusTop
         headerLayout.setPadding(
             AndroidUtilities.dp(16f),
             statusTop + AndroidUtilities.dp(16f),
@@ -182,51 +264,110 @@ class ClassicDrawerView(
         val nextMode = if (currentDark) BalgramConfig.PureThemeMode.WHITE else BalgramConfig.PureThemeMode.BLACK
         BalgramConfig.setPureThemeMode(nextMode)
         PureThemeManager.applyChanges(hostFragment.parentActivity ?: context, rebuildAll = false)
-        refresh()
+        refresh(force = true)
     }
 
-    fun refresh() {
+    fun refreshIfNeeded() {
+        refresh(force = false)
+    }
+
+    fun refresh(force: Boolean = true) {
         updateHeaderPadding()
+
         val palette = PureThemeManager.getActivePalette()
         val drawerBg = palette?.surface ?: Theme.getColor(Theme.key_windowBackgroundWhite)
         val headerBg = palette?.accent ?: Theme.getColor(Theme.key_actionBarDefault)
         val headerFg = palette?.onAccent ?: Theme.getColor(Theme.key_actionBarDefaultTitle)
         val headerSubFg = PureThemePalette.withAlpha(headerFg, 0xCC)
         val isDark = PureThemeManager.isDarkThemeOverride() ?: Theme.isCurrentThemeDark()
-
-        setBackgroundColor(drawerBg)
-        rootContainer.setBackgroundColor(drawerBg)
-        headerLayout.setBackgroundColor(if (isDark) (palette?.surfaceElevated ?: headerBg) else headerBg)
-
+        val textPrimary = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText)
+        val iconColor = Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon)
+        val accent = PureThemeManager.getEffectiveAccentColor()
+        val dividerColor = Theme.getColor(Theme.key_divider)
+        val actualHeaderBg = if (isDark) (palette?.surfaceElevated ?: headerBg) else headerBg
         val actualHeaderFg = if (isDark) (palette?.textPrimary ?: headerFg) else headerFg
         val actualHeaderSub = if (isDark) (palette?.textSecondary ?: headerSubFg) else headerSubFg
-        nameView.setTextColor(actualHeaderFg)
-        phoneView.setTextColor(actualHeaderSub)
-        expandArrowView.setColorFilter(actualHeaderFg)
-        themeToggleView.text = if (isDark) "☀" else "☾"
-        themeToggleView.setTextColor(actualHeaderFg)
-
+        val hidePhone = BalgramConfig.isAyuHidePhoneNumber()
         val account = UserConfig.selectedAccount
         val user = UserConfig.getInstance(account).currentUser
-        if (user != null) {
-            val avatarDrawable = AvatarDrawable(user)
-            avatarView.setForUserOrChat(user, avatarDrawable)
-            nameView.text = ContactsController.formatName(user.first_name, user.last_name)
-            val rawPhone = user.phone?.takeIf { it.isNotEmpty() }?.let { PhoneFormat.getInstance().format("+$it") } ?: ""
-            phoneView.text = if (rawPhone.isNotEmpty()) AyuMessageManager.maskPhoneNumber(rawPhone) else ""
-        } else {
-            nameView.text = "Telegram"
-            phoneView.text = ""
+        val userId = user?.id ?: 0L
+        val photoId = user?.photo?.photo_id ?: 0L
+
+        var sig = 17
+        sig = 31 * sig + drawerBg
+        sig = 31 * sig + actualHeaderBg
+        sig = 31 * sig + actualHeaderFg
+        sig = 31 * sig + textPrimary
+        sig = 31 * sig + iconColor
+        sig = 31 * sig + accent
+        sig = 31 * sig + dividerColor
+        sig = 31 * sig + (if (isDark) 1 else 0)
+        sig = 31 * sig + (if (hidePhone) 1 else 0)
+        sig = 31 * sig + account
+        sig = 31 * sig + userId.hashCode()
+        sig = 31 * sig + photoId.hashCode()
+
+        if (!force && sig == lastThemeSignature) {
+            return
+        }
+        val themeChanged = (sig != lastThemeSignature)
+        lastThemeSignature = sig
+
+        if (themeChanged || force) {
+            setBackgroundColor(drawerBg)
+            rootContainer.setBackgroundColor(drawerBg)
+            headerLayout.setBackgroundColor(actualHeaderBg)
+            nameView.setTextColor(actualHeaderFg)
+            phoneView.setTextColor(actualHeaderSub)
+            expandArrowView.setColorFilter(actualHeaderFg)
+            themeToggleView.setImageResource(if (isDark) R.drawable.ic_balgram_sun else R.drawable.ic_balgram_moon)
+            themeToggleView.setColorFilter(actualHeaderFg)
+            menuDivider.setBackgroundColor(dividerColor)
+
+            for (i in 0 until menuRows.size) {
+                val refs = menuRows[i]
+                refs.icon.setColorFilter(if (refs.isAccent) accent else iconColor)
+                refs.label.setTextColor(if (refs.isAccent) accent else textPrimary)
+            }
+            accountsDirty = true
         }
 
-        rebuildAccounts()
-        rebuildMenu()
+        if (user != null) {
+            if (userId != lastBoundUserId || photoId != lastBoundPhotoId || force) {
+                lastBoundUserId = userId
+                lastBoundPhotoId = photoId
+                avatarView.setForUserOrChat(user, AvatarDrawable(user))
+            }
+            val formattedName = ContactsController.formatName(user.first_name, user.last_name)
+            if (formattedName != lastBoundName) {
+                lastBoundName = formattedName
+                nameView.text = formattedName
+            }
+            val rawPhone = user.phone?.takeIf { it.isNotEmpty() }?.let { PhoneFormat.getInstance().format("+$it") } ?: ""
+            val masked = if (rawPhone.isNotEmpty()) AyuMessageManager.maskPhoneNumber(rawPhone) else ""
+            if (masked != lastBoundPhone) {
+                lastBoundPhone = masked
+                phoneView.text = masked
+            }
+        } else {
+            if (lastBoundName != "Telegram") {
+                lastBoundName = "Telegram"
+                nameView.text = "Telegram"
+            }
+            if (lastBoundPhone.isNotEmpty()) {
+                lastBoundPhone = ""
+                phoneView.text = ""
+            }
+        }
+
+        if (accountsExpanded) {
+            rebuildAccounts()
+        }
     }
 
     private fun rebuildAccounts() {
+        accountsDirty = false
         accountsContainer.removeAllViews()
-        accountsContainer.visibility = if (accountsExpanded) View.VISIBLE else View.GONE
-        if (!accountsExpanded) return
 
         val textPrimary = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText)
         val accent = PureThemeManager.getEffectiveAccentColor()
@@ -250,7 +391,7 @@ class ClassicDrawerView(
                 }
             }
             val av = BackupImageView(context).apply {
-                setRoundRadius(AndroidUtilities.dp(18f))
+                setRoundRadius(AndroidUtilities.dp(17f))
                 setForUserOrChat(u, AvatarDrawable(u))
             }
             row.addView(av, LinearLayout.LayoutParams(AndroidUtilities.dp(34f), AndroidUtilities.dp(34f)).apply {
@@ -276,128 +417,160 @@ class ClassicDrawerView(
             accountsContainer.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
         }
 
-        val addRow = createMenuItem(
-            iconRes = R.drawable.msg_add,
-            title = "Добавить аккаунт",
-            iconColor = accent,
-            textColor = textPrimary
-        ) {
+        val addRefs = createMenuItem(R.drawable.msg_add, "Добавить аккаунт", isAccent = false) {
             onCloseDrawer(false)
             hostFragment.presentFragment(LoginActivity())
         }
-        accountsContainer.addView(addRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
-        accountsContainer.addView(View(context).apply { setBackgroundColor(dividerColor) }, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1))
-    }
-
-    private fun rebuildMenu() {
-        menuContainer.removeAllViews()
-        val textPrimary = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText)
-        val iconColor = Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon)
-        val accent = PureThemeManager.getEffectiveAccentColor()
-        val dividerColor = Theme.getColor(Theme.key_divider)
-        val currentAcc = UserConfig.selectedAccount
-        val selfId = UserConfig.getInstance(currentAcc).clientUserId
-
-        val items: List<Triple<Int, String, () -> Unit>> = listOf(
-            Triple(R.drawable.msg_openprofile, "Мой профиль") {
-                val args = Bundle().apply { putLong("user_id", selfId) }
-                hostFragment.presentFragment(ProfileActivity(args))
-            },
-            Triple(R.drawable.msg_groups, "Новая группа") {
-                hostFragment.presentFragment(GroupCreateActivity(Bundle()))
-            },
-            Triple(R.drawable.msg_contacts, "Контакты") {
-                hostFragment.presentFragment(ContactsActivity(Bundle()))
-            },
-            Triple(R.drawable.msg_calls, "Звонки") {
-                hostFragment.presentFragment(CallLogActivity())
-            },
-            Triple(R.drawable.msg_saved, "Избранное") {
-                val args = Bundle().apply { putLong("user_id", selfId) }
-                hostFragment.presentFragment(ChatActivity(args))
-            },
-            Triple(R.drawable.msg_settings, "Настройки") {
-                hostFragment.presentFragment(SettingsActivity())
-            },
-            Triple(R.drawable.msg_contact_add, "Пригласить друзей") {
-                hostFragment.presentFragment(InviteContactsActivity())
-            },
-            Triple(R.drawable.msg_help, "Возможности Telegram") {
-                Browser.openUrl(context, "https://telegram.org/faq")
-            }
+        addRefs.icon.setColorFilter(accent)
+        addRefs.label.setTextColor(textPrimary)
+        accountsContainer.addView(addRefs.root, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
+        accountsContainer.addView(
+            View(context).apply { setBackgroundColor(dividerColor) },
+            LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1)
         )
-
-        for ((icon, title, action) in items) {
-            val row = createMenuItem(icon, title, iconColor, textPrimary) {
-                onCloseDrawer(false)
-                action()
-            }
-            menuContainer.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
-        }
-
-        val divider = View(context).apply { setBackgroundColor(dividerColor) }
-        val divLp = LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1, 0f, 6f, 0f, 6f)
-        menuContainer.addView(divider, divLp)
-
-        val pureRow = createMenuItem(R.drawable.msg_palette, "balGram Pure", accent, accent) {
-            onCloseDrawer(false)
-            hostFragment.presentFragment(BalgramPureSettingsActivity())
-        }
-        menuContainer.addView(pureRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
     }
 
     private fun createMenuItem(
         iconRes: Int,
         title: String,
-        iconColor: Int,
-        textColor: Int,
+        isAccent: Boolean,
         onClick: () -> Unit
-    ): LinearLayout {
-        return LinearLayout(context).apply {
+    ): MenuRowRefs {
+        val icon = ImageView(context).apply {
+            setImageResource(iconRes)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+        }
+        val label = TextView(context).apply {
+            text = title
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
+            typeface = AndroidUtilities.bold()
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        val root = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = AndroidUtilities.dp(48f)
             setPadding(AndroidUtilities.dp(18f), AndroidUtilities.dp(10f), AndroidUtilities.dp(18f), AndroidUtilities.dp(10f))
             background = Theme.getSelectorDrawable(false)
             setOnClickListener { onClick() }
-
-            addView(ImageView(context).apply {
-                setImageResource(iconRes)
-                scaleType = ImageView.ScaleType.CENTER_INSIDE
-                setColorFilter(iconColor)
-            }, LinearLayout.LayoutParams(AndroidUtilities.dp(24f), AndroidUtilities.dp(24f)).apply {
+            addView(icon, LinearLayout.LayoutParams(AndroidUtilities.dp(24f), AndroidUtilities.dp(24f)).apply {
                 rightMargin = AndroidUtilities.dp(22f)
             })
-
-            addView(TextView(context).apply {
-                text = title
-                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
-                typeface = AndroidUtilities.bold()
-                setTextColor(textColor)
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(label, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
+        return MenuRowRefs(root, icon, label, isAccent)
     }
 }
 
 /**
- * Custom DrawerLayout wrapper that:
- * 1. Never draws a dark status bar scrim over the light theme.
- * 2. Properly forwards WindowInsets to BOTH contentView and drawerView.
- * 3. Guarantees drawer unlock and resets stale half-open state on re-attach after returning from ChatActivity.
+ * Custom DrawerLayout wrapper tuned for smooth 60/120fps Old Classic drawer motion:
+ * 1. Never draws a dark status bar scrim.
+ * 2. Promotes drawer & content views to LAYER_TYPE_HARDWARE strictly while moving.
+ * 3. Protects left-edge swipes from being stolen by ViewPagerFixed / FilterTabsView / RecyclerListView.
+ * 4. Forwards WindowInsets cleanly to both contentView and drawerView without forcing layout thrashing.
  */
 class ClassicDrawerLayout(context: Context) : DrawerLayout(context) {
+    internal var contentChild: View? = null
+    internal var drawerChild: ClassicDrawerView? = null
+    private val edgeTouchPx: Int = AndroidUtilities.dp(28f)
+    private var edgeDown = false
+    private var lastInsetTop = 0
+    internal var lastDrawerState: Int = STATE_IDLE
+    private var hwLayersActive = false
+
     init {
         fitsSystemWindows = false
         setStatusBarBackground(null)
         setStatusBarBackgroundColor(Color.TRANSPARENT)
-        setScrimColor(0x66000000)
+        setScrimColor(0x55000000)
+    }
+
+    fun bindChildren(content: View, drawer: ClassicDrawerView) {
+        contentChild = content
+        drawerChild = drawer
+    }
+
+    internal fun setHardwareLayers(enabled: Boolean) {
+        if (hwLayersActive == enabled) return
+        hwLayersActive = enabled
+        val type = if (enabled) View.LAYER_TYPE_HARDWARE else View.LAYER_TYPE_NONE
+        drawerChild?.setLayerType(type, null)
+        contentChild?.setLayerType(type, null)
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         ClassicDrawerHelper.syncLockState(this)
+        if (lastInsetTop == 0) {
+            ViewCompat.requestApplyInsets(this)
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        setHardwareLayers(false)
+        edgeDown = false
+        super.onDetachedFromWindow()
+    }
+
+    override fun requestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {
+        if (disallowIntercept && edgeDown && PureUiStyleHelper.isOldClassic()) {
+            // Left-edge swipe belongs exclusively to the Old Classic side drawer
+            return
+        }
+        super.requestDisallowInterceptTouchEvent(disallowIntercept)
+    }
+
+    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+        if (!PureUiStyleHelper.isOldClassic()) {
+            edgeDown = false
+            return false
+        }
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                edgeDown = ev.x <= edgeTouchPx
+                if (getDrawerLockMode(GravityCompat.START) != LOCK_MODE_UNLOCKED) {
+                    setDrawerLockMode(LOCK_MODE_UNLOCKED, GravityCompat.START)
+                }
+                if (edgeDown) {
+                    super.requestDisallowInterceptTouchEvent(false)
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                edgeDown = false
+            }
+        }
+        return try {
+            super.onInterceptTouchEvent(ev)
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    override fun onTouchEvent(ev: MotionEvent): Boolean {
+        if (!PureUiStyleHelper.isOldClassic()) {
+            edgeDown = false
+            return false
+        }
+        if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
+            edgeDown = false
+        }
+        return try {
+            super.onTouchEvent(ev)
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    fun forwardWindowInsets(insets: WindowInsetsCompat): WindowInsetsCompat {
+        val sysTop = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+        if (sysTop > 0) {
+            lastInsetTop = sysTop
+        }
+        drawerChild?.setStatusBarInset(sysTop)
+        contentChild?.let { ViewCompat.dispatchApplyWindowInsets(it, insets) }
+        drawerChild?.let { ViewCompat.dispatchApplyWindowInsets(it, insets) }
+        return WindowInsetsCompat.CONSUMED
     }
 }
 
@@ -406,8 +579,17 @@ class ClassicDrawerLayout(context: Context) : DrawerLayout(context) {
  * the Old Classic side drawer reliably across fragment pushes, pops, theme changes, and returns.
  */
 object ClassicDrawerHelper {
-    private var drawerRef: java.lang.ref.WeakReference<DrawerLayout>? = null
-    private var drawerViewRef: java.lang.ref.WeakReference<ClassicDrawerView>? = null
+    private var drawerRef: WeakReference<DrawerLayout>? = null
+    private var drawerViewRef: WeakReference<ClassicDrawerView>? = null
+
+    @JvmStatic
+    fun isDrawerLayout(view: View?): Boolean = view is ClassicDrawerLayout
+
+    @JvmStatic
+    fun isDrawerOpen(): Boolean {
+        val dl = drawerRef?.get() ?: return false
+        return dl.isDrawerOpen(GravityCompat.START) || dl.isDrawerVisible(GravityCompat.START)
+    }
 
     @JvmStatic
     fun wrapIfNeeded(
@@ -421,6 +603,7 @@ object ClassicDrawerHelper {
                 drawerLayout.closeDrawer(GravityCompat.START, animated)
             }
         }
+        drawerLayout.bindChildren(contentView, drawerView)
         drawerLayout.addView(
             contentView,
             DrawerLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
@@ -430,30 +613,35 @@ object ClassicDrawerHelper {
             DrawerLayout.LayoutParams(AndroidUtilities.dp(300f), ViewGroup.LayoutParams.MATCH_PARENT, GravityCompat.START)
         )
 
-        // Forward window insets to both contentView (ViewPagerActivity) and drawerView (statusBarHeight padding)
         ViewCompat.setOnApplyWindowInsetsListener(drawerLayout) { _, insets ->
-            val sysTop = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
-            drawerView.setStatusBarInset(sysTop)
-            ViewCompat.dispatchApplyWindowInsets(contentView, insets)
-            ViewCompat.dispatchApplyWindowInsets(drawerView, insets)
-            WindowInsetsCompat.CONSUMED
+            drawerLayout.forwardWindowInsets(insets)
         }
 
         drawerLayout.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
+            override fun onDrawerStateChanged(newState: Int) {
+                drawerLayout.lastDrawerState = newState
+                val moving = newState == DrawerLayout.STATE_DRAGGING || newState == DrawerLayout.STATE_SETTLING
+                drawerLayout.setHardwareLayers(moving)
+                if (newState == DrawerLayout.STATE_IDLE && PureUiStyleHelper.isOldClassic()) {
+                    if (drawerLayout.getDrawerLockMode(GravityCompat.START) != DrawerLayout.LOCK_MODE_UNLOCKED) {
+                        drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED, GravityCompat.START)
+                    }
+                }
+            }
+
             override fun onDrawerOpened(drawerViewObj: View) {
-                drawerView.refresh()
                 drawerView.requestFocus()
             }
 
             override fun onDrawerClosed(drawerViewObj: View) {
                 drawerView.clearFocus()
                 if (PureUiStyleHelper.isOldClassic()) {
-                    drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED)
+                    drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED, GravityCompat.START)
                 }
             }
         })
-        drawerRef = java.lang.ref.WeakReference(drawerLayout)
-        drawerViewRef = java.lang.ref.WeakReference(drawerView)
+        drawerRef = WeakReference(drawerLayout)
+        drawerViewRef = WeakReference(drawerView)
         syncLockState(drawerLayout)
         return drawerLayout
     }
@@ -462,7 +650,7 @@ object ClassicDrawerHelper {
         var current = anchorView
         while (current != null) {
             if (current is DrawerLayout) {
-                drawerRef = java.lang.ref.WeakReference(current)
+                drawerRef = WeakReference(current)
                 return current
             }
             current = current.parent as? View
@@ -476,7 +664,7 @@ object ClassicDrawerHelper {
         for (i in 0 until dl.childCount) {
             val child = dl.getChildAt(i)
             if (child is ClassicDrawerView) {
-                drawerViewRef = java.lang.ref.WeakReference(child)
+                drawerViewRef = WeakReference(child)
                 return child
             }
         }
@@ -493,19 +681,22 @@ object ClassicDrawerHelper {
         val dl = resolveDrawerLayout(anchorView) ?: return
         val dv = resolveDrawerView(dl)
         if (PureUiStyleHelper.isOldClassic()) {
-            dl.setStatusBarBackground(null)
-            dl.setStatusBarBackgroundColor(Color.TRANSPARENT)
-            dl.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED)
-            // Clear stale half-open/invisible-open state left after ActionBarLayout detach/reattach
+            if (dl.getDrawerLockMode(GravityCompat.START) != DrawerLayout.LOCK_MODE_UNLOCKED) {
+                dl.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED)
+                dl.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED, GravityCompat.START)
+            }
             if (dv != null && dl.isDrawerOpen(dv) && !dl.isDrawerVisible(dv)) {
                 dl.closeDrawer(dv, false)
             }
-            dv?.refresh()
+            dv?.refreshIfNeeded()
         } else {
             if (dl.isDrawerOpen(GravityCompat.START)) {
                 dl.closeDrawer(GravityCompat.START, false)
             }
-            dl.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
+            if (dl.getDrawerLockMode(GravityCompat.START) != DrawerLayout.LOCK_MODE_LOCKED_CLOSED) {
+                dl.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
+                dl.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED, GravityCompat.START)
+            }
         }
     }
 
@@ -517,16 +708,32 @@ object ClassicDrawerHelper {
         val dl = resolveDrawerLayout(anchorView) ?: return false
         if (!PureUiStyleHelper.isOldClassic()) return false
         val dv = resolveDrawerView(dl) ?: return false
+
         dl.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED)
-        dv.refresh()
-        // Never call bringChildToFront on DrawerLayout children — it breaks ViewDragHelper/child layout!
+        dl.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED, GravityCompat.START)
+        // Only apply lightweight style/text updates if signature changed; zero requestLayout on open!
+        dv.refreshIfNeeded()
+
         if (dl.isDrawerOpen(dv) && dl.isDrawerVisible(dv)) {
             dl.closeDrawer(dv, true)
         } else {
             if (dl.isDrawerOpen(dv)) {
                 dl.closeDrawer(dv, false)
             }
+            if (dl is ClassicDrawerLayout) {
+                dl.setHardwareLayers(true)
+            }
             dl.openDrawer(dv, true)
+            dl.postDelayed({
+                if (PureUiStyleHelper.isOldClassic() &&
+                    dl.isAttachedToWindow &&
+                    !dl.isDrawerVisible(dv) &&
+                    !dl.isDrawerOpen(dv) &&
+                    (dl !is ClassicDrawerLayout || dl.lastDrawerState == DrawerLayout.STATE_IDLE)
+                ) {
+                    dl.openDrawer(dv, false)
+                }
+            }, 90L)
         }
         return true
     }
@@ -538,10 +745,14 @@ object ClassicDrawerHelper {
         if (backBtn.drawable !is MenuDrawable) {
             actionBar.setBackButtonDrawable(MenuDrawable())
         }
-        backBtn.visibility = View.VISIBLE
-        backBtn.alpha = 1f
-        backBtn.isEnabled = true
-        backBtn.isClickable = true
+        if (backBtn.visibility != View.VISIBLE) {
+            backBtn.visibility = View.VISIBLE
+        }
+        if (backBtn.alpha != 1f) {
+            backBtn.alpha = 1f
+        }
+        if (!backBtn.isEnabled) backBtn.isEnabled = true
+        if (!backBtn.isClickable) backBtn.isClickable = true
         val iconColor = Theme.getColor(Theme.key_actionBarDefaultIcon)
         (backBtn.drawable as? MenuDrawable)?.setIconColor(iconColor)
         backBtn.setColorFilter(iconColor)
@@ -551,9 +762,9 @@ object ClassicDrawerHelper {
     fun refreshDrawer() {
         val dl = drawerRef?.get()
         if (dl != null) {
-            resolveDrawerView(dl)?.refresh()
+            resolveDrawerView(dl)?.refresh(force = true)
         } else {
-            drawerViewRef?.get()?.refresh()
+            drawerViewRef?.get()?.refresh(force = true)
         }
     }
 }

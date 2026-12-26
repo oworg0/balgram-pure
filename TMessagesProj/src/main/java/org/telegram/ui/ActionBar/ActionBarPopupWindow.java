@@ -162,8 +162,16 @@ public class ActionBarPopupWindow extends PopupWindow {
             this.resourcesProvider = resourcesProvider = Theme.getWindowsProvider(resourcesProvider);
 
             if (resId != 0) {
-                backgroundDrawable = getResources().getDrawable(resId).mutate();
-                setPadding(dp(8), dp(8), dp(8), dp(8));
+                if (com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
+                    backgroundDrawable = com.balgram.pure.ui.theme.PureUiStyleHelper.createClassicPopupBackground(
+                            Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, resourcesProvider),
+                            Theme.getColor(Theme.key_actionBarDefaultSubmenuSeparator, resourcesProvider)
+                    );
+                    setPadding(dp(2), dp(4), dp(2), dp(4));
+                } else {
+                    backgroundDrawable = getResources().getDrawable(resId).mutate();
+                    setPadding(dp(8), dp(8), dp(8), dp(8));
+                }
             }
             if (backgroundDrawable != null) {
                 backgroundDrawable.getPadding(bgPaddings);
@@ -292,6 +300,14 @@ public class ActionBarPopupWindow extends PopupWindow {
         }
 
         public void setBackgroundColor(int color) {
+            if (com.balgram.pure.ui.theme.PureUiStyleHelper.updateClassicPopupBackgroundColor(
+                    backgroundDrawable,
+                    color,
+                    Theme.getColor(Theme.key_actionBarDefaultSubmenuSeparator, resourcesProvider))) {
+                backgroundColor = color;
+                invalidate();
+                return;
+            }
             if (backgroundColor != color && backgroundDrawable != null) {
                 backgroundDrawable.setColorFilter(new PorterDuffColorFilter(backgroundColor = color, PorterDuff.Mode.MULTIPLY));
             }
@@ -370,6 +386,15 @@ public class ActionBarPopupWindow extends PopupWindow {
 
         @Override
         public void setBackgroundDrawable(Drawable drawable) {
+            if (com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic() && drawable != null) {
+                int bgColor = Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, resourcesProvider);
+                int borderColor = Theme.getColor(Theme.key_actionBarDefaultSubmenuSeparator, resourcesProvider);
+                backgroundColor = bgColor;
+                backgroundDrawable = com.balgram.pure.ui.theme.PureUiStyleHelper.createClassicPopupBackground(bgColor, borderColor);
+                backgroundDrawable.getPadding(bgPaddings);
+                setPadding(bgPaddings.left, bgPaddings.top, bgPaddings.right, bgPaddings.bottom);
+                return;
+            }
             backgroundColor = Color.WHITE;
             backgroundDrawable = drawable;
             if (backgroundDrawable != null) {
@@ -548,7 +573,10 @@ public class ActionBarPopupWindow extends PopupWindow {
                         } else {
                             path.rewind();
                         }
-                        path.addRoundRect(AndroidUtilities.rectTmp, dp(12), dp(12), Path.Direction.CW);
+                        float clipR = com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()
+                                ? dp(com.balgram.pure.ui.theme.PureUiStyleHelper.getClassicPopupRadiusDp())
+                                : dp(12);
+                        path.addRoundRect(AndroidUtilities.rectTmp, clipR, clipR, Path.Direction.CW);
                         canvas.clipPath(path);
                         for (int i = 0; i < linearLayout.getChildCount(); i++) {
                             if (linearLayout.getChildAt(i) instanceof GapView && linearLayout.getChildAt(i).getVisibility() == View.VISIBLE) {
@@ -1194,6 +1222,9 @@ public class ActionBarPopupWindow extends PopupWindow {
 
         @Override
         protected void onDraw(Canvas canvas) {
+            if (com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
+                return;
+            }
             super.onDraw(canvas);
             if (shadowDrawable != null) {
                 shadowDrawable.setBounds(0, 0, getWidth(), getHeight());

@@ -11741,6 +11741,12 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (aiAlwaysIntercept()) {
             return true; // [AI-ALWAYS] rewritten first, sent automatically afterwards
         }
+        if (com.balgram.pure.ai.BalgramAiSheetHelper.tryHandleInlineAiPrefix(getContext(), getFieldText(), t -> {
+            setFieldText(t);
+            return kotlin.Unit.INSTANCE;
+        })) {
+            return true;
+        }
         if (richDraftActive && !UserConfig.getInstance(currentAccount).isPremium()) {
             RichEditor.openConversionSheet(getContext(), this::openRichEditorWithoutFormatting, () -> {
                 if (parentFragment != null) {
@@ -17115,7 +17121,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                             }
                         };
                         if (!showConfirmAlert(runnable)) {
-                            runnable.run();
+                            com.balgram.pure.utils.BalgramChatUtils.confirmGifIfNeeded(parentActivity, runnable);
                         }
                     });
                 }
@@ -17389,7 +17395,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     MediaDataController.getInstance(currentAccount).addRecentSticker(MediaDataController.TYPE_IMAGE, parent, sticker, (int) (System.currentTimeMillis() / 1000), false);
                 };
                 if (!showConfirmAlert(runnable)) {
-                    runnable.run();
+                    com.balgram.pure.utils.BalgramChatUtils.confirmStickerIfNeeded(parentActivity, runnable);
                 }
             });
         }

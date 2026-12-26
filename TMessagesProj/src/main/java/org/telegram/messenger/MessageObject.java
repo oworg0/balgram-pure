@@ -3686,6 +3686,8 @@ public class MessageObject {
 
         if (messageText == null) {
             messageText = "";
+        } else {
+            messageText = com.balgram.pure.utils.BalgramChatUtils.filterZalgoCharSequence(messageText);
         }
 
         TextPaint paint;
@@ -6358,6 +6360,8 @@ public class MessageObject {
 
         if (messageText == null) {
             messageText = "";
+        } else {
+            messageText = com.balgram.pure.utils.BalgramChatUtils.filterZalgoCharSequence(messageText);
         }
 
         isEmbedVideoCached = null;

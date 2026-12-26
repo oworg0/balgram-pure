@@ -73,6 +73,11 @@ object BalgramConfig {
     const val KEY_AYU_DELETED_EXCLUDE_MODE = "ayu_deleted_exclude_mode"
     const val KEY_AYU_DELETED_EXCEPTIONS = "ayu_deleted_exceptions"
     const val KEY_AYU_SAVE_EDITED = "ayu_save_edited"
+    const val KEY_AYU_SAVE_EDITED_PRIVATE = "ayu_save_edited_private"
+    const val KEY_AYU_SAVE_EDITED_GROUPS = "ayu_save_edited_groups"
+    const val KEY_AYU_SAVE_EDITED_CHANNELS = "ayu_save_edited_channels"
+    const val KEY_AYU_SAVE_EDITED_BOT_MESSAGES = "ayu_save_edited_bot_messages"
+    const val KEY_AYU_SAVE_EDITED_BOT_CHATS = "ayu_save_edited_bot_chats"
     const val KEY_AYU_EDITED_EXCLUDE_MODE = "ayu_edited_exclude_mode"
     const val KEY_AYU_EDITED_EXCEPTIONS = "ayu_edited_exceptions"
     const val KEY_AYU_SAVE_IN_ARCHIVED = "ayu_save_in_archived"
@@ -88,6 +93,7 @@ object BalgramConfig {
     const val KEY_AYU_REPLY_DELETED_AS_QUOTE = "ayu_reply_deleted_as_quote"
     const val KEY_AYU_DELETED_ALPHA = "ayu_deleted_alpha"
     const val KEY_AYU_DELETED_ICON_INSTEAD_OF_TEXT = "ayu_deleted_icon_instead_of_text"
+    const val KEY_AYU_DELETED_MARK_STYLE = "ayu_deleted_mark_style"
     const val KEY_AYU_DELETED_MARK_COLOR = "ayu_deleted_mark_color"
 
     // Activity
@@ -149,6 +155,397 @@ object BalgramConfig {
     const val FONT_MODE_BUILTIN = "builtin"
     const val FONT_MODE_SYSTEM = "system"
     const val FONT_MODE_CUSTOM = "custom"
+
+    // --- Stage 3.2: Badges, Dividers, Input BG, Interface Tweaks, Animations & Performance ---
+    const val KEY_MINIMAL_BADGES = "pure_minimal_badges"
+    const val KEY_DIALOG_DIVIDER_STYLE = "pure_dialog_divider_style"
+    const val KEY_PINNED_CHATS_SEPARATOR = "pure_pinned_chats_separator"
+
+    const val KEY_INPUT_BG_STYLE = "pure_input_bg_style"
+    const val KEY_INPUT_BG_ALPHA = "pure_input_bg_alpha"
+    const val KEY_INPUT_BG_RADIUS = "pure_input_bg_radius"
+
+    const val KEY_HIDE_STORIES_PANEL = "pure_hide_stories_panel"
+    const val KEY_AVATAR_RADIUS_PERCENT = "pure_avatar_radius_percent"
+    const val KEY_COMPACT_CHAT_LIST = "pure_compact_chat_list"
+    const val KEY_HIDE_FAB_BUTTON = "pure_hide_fab_button"
+    const val KEY_HIDE_ALL_CHATS_TAB = "pure_hide_all_chats_tab"
+    const val KEY_DIALOGS_HEADER_TITLE = "pure_dialogs_header_title"
+
+    const val KEY_ANIM_SCREEN_TRANSITIONS = "pure_anim_screen_transitions"
+    const val KEY_ANIM_MESSAGE_APPEAR = "pure_anim_message_appear"
+    const val KEY_ANIM_AUTOPLAY_MEDIA = "pure_anim_autoplay_media"
+    const val KEY_ANIM_UI_BLUR = "pure_anim_ui_blur"
+    const val KEY_ANIM_SPRING_SCROLL = "pure_anim_spring_scroll"
+    const val KEY_ANIM_SPEED_PERCENT = "pure_anim_speed_percent"
+
+    const val KEY_PERF_CLASS_OVERRIDE = "pure_perf_class_override"
+
+    const val PERF_CLASS_AUTO = -1
+    const val PERF_CLASS_LOW = 0
+    const val PERF_CLASS_AVERAGE = 1
+    const val PERF_CLASS_HIGH = 2
+
+    const val DEFAULT_INPUT_BG_ALPHA = 82
+    const val DEFAULT_INPUT_BG_RADIUS = 22
+    const val DEFAULT_AVATAR_RADIUS_PERCENT = 100
+    const val DEFAULT_ANIM_SPEED_PERCENT = 100
+
+    // --- Stage 4: General Settings keys ---
+    // Translation
+    const val KEY_SHOW_TRANSLATE_BUTTON = "pure_show_translate_button"
+    const val KEY_TRANSLATE_ENTIRE_CHATS = "pure_translate_entire_chats"
+    const val KEY_TRANSLATE_PROVIDER = "pure_translate_provider"
+    const val KEY_TRANSLATE_TARGET_LANG = "pure_translate_target_lang"
+    const val KEY_TRANSLATE_DO_NOT_TRANSLATE = "pure_translate_do_not_translate"
+
+    // General tweaks
+    const val KEY_DISABLE_NUMBER_ROUNDING = "pure_disable_number_rounding"
+    const val KEY_FORMAT_TIME_WITH_SECONDS = "pure_format_time_with_seconds"
+    const val KEY_IN_APP_VIBRATION = "pure_in_app_vibration"
+    const val KEY_DISABLE_NOTIFICATION_DELAY = "pure_disable_notification_delay"
+    const val KEY_ZALGO_FILTER = "pure_zalgo_filter"
+
+    // Speed boost & storage
+    const val KEY_DOWNLOAD_SPEED_BOOST = "pure_download_speed_boost"
+    const val KEY_UPLOAD_SPEED_BOOST = "pure_upload_speed_boost"
+    const val KEY_SAVE_FOLDER_NAME = "pure_save_folder_name"
+
+    // Profile
+    const val KEY_RELATIVE_ONLINE_TIME = "pure_relative_online_time"
+    const val KEY_DEFAULT_PROFILE_TAB = "pure_default_profile_tab"
+    const val KEY_SHOW_ID_AND_DC = "pure_show_id_and_dc"
+
+    // Archive
+    const val KEY_HIDE_ARCHIVE = "pure_hide_archive"
+    const val KEY_OPEN_ARCHIVE_ON_PULL = "pure_open_archive_on_pull"
+    const val KEY_DISABLE_UNARCHIVE_SWIPE = "pure_disable_unarchive_swipe"
+
+    // Confirm actions
+    const val KEY_CONFIRM_CALLS = "pure_confirm_calls"
+    const val KEY_CONFIRM_SEND_STICKERS = "pure_confirm_send_stickers"
+    const val KEY_CONFIRM_SEND_GIFS = "pure_confirm_send_gifs"
+    const val KEY_CONFIRM_SEND_VOICE_VIDEO = "pure_confirm_send_voice_video"
+    const val KEY_CONFIRM_OPEN_LINKS = "pure_confirm_open_links"
+
+    // --- Stage 4: Chats & Media Settings keys ---
+    // Stickers
+    const val KEY_STICKER_SIZE_DP = "pure_sticker_size_dp"
+    const val KEY_STICKER_SHAPE = "pure_sticker_shape"
+    const val KEY_STICKER_SHOW_TIME = "pure_sticker_show_time"
+    const val KEY_UNLIMITED_RECENT_STICKERS = "pure_unlimited_recent_stickers"
+    const val KEY_HIDE_REACTIONS = "pure_hide_reactions"
+
+    // Gestures
+    const val KEY_DOUBLE_TAP_INCOMING = "pure_double_tap_incoming"
+    const val KEY_DOUBLE_TAP_OUTGOING = "pure_double_tap_outgoing"
+    const val KEY_SWIPE_ACTION = "pure_swipe_action"
+    const val KEY_SWIPE_LOOP = "pure_swipe_loop"
+    const val KEY_SWIPE_REVERSE_SCROLL = "pure_swipe_reverse_scroll"
+    const val KEY_SWIPE_ENABLED_ACTIONS = "pure_swipe_enabled_actions"
+    const val KEY_SWIPE_DISABLED_ACTIONS = "pure_swipe_disabled_actions"
+
+    // Message context menu
+    const val KEY_MSG_MENU_STYLE = "pure_msg_menu_style"
+    const val KEY_MSG_MENU_LIFT_MESSAGE = "pure_msg_menu_lift_message"
+    const val KEY_MSG_MENU_GROUP_ACTIONS = "pure_msg_menu_group_actions"
+    const val KEY_MSG_MENU_COPY_PHOTO = "pure_msg_menu_copy_photo"
+    const val KEY_MSG_MENU_SAVE = "pure_msg_menu_save"
+    const val KEY_MSG_MENU_REPEAT = "pure_msg_menu_repeat"
+    const val KEY_MSG_MENU_CLEAR = "pure_msg_menu_clear"
+    const val KEY_MSG_MENU_HISTORY = "pure_msg_menu_history"
+    const val KEY_MSG_MENU_REPORT = "pure_msg_menu_report"
+    const val KEY_MSG_MENU_DETAILS = "pure_msg_menu_details"
+
+    // Messages
+    const val KEY_UNLIMITED_SELECTION = "pure_unlimited_selection"
+    const val KEY_REMOVE_MESSAGE_TAIL = "pure_remove_message_tail"
+    const val KEY_EDITED_AS_ICON = "pure_edited_as_icon"
+    const val KEY_SHOW_ONLINE_INDICATOR = "pure_show_online_indicator"
+    const val KEY_SHOW_FORWARD_COUNT = "pure_show_forward_count"
+    const val KEY_HIDE_SHARE_BUTTON = "pure_hide_share_button"
+    const val KEY_POLL_RESULTS_BEFORE_VOTE = "pure_poll_results_before_vote"
+    const val KEY_WIDE_CHANNEL_POSTS = "pure_wide_channel_posts"
+    const val KEY_HIDE_KEYBOARD_ON_SCROLL = "pure_hide_keyboard_on_scroll"
+    const val KEY_QUICK_ADMIN_ACTIONS = "pure_quick_admin_actions"
+    const val KEY_HIDE_GREETING_STICKER = "pure_hide_greeting_sticker"
+    const val KEY_COMMA_AFTER_MENTION = "pure_comma_after_mention"
+    const val KEY_HIDE_SEND_AS_BUTTON = "pure_hide_send_as_button"
+
+    // Camera, Photo & Video
+    const val KEY_USE_CAMERAX = "pure_use_camerax"
+    const val KEY_VIDEO_MSG_CAMERA = "pure_video_msg_camera"
+    const val KEY_REMEMBER_LAST_CAMERA = "pure_remember_last_camera"
+    const val KEY_SHOW_ZOOM_SLIDER = "pure_show_zoom_slider"
+    const val KEY_STATIC_ZOOM = "pure_static_zoom"
+    const val KEY_ALWAYS_SEND_HD = "pure_always_send_hd"
+    const val KEY_HIDE_CAMERA_TILE = "pure_hide_camera_tile"
+    const val KEY_DOUBLE_TAP_SEEK_SECONDS = "pure_double_tap_seek_seconds"
+    const val KEY_PREFER_ORIGINAL_QUALITY = "pure_prefer_original_quality"
+    const val KEY_PIP_ON_SWIPE = "pure_pip_on_swipe"
+    const val KEY_UNMUTE_WITH_VOLUME = "pure_unmute_with_volume"
+    const val KEY_VIDEO_AUTO_PAUSE = "pure_video_auto_pause"
+
+    // --- Stage 4: Extra Appearance / Interface Tweaks keys ---
+    const val KEY_UNIFIED_CORNER_RADIUS = "pure_unified_corner_radius"
+    const val KEY_CENTER_TITLE = "pure_center_title"
+    const val KEY_HIDE_SEARCH_BAR = "pure_hide_search_bar"
+    const val KEY_MINI_SENDER_AVATARS = "pure_mini_sender_avatars"
+    const val KEY_FOLDER_TITLES_STYLE = "pure_folder_titles_style"
+    const val KEY_SHOW_FOLDER_COUNTERS = "pure_show_folder_counters"
+    const val KEY_SECTION_CORNER_RADIUS_DP = "pure_section_corner_radius_dp"
+    const val KEY_SYSTEM_EMOJI = "pure_system_emoji"
+    const val KEY_PER_CHAT_THEMES = "pure_per_chat_themes"
+    const val KEY_GLASS_STROKE_HEADER_BLUR = "pure_glass_stroke_header_blur"
+
+    // --- Stage 4: Extra Privacy key ---
+    const val KEY_HIDE_BOTS_IN_BLOCKED = "pure_hide_bots_in_blocked"
+
+    // --- Stage 5.1: AI Assistant keys ---
+    const val KEY_AI_ENABLED = "ai_enabled"
+    const val KEY_AI_PROVIDER = "ai_provider"
+    const val KEY_AI_PRESET = "ai_preset"
+    const val KEY_AI_BASE_URL = "ai_base_url"
+    const val KEY_AI_API_KEY = "ai_api_key"
+    const val KEY_AI_MODEL = "ai_model"
+    const val KEY_AI_SYSTEM_PROMPT = "ai_system_prompt"
+    const val KEY_AI_TEMPERATURE_PERCENT = "ai_temperature_percent"
+
+    const val DEFAULT_AI_SYSTEM_PROMPT =
+        "Ты лаконичный и полезный помощник. Отвечай ясно, структурированно и на языке запроса."
+    const val DEFAULT_AI_TEMPERATURE_PERCENT = 70
+
+    enum class AiProvider(val key: String, val title: String) {
+        OPENAI_COMPAT("openai_compat", "OpenAI-совместимый API"),
+        GEMINI("gemini", "Google Gemini API");
+
+        companion object {
+            @JvmStatic
+            fun fromKey(key: String?): AiProvider =
+                values().firstOrNull { it.key == key } ?: OPENAI_COMPAT
+        }
+    }
+
+    enum class AiPreset(
+        val key: String,
+        val title: String,
+        val provider: AiProvider,
+        val defaultBaseUrl: String,
+        val defaultModel: String,
+        val suggestedModels: List<String>
+    ) {
+        OPENAI(
+            "openai", "OpenAI", AiProvider.OPENAI_COMPAT,
+            "https://api.openai.com/v1", "gpt-4o-mini",
+            listOf("gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "gpt-4.1")
+        ),
+        GROQ(
+            "groq", "Groq", AiProvider.OPENAI_COMPAT,
+            "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile",
+            listOf("llama-3.3-70b-versatile", "llama-3.1-8b-instant", "qwen/qwen3-32b")
+        ),
+        OPENROUTER(
+            "openrouter", "OpenRouter", AiProvider.OPENAI_COMPAT,
+            "https://openrouter.ai/api/v1", "openai/gpt-4o-mini",
+            listOf("openai/gpt-4o-mini", "google/gemini-2.5-flash", "deepseek/deepseek-chat-v3-0324:free")
+        ),
+        DEEPSEEK(
+            "deepseek", "DeepSeek", AiProvider.OPENAI_COMPAT,
+            "https://api.deepseek.com/v1", "deepseek-chat",
+            listOf("deepseek-chat", "deepseek-reasoner")
+        ),
+        OLLAMA(
+            "ollama", "Ollama (локально)", AiProvider.OPENAI_COMPAT,
+            "http://127.0.0.1:11434/v1", "llama3.2",
+            listOf("llama3.2", "qwen2.5:7b", "gemma3:4b")
+        ),
+        CUSTOM(
+            "custom", "Свой URL", AiProvider.OPENAI_COMPAT,
+            "", "gpt-4o-mini",
+            listOf("gpt-4o-mini", "gpt-4o")
+        ),
+        GEMINI(
+            "gemini", "Google Gemini", AiProvider.GEMINI,
+            "https://generativelanguage.googleapis.com/v1beta", "gemini-2.5-flash",
+            listOf("gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash")
+        );
+
+        companion object {
+            @JvmStatic
+            fun fromKey(key: String?): AiPreset =
+                values().firstOrNull { it.key == key } ?: OPENAI
+        }
+    }
+
+    // Stage 4 Constants & Defaults
+    const val DEFAULT_SAVE_FOLDER_NAME = "balGram Pure"
+    const val DEFAULT_STICKER_SIZE_DP = 160
+    const val DEFAULT_DOUBLE_TAP_SEEK_SECONDS = 10
+    const val DEFAULT_SECTION_CORNER_RADIUS_DP = 16
+
+    const val SPEED_BOOST_OFF = 0
+    const val SPEED_BOOST_FAST = 1
+    const val SPEED_BOOST_ULTRA = 2
+
+    const val ID_DC_OFF = 0
+    const val ID_DC_TELEGRAM_API = 1
+    const val ID_DC_BOT_API = 2
+
+    const val STICKER_SHAPE_DEFAULT = 0
+    const val STICKER_SHAPE_ROUNDED = 1
+    const val STICKER_SHAPE_MESSAGE = 2
+
+    const val FOLDER_TITLES_ICON_AND_TEXT = 0
+    const val FOLDER_TITLES_TEXT_ONLY = 1
+    const val FOLDER_TITLES_ICON_ONLY = 2
+
+    enum class TranslateProvider(val key: String, val title: String) {
+        TELEGRAM("telegram", "Telegram"),
+        GOOGLE("google", "Google"),
+        YANDEX("yandex", "Яндекс"),
+        DEEPL("deepl", "DeepL");
+
+        companion object {
+            @JvmStatic
+            fun fromKey(key: String?): TranslateProvider =
+                values().firstOrNull { it.key == key } ?: TELEGRAM
+        }
+    }
+
+    enum class ProfileTab(val index: Int, val title: String) {
+        MEDIA(0, "Медиа"),
+        FILES(1, "Файлы"),
+        VOICE(2, "Голосовые"),
+        LINKS(3, "Ссылки"),
+        MUSIC(4, "Музыка"),
+        GIFS(5, "GIF"),
+        GIFTS(6, "Подарки");
+
+        companion object {
+            @JvmStatic
+            fun fromIndex(index: Int): ProfileTab =
+                values().firstOrNull { it.index == index } ?: MEDIA
+        }
+    }
+
+    enum class DeletedMarkStyle(val key: String, val title: String) {
+        TRASH("trash", "Корзина"),
+        CROSS("cross", "Крестик"),
+        GHOST("ghost", "Призрак"),
+        EYE("eye", "Глаз"),
+        TEXT("text", "Текст «удалено»"),
+        NONE("none", "Без иконки");
+
+        companion object {
+            @JvmStatic
+            fun fromKey(key: String?): DeletedMarkStyle =
+                values().firstOrNull { it.key == key } ?: TEXT
+        }
+    }
+
+    enum class MessageMenuStyle(val key: String, val title: String) {
+        GLASS("glass", "Стекло"),
+        CLASSIC("classic", "Классический"),
+        COMPACT("compact", "Компактный");
+
+        companion object {
+            @JvmStatic
+            fun fromKey(key: String?): MessageMenuStyle =
+                values().firstOrNull { it.key == key } ?: GLASS
+        }
+    }
+
+    enum class DoubleTapAction(val key: String, val title: String) {
+        NONE("none", "Отключить"),
+        REACTION("reaction", "Реакции"),
+        REPLY("reply", "Ответить"),
+        COPY("copy", "Копировать"),
+        FORWARD("forward", "Переслать"),
+        SAVE("save", "Сохранить"),
+        REPEAT("repeat", "Повторить"),
+        DELETE("delete", "Удалить"),
+        TRANSLATE("translate", "Перевести");
+
+        companion object {
+            @JvmStatic
+            fun fromKey(key: String?): DoubleTapAction =
+                when (key) {
+                    "edit" -> REPLY
+                    else -> values().firstOrNull { it.key == key } ?: REACTION
+                }
+        }
+    }
+
+    enum class SwipeAction(val key: String, val title: String) {
+        REPLY("reply", "Ответить"),
+        REACTION("reaction", "Быстрая реакция"),
+        COPY("copy", "Копировать"),
+        FORWARD("forward", "Переслать"),
+        EDIT("edit", "Изменить"),
+        SAVE("save", "Сохранить"),
+        REPEAT("repeat", "Повторить"),
+        DELETE("delete", "Удалить"),
+        TRANSLATE("translate", "Перевести");
+
+        companion object {
+            @JvmStatic
+            fun fromKey(key: String?): SwipeAction =
+                values().firstOrNull { it.key == key } ?: REPLY
+        }
+    }
+
+    const val DEFAULT_SWIPE_ENABLED = "reply,reaction,copy,forward"
+    const val DEFAULT_SWIPE_DISABLED = "edit,save,repeat,delete,translate"
+
+    enum class VideoMsgCamera(val key: String, val title: String) {
+        FRONT("front", "Фронтальная"),
+        BACK("back", "Основная"),
+        REMEMBER("remember", "Последняя");
+
+        companion object {
+            @JvmStatic
+            fun fromKey(key: String?): VideoMsgCamera =
+                values().firstOrNull { it.key == key } ?: FRONT
+        }
+    }
+
+    enum class DialogDividerStyle(val key: String, val title: String, val subtitle: String) {
+        DEFAULT("default", "По умолчанию", "Как в выбранном режиме дизайна"),
+        NONE("none", "Без разделителей", "Чистый список без линий и зазоров"),
+        THIN_LINE("thin_line", "Тонкая линия", "Аккуратная линия между чатами"),
+        SPACING("spacing", "Отступ между чатами", "Карточки с мягким вертикальным отступом");
+
+        companion object {
+            @JvmStatic
+            fun fromKey(key: String?): DialogDividerStyle =
+                values().firstOrNull { it.key == key } ?: DEFAULT
+        }
+    }
+
+    enum class InputBgStyle(val key: String, val title: String, val subtitle: String) {
+        STOCK("stock", "Стоковый", "Стандартный фон выбранного режима"),
+        FROSTED("frosted", "Полупрозрачный / матовый", "Мягкая матовая подложка под тему"),
+        CONTRAST("contrast", "Контрастный", "Плотная выделенная капсула ввода"),
+        TRANSPARENT("transparent", "Прозрачный", "Минимальная заметность поля ввода");
+
+        companion object {
+            @JvmStatic
+            fun fromKey(key: String?): InputBgStyle =
+                values().firstOrNull { it.key == key } ?: STOCK
+        }
+    }
+
+    enum class DialogsHeaderTitle(val key: String, val title: String) {
+        TELEGRAM("telegram", "Telegram"),
+        ACCOUNT_NAME("account_name", "Имя аккаунта"),
+        BALGRAM_PURE("balgram_pure", "balGram Pure");
+
+        companion object {
+            @JvmStatic
+            fun fromKey(key: String?): DialogsHeaderTitle =
+                values().firstOrNull { it.key == key } ?: TELEGRAM
+        }
+    }
 
     enum class DesignStyle(val key: String, val title: String, val subtitle: String) {
         CLASSIC("classic", "Classic", "Стоковый внешний вид Telegram"),
@@ -561,6 +958,41 @@ object BalgramConfig {
     fun setAyuSaveEdited(value: Boolean) = setBoolean(KEY_AYU_SAVE_EDITED, value)
 
     @JvmStatic
+    fun isAyuSaveEditedPrivate(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_SAVE_EDITED_PRIVATE, true) else true
+
+    @JvmStatic
+    fun setAyuSaveEditedPrivate(value: Boolean) = setBoolean(KEY_AYU_SAVE_EDITED_PRIVATE, value)
+
+    @JvmStatic
+    fun isAyuSaveEditedGroups(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_SAVE_EDITED_GROUPS, true) else true
+
+    @JvmStatic
+    fun setAyuSaveEditedGroups(value: Boolean) = setBoolean(KEY_AYU_SAVE_EDITED_GROUPS, value)
+
+    @JvmStatic
+    fun isAyuSaveEditedChannels(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_SAVE_EDITED_CHANNELS, true) else true
+
+    @JvmStatic
+    fun setAyuSaveEditedChannels(value: Boolean) = setBoolean(KEY_AYU_SAVE_EDITED_CHANNELS, value)
+
+    @JvmStatic
+    fun isAyuSaveEditedBotMessages(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_SAVE_EDITED_BOT_MESSAGES, true) else true
+
+    @JvmStatic
+    fun setAyuSaveEditedBotMessages(value: Boolean) = setBoolean(KEY_AYU_SAVE_EDITED_BOT_MESSAGES, value)
+
+    @JvmStatic
+    fun isAyuSaveEditedBotChats(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AYU_SAVE_EDITED_BOT_CHATS, true) else true
+
+    @JvmStatic
+    fun setAyuSaveEditedBotChats(value: Boolean) = setBoolean(KEY_AYU_SAVE_EDITED_BOT_CHATS, value)
+
+    @JvmStatic
     fun getAyuEditedExcludeMode(): Int =
         if (isInitialized()) getInt(KEY_AYU_EDITED_EXCLUDE_MODE, AYU_MODE_EXCLUDE) else AYU_MODE_EXCLUDE
 
@@ -682,10 +1114,34 @@ object BalgramConfig {
 
     @JvmStatic
     fun isAyuDeletedIconInsteadOfText(): Boolean =
-        if (isInitialized()) getBoolean(KEY_AYU_DELETED_ICON_INSTEAD_OF_TEXT, false) else false
+        when (getAyuDeletedMarkStyle()) {
+            DeletedMarkStyle.TEXT, DeletedMarkStyle.NONE -> false
+            else -> true
+        }
 
     @JvmStatic
-    fun setAyuDeletedIconInsteadOfText(value: Boolean) = setBoolean(KEY_AYU_DELETED_ICON_INSTEAD_OF_TEXT, value)
+    fun setAyuDeletedIconInsteadOfText(value: Boolean) {
+        setAyuDeletedMarkStyle(if (value) DeletedMarkStyle.TRASH else DeletedMarkStyle.TEXT)
+    }
+
+    @JvmStatic
+    fun getAyuDeletedMarkStyle(): DeletedMarkStyle {
+        if (!isInitialized()) return DeletedMarkStyle.TEXT
+        if (contains(KEY_AYU_DELETED_MARK_STYLE)) {
+            return DeletedMarkStyle.fromKey(getString(KEY_AYU_DELETED_MARK_STYLE, DeletedMarkStyle.TEXT.key))
+        }
+        return if (getBoolean(KEY_AYU_DELETED_ICON_INSTEAD_OF_TEXT, false)) {
+            DeletedMarkStyle.TRASH
+        } else {
+            DeletedMarkStyle.TEXT
+        }
+    }
+
+    @JvmStatic
+    fun setAyuDeletedMarkStyle(style: DeletedMarkStyle) {
+        setString(KEY_AYU_DELETED_MARK_STYLE, style.key)
+        setBoolean(KEY_AYU_DELETED_ICON_INSTEAD_OF_TEXT, style != DeletedMarkStyle.TEXT && style != DeletedMarkStyle.NONE)
+    }
 
     @JvmStatic
     fun getAyuDeletedMarkColor(): Int =
@@ -822,19 +1278,16 @@ object BalgramConfig {
     fun setGidLastUpdated(timestampMillis: Long) = setLong(KEY_GID_LAST_UPDATED, timestampMillis)
 
     @JvmStatic
-    fun getGidSourceUrl(): String {
-        val raw = if (isInitialized()) getString(KEY_GID_SOURCE_URL, "").trim() else ""
-        return raw.ifEmpty { DEFAULT_GID_URL }
-    }
+    fun getGidSourceUrl(): String = DEFAULT_GID_URL
 
     @JvmStatic
-    fun isGidUsingDefaultUrl(): Boolean {
-        val raw = if (isInitialized()) getString(KEY_GID_SOURCE_URL, "").trim() else ""
-        return raw.isEmpty() || raw == DEFAULT_GID_URL
-    }
+    fun isGidUsingDefaultUrl(): Boolean = true
 
     @JvmStatic
-    fun setGidSourceUrl(url: String) = setString(KEY_GID_SOURCE_URL, url.trim())
+    fun setGidSourceUrl(url: String) {
+        // Locked to the built-in official source only.
+        setString(KEY_GID_SOURCE_URL, "")
+    }
 
     @JvmStatic
     fun isGidAutoUpdateEnabled(): Boolean =
@@ -917,4 +1370,916 @@ object BalgramConfig {
 
     @JvmStatic
     fun setCustomFontFamily(familyId: String) = setString(KEY_CUSTOM_FONT_FAMILY, familyId.trim())
+
+    // --- Typed Stage 3.2: Badges (item 10) ---
+    @JvmStatic
+    fun isMinimalBadgesEnabled(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MINIMAL_BADGES, false) else false
+
+    @JvmStatic
+    fun setMinimalBadgesEnabled(value: Boolean) = setBoolean(KEY_MINIMAL_BADGES, value)
+
+    // --- Typed Stage 3.2: Dialog Separators (item 11) ---
+    @JvmStatic
+    fun getDialogDividerStyle(): DialogDividerStyle {
+        val raw = if (isInitialized()) getString(KEY_DIALOG_DIVIDER_STYLE, DialogDividerStyle.DEFAULT.key) else DialogDividerStyle.DEFAULT.key
+        return DialogDividerStyle.fromKey(raw)
+    }
+
+    @JvmStatic
+    fun setDialogDividerStyle(style: DialogDividerStyle) = setString(KEY_DIALOG_DIVIDER_STYLE, style.key)
+
+    @JvmStatic
+    fun isPinnedChatsSeparatorEnabled(): Boolean =
+        if (isInitialized()) getBoolean(KEY_PINNED_CHATS_SEPARATOR, false) else false
+
+    @JvmStatic
+    fun setPinnedChatsSeparatorEnabled(value: Boolean) = setBoolean(KEY_PINNED_CHATS_SEPARATOR, value)
+
+    // --- Typed Stage 3.2: Background Input (item 13) ---
+    @JvmStatic
+    fun getInputBgStyle(): InputBgStyle {
+        val raw = if (isInitialized()) getString(KEY_INPUT_BG_STYLE, InputBgStyle.STOCK.key) else InputBgStyle.STOCK.key
+        return InputBgStyle.fromKey(raw)
+    }
+
+    @JvmStatic
+    fun setInputBgStyle(style: InputBgStyle) = setString(KEY_INPUT_BG_STYLE, style.key)
+
+    @JvmStatic
+    fun getInputBgAlphaPercent(): Int {
+        val raw = if (isInitialized()) getInt(KEY_INPUT_BG_ALPHA, DEFAULT_INPUT_BG_ALPHA) else DEFAULT_INPUT_BG_ALPHA
+        return raw.coerceIn(0, 100)
+    }
+
+    @JvmStatic
+    fun setInputBgAlphaPercent(percent: Int) = setInt(KEY_INPUT_BG_ALPHA, percent.coerceIn(0, 100))
+
+    @JvmStatic
+    fun getInputBgRadiusDp(): Int {
+        val raw = if (isInitialized()) getInt(KEY_INPUT_BG_RADIUS, DEFAULT_INPUT_BG_RADIUS) else DEFAULT_INPUT_BG_RADIUS
+        return raw.coerceIn(4, 28)
+    }
+
+    @JvmStatic
+    fun setInputBgRadiusDp(radiusDp: Int) = setInt(KEY_INPUT_BG_RADIUS, radiusDp.coerceIn(4, 28))
+
+    // --- Typed Stage 3.2: Interface Tweaks (item 14) ---
+    @JvmStatic
+    fun isHideStoriesPanel(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_STORIES_PANEL, false) else false
+
+    @JvmStatic
+    fun setHideStoriesPanel(value: Boolean) = setBoolean(KEY_HIDE_STORIES_PANEL, value)
+
+    @JvmStatic
+    fun getAvatarRadiusPercent(): Int {
+        val raw = if (isInitialized()) getInt(KEY_AVATAR_RADIUS_PERCENT, DEFAULT_AVATAR_RADIUS_PERCENT) else DEFAULT_AVATAR_RADIUS_PERCENT
+        return raw.coerceIn(0, 100)
+    }
+
+    @JvmStatic
+    fun setAvatarRadiusPercent(percent: Int) = setInt(KEY_AVATAR_RADIUS_PERCENT, percent.coerceIn(0, 100))
+
+    @JvmStatic
+    fun isCompactChatList(): Boolean =
+        if (isInitialized()) getBoolean(KEY_COMPACT_CHAT_LIST, false) else false
+
+    @JvmStatic
+    fun setCompactChatList(value: Boolean) = setBoolean(KEY_COMPACT_CHAT_LIST, value)
+
+    @JvmStatic
+    fun isHideFabButton(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_FAB_BUTTON, false) else false
+
+    @JvmStatic
+    fun setHideFabButton(value: Boolean) = setBoolean(KEY_HIDE_FAB_BUTTON, value)
+
+    @JvmStatic
+    fun isHideAllChatsTab(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_ALL_CHATS_TAB, false) else false
+
+    @JvmStatic
+    fun setHideAllChatsTab(value: Boolean) = setBoolean(KEY_HIDE_ALL_CHATS_TAB, value)
+
+    @JvmStatic
+    fun getDialogsHeaderTitle(): DialogsHeaderTitle {
+        val raw = if (isInitialized()) getString(KEY_DIALOGS_HEADER_TITLE, DialogsHeaderTitle.TELEGRAM.key) else DialogsHeaderTitle.TELEGRAM.key
+        return DialogsHeaderTitle.fromKey(raw)
+    }
+
+    @JvmStatic
+    fun setDialogsHeaderTitle(title: DialogsHeaderTitle) = setString(KEY_DIALOGS_HEADER_TITLE, title.key)
+
+    // --- Typed Stage 3.2: Animations & Graphics (item 15) ---
+    @JvmStatic
+    fun isAnimScreenTransitions(): Boolean =
+        if (isInitialized()) getBoolean(KEY_ANIM_SCREEN_TRANSITIONS, true) else true
+
+    @JvmStatic
+    fun setAnimScreenTransitions(value: Boolean) = setBoolean(KEY_ANIM_SCREEN_TRANSITIONS, value)
+
+    @JvmStatic
+    fun isAnimMessageAppear(): Boolean =
+        if (isInitialized()) getBoolean(KEY_ANIM_MESSAGE_APPEAR, true) else true
+
+    @JvmStatic
+    fun setAnimMessageAppear(value: Boolean) = setBoolean(KEY_ANIM_MESSAGE_APPEAR, value)
+
+    @JvmStatic
+    fun isAnimAutoplayMedia(): Boolean =
+        if (isInitialized()) getBoolean(KEY_ANIM_AUTOPLAY_MEDIA, true) else true
+
+    @JvmStatic
+    fun setAnimAutoplayMedia(value: Boolean) = setBoolean(KEY_ANIM_AUTOPLAY_MEDIA, value)
+
+    @JvmStatic
+    fun isAnimUiBlur(): Boolean =
+        if (isInitialized()) getBoolean(KEY_ANIM_UI_BLUR, true) else true
+
+    @JvmStatic
+    fun setAnimUiBlur(value: Boolean) = setBoolean(KEY_ANIM_UI_BLUR, value)
+
+    @JvmStatic
+    fun isAnimSpringScroll(): Boolean =
+        if (isInitialized()) getBoolean(KEY_ANIM_SPRING_SCROLL, true) else true
+
+    @JvmStatic
+    fun setAnimSpringScroll(value: Boolean) = setBoolean(KEY_ANIM_SPRING_SCROLL, value)
+
+    @JvmStatic
+    fun getAnimSpeedPercent(): Int {
+        val raw = if (isInitialized()) getInt(KEY_ANIM_SPEED_PERCENT, DEFAULT_ANIM_SPEED_PERCENT) else DEFAULT_ANIM_SPEED_PERCENT
+        return when (raw) {
+            0, 50, 100, 150 -> raw
+            else -> DEFAULT_ANIM_SPEED_PERCENT
+        }
+    }
+
+    @JvmStatic
+    fun setAnimSpeedPercent(percent: Int) {
+        val sanitized = when {
+            percent <= 0 -> 0
+            percent <= 75 -> 50
+            percent <= 125 -> 100
+            else -> 150
+        }
+        setInt(KEY_ANIM_SPEED_PERCENT, sanitized)
+    }
+
+    // --- Typed Stage 3.2: Performance Class Override (item 16) ---
+    @JvmStatic
+    fun getPerfClassOverride(): Int {
+        val raw = if (isInitialized()) getInt(KEY_PERF_CLASS_OVERRIDE, PERF_CLASS_AUTO) else PERF_CLASS_AUTO
+        return when (raw) {
+            PERF_CLASS_LOW, PERF_CLASS_AVERAGE, PERF_CLASS_HIGH -> raw
+            else -> PERF_CLASS_AUTO
+        }
+    }
+
+    @JvmStatic
+    fun setPerfClassOverride(perfClass: Int) {
+        val sanitized = when (perfClass) {
+            PERF_CLASS_LOW, PERF_CLASS_AVERAGE, PERF_CLASS_HIGH -> perfClass
+            else -> PERF_CLASS_AUTO
+        }
+        setInt(KEY_PERF_CLASS_OVERRIDE, sanitized)
+    }
+
+    // --- Typed Stage 4: General Settings getters/setters ---
+    @JvmStatic
+    fun isShowTranslateButton(): Boolean =
+        if (isInitialized()) getBoolean(KEY_SHOW_TRANSLATE_BUTTON, true) else true
+
+    @JvmStatic
+    fun setShowTranslateButton(value: Boolean) = setBoolean(KEY_SHOW_TRANSLATE_BUTTON, value)
+
+    @JvmStatic
+    fun isTranslateEntireChats(): Boolean =
+        if (isInitialized()) getBoolean(KEY_TRANSLATE_ENTIRE_CHATS, false) else false
+
+    @JvmStatic
+    fun setTranslateEntireChats(value: Boolean) = setBoolean(KEY_TRANSLATE_ENTIRE_CHATS, value)
+
+    @JvmStatic
+    fun getTranslateProvider(): TranslateProvider {
+        val raw = if (isInitialized()) getString(KEY_TRANSLATE_PROVIDER, TranslateProvider.TELEGRAM.key) else TranslateProvider.TELEGRAM.key
+        return TranslateProvider.fromKey(raw)
+    }
+
+    @JvmStatic
+    fun setTranslateProvider(provider: TranslateProvider) = setString(KEY_TRANSLATE_PROVIDER, provider.key)
+
+    @JvmStatic
+    fun getTranslateTargetLang(): String =
+        if (isInitialized()) getString(KEY_TRANSLATE_TARGET_LANG, "system").ifBlank { "system" } else "system"
+
+    @JvmStatic
+    fun setTranslateTargetLang(langCode: String) = setString(KEY_TRANSLATE_TARGET_LANG, langCode.ifBlank { "system" })
+
+    @JvmStatic
+    fun getTranslateDoNotTranslate(): Set<String> {
+        if (!isInitialized()) return emptySet()
+        val raw = getString(KEY_TRANSLATE_DO_NOT_TRANSLATE, "")
+        if (raw.isBlank()) return emptySet()
+        return raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    }
+
+    @JvmStatic
+    fun setTranslateDoNotTranslate(langs: Set<String>) =
+        setString(KEY_TRANSLATE_DO_NOT_TRANSLATE, langs.joinToString(","))
+
+    @JvmStatic
+    fun isDisableNumberRounding(): Boolean =
+        if (isInitialized()) getBoolean(KEY_DISABLE_NUMBER_ROUNDING, false) else false
+
+    @JvmStatic
+    fun setDisableNumberRounding(value: Boolean) = setBoolean(KEY_DISABLE_NUMBER_ROUNDING, value)
+
+    @JvmStatic
+    fun isFormatTimeWithSeconds(): Boolean =
+        if (isInitialized()) getBoolean(KEY_FORMAT_TIME_WITH_SECONDS, false) else false
+
+    @JvmStatic
+    fun setFormatTimeWithSeconds(value: Boolean) = setBoolean(KEY_FORMAT_TIME_WITH_SECONDS, value)
+
+    @JvmStatic
+    fun isInAppVibrationEnabled(): Boolean =
+        if (isInitialized()) getBoolean(KEY_IN_APP_VIBRATION, true) else true
+
+    @JvmStatic
+    fun setInAppVibrationEnabled(value: Boolean) = setBoolean(KEY_IN_APP_VIBRATION, value)
+
+    @JvmStatic
+    fun isDisableNotificationDelay(): Boolean =
+        if (isInitialized()) getBoolean(KEY_DISABLE_NOTIFICATION_DELAY, false) else false
+
+    @JvmStatic
+    fun setDisableNotificationDelay(value: Boolean) = setBoolean(KEY_DISABLE_NOTIFICATION_DELAY, value)
+
+    @JvmStatic
+    fun isZalgoFilterEnabled(): Boolean =
+        if (isInitialized()) getBoolean(KEY_ZALGO_FILTER, false) else false
+
+    @JvmStatic
+    fun setZalgoFilterEnabled(value: Boolean) = setBoolean(KEY_ZALGO_FILTER, value)
+
+    @JvmStatic
+    fun getDownloadSpeedBoost(): Int =
+        if (isInitialized()) getInt(KEY_DOWNLOAD_SPEED_BOOST, SPEED_BOOST_OFF).coerceIn(0, 2) else SPEED_BOOST_OFF
+
+    @JvmStatic
+    fun setDownloadSpeedBoost(level: Int) = setInt(KEY_DOWNLOAD_SPEED_BOOST, level.coerceIn(0, 2))
+
+    @JvmStatic
+    fun isUploadSpeedBoost(): Boolean =
+        if (isInitialized()) getBoolean(KEY_UPLOAD_SPEED_BOOST, false) else false
+
+    @JvmStatic
+    fun setUploadSpeedBoost(value: Boolean) = setBoolean(KEY_UPLOAD_SPEED_BOOST, value)
+
+    @JvmStatic
+    fun getSaveFolderName(): String {
+        val raw = if (isInitialized()) getString(KEY_SAVE_FOLDER_NAME, DEFAULT_SAVE_FOLDER_NAME).trim() else DEFAULT_SAVE_FOLDER_NAME
+        return raw.ifEmpty { DEFAULT_SAVE_FOLDER_NAME }
+    }
+
+    @JvmStatic
+    fun setSaveFolderName(name: String) {
+        val sanitized = name.trim().replace(Regex("[\\\\/:*?\"<>|]"), "").ifEmpty { DEFAULT_SAVE_FOLDER_NAME }
+        setString(KEY_SAVE_FOLDER_NAME, sanitized)
+    }
+
+    @JvmStatic
+    fun isRelativeOnlineTime(): Boolean =
+        if (isInitialized()) getBoolean(KEY_RELATIVE_ONLINE_TIME, false) else false
+
+    @JvmStatic
+    fun setRelativeOnlineTime(value: Boolean) = setBoolean(KEY_RELATIVE_ONLINE_TIME, value)
+
+    @JvmStatic
+    fun getDefaultProfileTab(): ProfileTab {
+        val idx = if (isInitialized()) getInt(KEY_DEFAULT_PROFILE_TAB, 0) else 0
+        return ProfileTab.fromIndex(idx)
+    }
+
+    @JvmStatic
+    fun setDefaultProfileTab(tab: ProfileTab) = setInt(KEY_DEFAULT_PROFILE_TAB, tab.index)
+
+    @JvmStatic
+    fun getShowIdAndDcMode(): Int =
+        if (isInitialized()) getInt(KEY_SHOW_ID_AND_DC, ID_DC_OFF).coerceIn(0, 2) else ID_DC_OFF
+
+    @JvmStatic
+    fun setShowIdAndDcMode(mode: Int) = setInt(KEY_SHOW_ID_AND_DC, mode.coerceIn(0, 2))
+
+    @JvmStatic
+    fun isHideArchive(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_ARCHIVE, false) else false
+
+    @JvmStatic
+    fun setHideArchive(value: Boolean) = setBoolean(KEY_HIDE_ARCHIVE, value)
+
+    @JvmStatic
+    fun isOpenArchiveOnPull(): Boolean =
+        if (isInitialized()) getBoolean(KEY_OPEN_ARCHIVE_ON_PULL, true) else true
+
+    @JvmStatic
+    fun setOpenArchiveOnPull(value: Boolean) = setBoolean(KEY_OPEN_ARCHIVE_ON_PULL, value)
+
+    @JvmStatic
+    fun isDisableUnarchiveSwipe(): Boolean =
+        if (isInitialized()) getBoolean(KEY_DISABLE_UNARCHIVE_SWIPE, false) else false
+
+    @JvmStatic
+    fun setDisableUnarchiveSwipe(value: Boolean) = setBoolean(KEY_DISABLE_UNARCHIVE_SWIPE, value)
+
+    // Confirm actions
+    @JvmStatic
+    fun isConfirmCalls(): Boolean =
+        if (isInitialized()) getBoolean(KEY_CONFIRM_CALLS, false) else false
+
+    @JvmStatic
+    fun setConfirmCalls(value: Boolean) = setBoolean(KEY_CONFIRM_CALLS, value)
+
+    @JvmStatic
+    fun isConfirmSendStickers(): Boolean =
+        if (isInitialized()) getBoolean(KEY_CONFIRM_SEND_STICKERS, false) else false
+
+    @JvmStatic
+    fun setConfirmSendStickers(value: Boolean) = setBoolean(KEY_CONFIRM_SEND_STICKERS, value)
+
+    @JvmStatic
+    fun isConfirmSendGifs(): Boolean =
+        if (isInitialized()) getBoolean(KEY_CONFIRM_SEND_GIFS, false) else false
+
+    @JvmStatic
+    fun setConfirmSendGifs(value: Boolean) = setBoolean(KEY_CONFIRM_SEND_GIFS, value)
+
+    @JvmStatic
+    fun isConfirmSendVoiceVideo(): Boolean =
+        if (isInitialized()) getBoolean(KEY_CONFIRM_SEND_VOICE_VIDEO, false) else false
+
+    @JvmStatic
+    fun setConfirmSendVoiceVideo(value: Boolean) = setBoolean(KEY_CONFIRM_SEND_VOICE_VIDEO, value)
+
+    @JvmStatic
+    fun isConfirmOpenLinks(): Boolean =
+        if (isInitialized()) getBoolean(KEY_CONFIRM_OPEN_LINKS, false) else false
+
+    @JvmStatic
+    fun setConfirmOpenLinks(value: Boolean) = setBoolean(KEY_CONFIRM_OPEN_LINKS, value)
+
+    // --- Typed Stage 4: Chats & Media getters/setters ---
+    @JvmStatic
+    fun getStickerSizeDp(): Int =
+        if (isInitialized()) getInt(KEY_STICKER_SIZE_DP, DEFAULT_STICKER_SIZE_DP).coerceIn(100, 220) else DEFAULT_STICKER_SIZE_DP
+
+    @JvmStatic
+    fun setStickerSizeDp(sizeDp: Int) = setInt(KEY_STICKER_SIZE_DP, sizeDp.coerceIn(100, 220))
+
+    @JvmStatic
+    fun getStickerShape(): Int =
+        if (isInitialized()) getInt(KEY_STICKER_SHAPE, STICKER_SHAPE_DEFAULT).coerceIn(0, 2) else STICKER_SHAPE_DEFAULT
+
+    @JvmStatic
+    fun setStickerShape(shape: Int) = setInt(KEY_STICKER_SHAPE, shape.coerceIn(0, 2))
+
+    @JvmStatic
+    fun isStickerShowTime(): Boolean =
+        if (isInitialized()) getBoolean(KEY_STICKER_SHOW_TIME, true) else true
+
+    @JvmStatic
+    fun setStickerShowTime(value: Boolean) = setBoolean(KEY_STICKER_SHOW_TIME, value)
+
+    @JvmStatic
+    fun isUnlimitedRecentStickers(): Boolean =
+        if (isInitialized()) getBoolean(KEY_UNLIMITED_RECENT_STICKERS, false) else false
+
+    @JvmStatic
+    fun setUnlimitedRecentStickers(value: Boolean) = setBoolean(KEY_UNLIMITED_RECENT_STICKERS, value)
+
+    @JvmStatic
+    fun isHideReactions(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_REACTIONS, false) else false
+
+    @JvmStatic
+    fun setHideReactions(value: Boolean) = setBoolean(KEY_HIDE_REACTIONS, value)
+
+    @JvmStatic
+    fun getDoubleTapIncoming(): DoubleTapAction {
+        val raw = if (isInitialized()) getString(KEY_DOUBLE_TAP_INCOMING, DoubleTapAction.REACTION.key) else DoubleTapAction.REACTION.key
+        return DoubleTapAction.fromKey(raw)
+    }
+
+    @JvmStatic
+    fun setDoubleTapIncoming(action: DoubleTapAction) = setString(KEY_DOUBLE_TAP_INCOMING, action.key)
+
+    @JvmStatic
+    fun getDoubleTapOutgoing(): DoubleTapAction {
+        val raw = if (isInitialized()) getString(KEY_DOUBLE_TAP_OUTGOING, DoubleTapAction.REACTION.key) else DoubleTapAction.REACTION.key
+        return DoubleTapAction.fromKey(raw)
+    }
+
+    @JvmStatic
+    fun setDoubleTapOutgoing(action: DoubleTapAction) = setString(KEY_DOUBLE_TAP_OUTGOING, action.key)
+
+    @JvmStatic
+    fun getSwipeAction(): SwipeAction {
+        val first = getSwipeEnabledActions().firstOrNull()
+        if (first != null) return first
+        val raw = if (isInitialized()) getString(KEY_SWIPE_ACTION, SwipeAction.REPLY.key) else SwipeAction.REPLY.key
+        return SwipeAction.fromKey(raw)
+    }
+
+    @JvmStatic
+    fun setSwipeAction(action: SwipeAction) {
+        setString(KEY_SWIPE_ACTION, action.key)
+        val enabled = getSwipeEnabledActions().toMutableList()
+        enabled.remove(action)
+        enabled.add(0, action)
+        val disabled = getSwipeDisabledActions().filter { it != action }
+        setSwipeActionsLists(enabled, disabled)
+    }
+
+    @JvmStatic
+    fun isSwipeLoop(): Boolean =
+        if (isInitialized()) getBoolean(KEY_SWIPE_LOOP, false) else false
+
+    @JvmStatic
+    fun setSwipeLoop(value: Boolean) = setBoolean(KEY_SWIPE_LOOP, value)
+
+    @JvmStatic
+    fun isSwipeReverseScroll(): Boolean =
+        if (isInitialized()) getBoolean(KEY_SWIPE_REVERSE_SCROLL, false) else false
+
+    @JvmStatic
+    fun setSwipeReverseScroll(value: Boolean) = setBoolean(KEY_SWIPE_REVERSE_SCROLL, value)
+
+    private fun parseSwipeList(raw: String): List<SwipeAction> {
+        if (raw.isBlank()) return emptyList()
+        val seen = LinkedHashSet<SwipeAction>()
+        raw.split(',').forEach { token ->
+            val t = token.trim()
+            if (t.isNotEmpty()) {
+                val match = SwipeAction.values().firstOrNull { it.key == t }
+                if (match != null) seen.add(match)
+            }
+        }
+        return seen.toList()
+    }
+
+    @JvmStatic
+    fun getSwipeEnabledActions(): List<SwipeAction> {
+        if (!isInitialized()) return parseSwipeList(DEFAULT_SWIPE_ENABLED)
+        if (!contains(KEY_SWIPE_ENABLED_ACTIONS)) {
+            return parseSwipeList(DEFAULT_SWIPE_ENABLED)
+        }
+        return parseSwipeList(getString(KEY_SWIPE_ENABLED_ACTIONS, DEFAULT_SWIPE_ENABLED))
+    }
+
+    @JvmStatic
+    fun getSwipeDisabledActions(): List<SwipeAction> {
+        val enabledSet = getSwipeEnabledActions().toSet()
+        val saved = if (isInitialized() && contains(KEY_SWIPE_DISABLED_ACTIONS)) {
+            parseSwipeList(getString(KEY_SWIPE_DISABLED_ACTIONS, DEFAULT_SWIPE_DISABLED))
+        } else {
+            parseSwipeList(DEFAULT_SWIPE_DISABLED)
+        }
+        val out = ArrayList<SwipeAction>()
+        for (a in saved) {
+            if (a !in enabledSet && a !in out) out.add(a)
+        }
+        for (a in SwipeAction.values()) {
+            if (a !in enabledSet && a !in out) out.add(a)
+        }
+        return out
+    }
+
+    @JvmStatic
+    fun setSwipeActionsLists(enabled: List<SwipeAction>, disabled: List<SwipeAction>) {
+        val cleanEnabled = enabled.distinct()
+        val enabledSet = cleanEnabled.toSet()
+        val cleanDisabled = disabled.filter { it !in enabledSet }.distinct().toMutableList()
+        for (a in SwipeAction.values()) {
+            if (a !in enabledSet && a !in cleanDisabled) cleanDisabled.add(a)
+        }
+        setString(KEY_SWIPE_ENABLED_ACTIONS, cleanEnabled.joinToString(",") { it.key })
+        setString(KEY_SWIPE_DISABLED_ACTIONS, cleanDisabled.joinToString(",") { it.key })
+        cleanEnabled.firstOrNull()?.let { setString(KEY_SWIPE_ACTION, it.key) }
+    }
+
+    @JvmStatic
+    fun getPrimarySwipeAction(): SwipeAction? = getSwipeEnabledActions().firstOrNull()
+
+    // --- Message menu settings ---
+    @JvmStatic
+    fun getMessageMenuStyle(): MessageMenuStyle {
+        val raw = if (isInitialized()) getString(KEY_MSG_MENU_STYLE, MessageMenuStyle.GLASS.key) else MessageMenuStyle.GLASS.key
+        return MessageMenuStyle.fromKey(raw)
+    }
+
+    @JvmStatic
+    fun setMessageMenuStyle(style: MessageMenuStyle) = setString(KEY_MSG_MENU_STYLE, style.key)
+
+    @JvmStatic
+    fun isMsgMenuLiftMessage(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MSG_MENU_LIFT_MESSAGE, true) else true
+
+    @JvmStatic
+    fun setMsgMenuLiftMessage(value: Boolean) = setBoolean(KEY_MSG_MENU_LIFT_MESSAGE, value)
+
+    @JvmStatic
+    fun isMsgMenuGroupActions(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MSG_MENU_GROUP_ACTIONS, false) else false
+
+    @JvmStatic
+    fun setMsgMenuGroupActions(value: Boolean) = setBoolean(KEY_MSG_MENU_GROUP_ACTIONS, value)
+
+    @JvmStatic
+    fun isMsgMenuCopyPhoto(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MSG_MENU_COPY_PHOTO, true) else true
+
+    @JvmStatic
+    fun setMsgMenuCopyPhoto(value: Boolean) = setBoolean(KEY_MSG_MENU_COPY_PHOTO, value)
+
+    @JvmStatic
+    fun isMsgMenuSave(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MSG_MENU_SAVE, true) else true
+
+    @JvmStatic
+    fun setMsgMenuSave(value: Boolean) = setBoolean(KEY_MSG_MENU_SAVE, value)
+
+    @JvmStatic
+    fun isMsgMenuRepeat(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MSG_MENU_REPEAT, true) else true
+
+    @JvmStatic
+    fun setMsgMenuRepeat(value: Boolean) = setBoolean(KEY_MSG_MENU_REPEAT, value)
+
+    @JvmStatic
+    fun isMsgMenuClear(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MSG_MENU_CLEAR, true) else true
+
+    @JvmStatic
+    fun setMsgMenuClear(value: Boolean) = setBoolean(KEY_MSG_MENU_CLEAR, value)
+
+    @JvmStatic
+    fun isMsgMenuHistory(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MSG_MENU_HISTORY, true) else true
+
+    @JvmStatic
+    fun setMsgMenuHistory(value: Boolean) = setBoolean(KEY_MSG_MENU_HISTORY, value)
+
+    @JvmStatic
+    fun isMsgMenuReport(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MSG_MENU_REPORT, true) else true
+
+    @JvmStatic
+    fun setMsgMenuReport(value: Boolean) = setBoolean(KEY_MSG_MENU_REPORT, value)
+
+    @JvmStatic
+    fun isMsgMenuDetails(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MSG_MENU_DETAILS, true) else true
+
+    @JvmStatic
+    fun setMsgMenuDetails(value: Boolean) = setBoolean(KEY_MSG_MENU_DETAILS, value)
+
+    @JvmStatic
+    fun isUnlimitedSelectionEnabled(): Boolean =
+        if (isInitialized()) getBoolean(KEY_UNLIMITED_SELECTION, true) else true
+
+    @JvmStatic
+    fun setUnlimitedSelectionEnabled(value: Boolean) = setBoolean(KEY_UNLIMITED_SELECTION, value)
+
+    @JvmStatic
+    fun isRemoveMessageTail(): Boolean =
+        if (isInitialized()) getBoolean(KEY_REMOVE_MESSAGE_TAIL, false) else false
+
+    @JvmStatic
+    fun setRemoveMessageTail(value: Boolean) = setBoolean(KEY_REMOVE_MESSAGE_TAIL, value)
+
+    @JvmStatic
+    fun isEditedAsIcon(): Boolean =
+        if (isInitialized()) getBoolean(KEY_EDITED_AS_ICON, false) else false
+
+    @JvmStatic
+    fun setEditedAsIcon(value: Boolean) = setBoolean(KEY_EDITED_AS_ICON, value)
+
+    @JvmStatic
+    fun isShowOnlineIndicator(): Boolean =
+        if (isInitialized()) getBoolean(KEY_SHOW_ONLINE_INDICATOR, false) else false
+
+    @JvmStatic
+    fun setShowOnlineIndicator(value: Boolean) = setBoolean(KEY_SHOW_ONLINE_INDICATOR, value)
+
+    @JvmStatic
+    fun isShowForwardCount(): Boolean =
+        if (isInitialized()) getBoolean(KEY_SHOW_FORWARD_COUNT, false) else false
+
+    @JvmStatic
+    fun setShowForwardCount(value: Boolean) = setBoolean(KEY_SHOW_FORWARD_COUNT, value)
+
+    @JvmStatic
+    fun isHideShareButton(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_SHARE_BUTTON, false) else false
+
+    @JvmStatic
+    fun setHideShareButton(value: Boolean) = setBoolean(KEY_HIDE_SHARE_BUTTON, value)
+
+    @JvmStatic
+    fun isPollResultsBeforeVote(): Boolean =
+        if (isInitialized()) getBoolean(KEY_POLL_RESULTS_BEFORE_VOTE, false) else false
+
+    @JvmStatic
+    fun setPollResultsBeforeVote(value: Boolean) = setBoolean(KEY_POLL_RESULTS_BEFORE_VOTE, value)
+
+    @JvmStatic
+    fun isWideChannelPosts(): Boolean =
+        if (isInitialized()) getBoolean(KEY_WIDE_CHANNEL_POSTS, false) else false
+
+    @JvmStatic
+    fun setWideChannelPosts(value: Boolean) = setBoolean(KEY_WIDE_CHANNEL_POSTS, value)
+
+    @JvmStatic
+    fun isHideKeyboardOnScroll(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_KEYBOARD_ON_SCROLL, false) else false
+
+    @JvmStatic
+    fun setHideKeyboardOnScroll(value: Boolean) = setBoolean(KEY_HIDE_KEYBOARD_ON_SCROLL, value)
+
+    @JvmStatic
+    fun isQuickAdminActions(): Boolean =
+        if (isInitialized()) getBoolean(KEY_QUICK_ADMIN_ACTIONS, false) else false
+
+    @JvmStatic
+    fun setQuickAdminActions(value: Boolean) = setBoolean(KEY_QUICK_ADMIN_ACTIONS, value)
+
+    @JvmStatic
+    fun isHideGreetingSticker(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_GREETING_STICKER, false) else false
+
+    @JvmStatic
+    fun setHideGreetingSticker(value: Boolean) = setBoolean(KEY_HIDE_GREETING_STICKER, value)
+
+    @JvmStatic
+    fun isCommaAfterMention(): Boolean =
+        if (isInitialized()) getBoolean(KEY_COMMA_AFTER_MENTION, true) else true
+
+    @JvmStatic
+    fun setCommaAfterMention(value: Boolean) = setBoolean(KEY_COMMA_AFTER_MENTION, value)
+
+    @JvmStatic
+    fun isHideSendAsButton(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_SEND_AS_BUTTON, false) else false
+
+    @JvmStatic
+    fun setHideSendAsButton(value: Boolean) = setBoolean(KEY_HIDE_SEND_AS_BUTTON, value)
+
+    // Camera, Photo & Video
+    @JvmStatic
+    fun isUseCameraX(): Boolean =
+        if (isInitialized()) getBoolean(KEY_USE_CAMERAX, false) else false
+
+    @JvmStatic
+    fun setUseCameraX(value: Boolean) = setBoolean(KEY_USE_CAMERAX, value)
+
+    @JvmStatic
+    fun getVideoMsgCamera(): VideoMsgCamera {
+        val raw = if (isInitialized()) getString(KEY_VIDEO_MSG_CAMERA, VideoMsgCamera.FRONT.key) else VideoMsgCamera.FRONT.key
+        return VideoMsgCamera.fromKey(raw)
+    }
+
+    @JvmStatic
+    fun setVideoMsgCamera(camera: VideoMsgCamera) = setString(KEY_VIDEO_MSG_CAMERA, camera.key)
+
+    @JvmStatic
+    fun isRememberLastCamera(): Boolean =
+        if (isInitialized()) getBoolean(KEY_REMEMBER_LAST_CAMERA, false) else false
+
+    @JvmStatic
+    fun setRememberLastCamera(value: Boolean) = setBoolean(KEY_REMEMBER_LAST_CAMERA, value)
+
+    @JvmStatic
+    fun isShowZoomSlider(): Boolean =
+        if (isInitialized()) getBoolean(KEY_SHOW_ZOOM_SLIDER, true) else true
+
+    @JvmStatic
+    fun setShowZoomSlider(value: Boolean) = setBoolean(KEY_SHOW_ZOOM_SLIDER, value)
+
+    @JvmStatic
+    fun isStaticZoom(): Boolean =
+        if (isInitialized()) getBoolean(KEY_STATIC_ZOOM, false) else false
+
+    @JvmStatic
+    fun setStaticZoom(value: Boolean) = setBoolean(KEY_STATIC_ZOOM, value)
+
+    @JvmStatic
+    fun isAlwaysSendHd(): Boolean =
+        if (isInitialized()) getBoolean(KEY_ALWAYS_SEND_HD, false) else false
+
+    @JvmStatic
+    fun setAlwaysSendHd(value: Boolean) = setBoolean(KEY_ALWAYS_SEND_HD, value)
+
+    @JvmStatic
+    fun isHideCameraTile(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_CAMERA_TILE, false) else false
+
+    @JvmStatic
+    fun setHideCameraTile(value: Boolean) = setBoolean(KEY_HIDE_CAMERA_TILE, value)
+
+    @JvmStatic
+    fun getDoubleTapSeekSeconds(): Int {
+        val raw = if (isInitialized()) getInt(KEY_DOUBLE_TAP_SEEK_SECONDS, DEFAULT_DOUBLE_TAP_SEEK_SECONDS) else DEFAULT_DOUBLE_TAP_SEEK_SECONDS
+        return when (raw) {
+            5, 10, 15 -> raw
+            else -> DEFAULT_DOUBLE_TAP_SEEK_SECONDS
+        }
+    }
+
+    @JvmStatic
+    fun setDoubleTapSeekSeconds(seconds: Int) {
+        val s = when {
+            seconds <= 7 -> 5
+            seconds <= 12 -> 10
+            else -> 15
+        }
+        setInt(KEY_DOUBLE_TAP_SEEK_SECONDS, s)
+    }
+
+    @JvmStatic
+    fun isPreferOriginalQuality(): Boolean =
+        if (isInitialized()) getBoolean(KEY_PREFER_ORIGINAL_QUALITY, false) else false
+
+    @JvmStatic
+    fun setPreferOriginalQuality(value: Boolean) = setBoolean(KEY_PREFER_ORIGINAL_QUALITY, value)
+
+    @JvmStatic
+    fun isPipOnSwipe(): Boolean =
+        if (isInitialized()) getBoolean(KEY_PIP_ON_SWIPE, false) else false
+
+    @JvmStatic
+    fun setPipOnSwipe(value: Boolean) = setBoolean(KEY_PIP_ON_SWIPE, value)
+
+    @JvmStatic
+    fun isUnmuteWithVolume(): Boolean =
+        if (isInitialized()) getBoolean(KEY_UNMUTE_WITH_VOLUME, true) else true
+
+    @JvmStatic
+    fun setUnmuteWithVolume(value: Boolean) = setBoolean(KEY_UNMUTE_WITH_VOLUME, value)
+
+    @JvmStatic
+    fun isVideoAutoPause(): Boolean =
+        if (isInitialized()) getBoolean(KEY_VIDEO_AUTO_PAUSE, true) else true
+
+    @JvmStatic
+    fun setVideoAutoPause(value: Boolean) = setBoolean(KEY_VIDEO_AUTO_PAUSE, value)
+
+    // --- Typed Stage 4: Extra Appearance / Interface Tweaks ---
+    @JvmStatic
+    fun isUnifiedCornerRadius(): Boolean =
+        if (isInitialized()) getBoolean(KEY_UNIFIED_CORNER_RADIUS, false) else false
+
+    @JvmStatic
+    fun setUnifiedCornerRadius(value: Boolean) = setBoolean(KEY_UNIFIED_CORNER_RADIUS, value)
+
+    @JvmStatic
+    fun isCenterTitle(): Boolean =
+        if (isInitialized()) getBoolean(KEY_CENTER_TITLE, false) else false
+
+    @JvmStatic
+    fun setCenterTitle(value: Boolean) = setBoolean(KEY_CENTER_TITLE, value)
+
+    @JvmStatic
+    fun isHideSearchBar(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_SEARCH_BAR, false) else false
+
+    @JvmStatic
+    fun setHideSearchBar(value: Boolean) = setBoolean(KEY_HIDE_SEARCH_BAR, value)
+
+    @JvmStatic
+    fun isMiniSenderAvatars(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MINI_SENDER_AVATARS, false) else false
+
+    @JvmStatic
+    fun setMiniSenderAvatars(value: Boolean) = setBoolean(KEY_MINI_SENDER_AVATARS, value)
+
+    @JvmStatic
+    fun getFolderTitlesStyle(): Int =
+        if (isInitialized()) getInt(KEY_FOLDER_TITLES_STYLE, FOLDER_TITLES_ICON_AND_TEXT).coerceIn(0, 2) else FOLDER_TITLES_ICON_AND_TEXT
+
+    @JvmStatic
+    fun setFolderTitlesStyle(style: Int) = setInt(KEY_FOLDER_TITLES_STYLE, style.coerceIn(0, 2))
+
+    @JvmStatic
+    fun isShowFolderCounters(): Boolean =
+        if (isInitialized()) getBoolean(KEY_SHOW_FOLDER_COUNTERS, true) else true
+
+    @JvmStatic
+    fun setShowFolderCounters(value: Boolean) = setBoolean(KEY_SHOW_FOLDER_COUNTERS, value)
+
+    @JvmStatic
+    fun getSectionCornerRadiusDp(): Int =
+        if (isInitialized()) getInt(KEY_SECTION_CORNER_RADIUS_DP, DEFAULT_SECTION_CORNER_RADIUS_DP).coerceIn(0, 28) else DEFAULT_SECTION_CORNER_RADIUS_DP
+
+    @JvmStatic
+    fun setSectionCornerRadiusDp(radiusDp: Int) = setInt(KEY_SECTION_CORNER_RADIUS_DP, radiusDp.coerceIn(0, 28))
+
+    @JvmStatic
+    fun isSystemEmoji(): Boolean =
+        if (isInitialized()) getBoolean(KEY_SYSTEM_EMOJI, false) else false
+
+    @JvmStatic
+    fun setSystemEmoji(value: Boolean) = setBoolean(KEY_SYSTEM_EMOJI, value)
+
+    @JvmStatic
+    fun isPerChatThemes(): Boolean =
+        if (isInitialized()) getBoolean(KEY_PER_CHAT_THEMES, true) else true
+
+    @JvmStatic
+    fun setPerChatThemes(value: Boolean) = setBoolean(KEY_PER_CHAT_THEMES, value)
+
+    @JvmStatic
+    fun isGlassStrokeHeaderBlur(): Boolean =
+        if (isInitialized()) getBoolean(KEY_GLASS_STROKE_HEADER_BLUR, false) else false
+
+    @JvmStatic
+    fun setGlassStrokeHeaderBlur(value: Boolean) = setBoolean(KEY_GLASS_STROKE_HEADER_BLUR, value)
+
+    // --- Typed Stage 4: Privacy ---
+    @JvmStatic
+    fun isHideBotsInBlocked(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_BOTS_IN_BLOCKED, false) else false
+
+    @JvmStatic
+    fun setHideBotsInBlocked(value: Boolean) = setBoolean(KEY_HIDE_BOTS_IN_BLOCKED, value)
+
+    // --- Typed Stage 5.1: AI Assistant ---
+    @JvmStatic
+    fun isAiEnabled(): Boolean =
+        if (isInitialized()) getBoolean(KEY_AI_ENABLED, false) else false
+
+    @JvmStatic
+    fun setAiEnabled(value: Boolean) = setBoolean(KEY_AI_ENABLED, value)
+
+    @JvmStatic
+    fun getAiProvider(): AiProvider =
+        if (isInitialized()) AiProvider.fromKey(getString(KEY_AI_PROVIDER, AiProvider.OPENAI_COMPAT.key)) else AiProvider.OPENAI_COMPAT
+
+    @JvmStatic
+    fun setAiProvider(provider: AiProvider) = setString(KEY_AI_PROVIDER, provider.key)
+
+    @JvmStatic
+    fun getAiPreset(): AiPreset =
+        if (isInitialized()) AiPreset.fromKey(getString(KEY_AI_PRESET, AiPreset.OPENAI.key)) else AiPreset.OPENAI
+
+    @JvmStatic
+    fun setAiPreset(preset: AiPreset) = setString(KEY_AI_PRESET, preset.key)
+
+    @JvmStatic
+    fun getAiBaseUrl(): String {
+        val fallback = getAiPreset().defaultBaseUrl.ifEmpty { AiPreset.OPENAI.defaultBaseUrl }
+        val raw = if (isInitialized()) getString(KEY_AI_BASE_URL, fallback).trim() else fallback
+        return raw.ifEmpty { fallback }
+    }
+
+    @JvmStatic
+    fun setAiBaseUrl(value: String) = setString(KEY_AI_BASE_URL, value.trim())
+
+    @JvmStatic
+    fun getAiApiKey(): String =
+        if (isInitialized()) getString(KEY_AI_API_KEY, "").trim() else ""
+
+    @JvmStatic
+    fun setAiApiKey(value: String) = setString(KEY_AI_API_KEY, value.trim())
+
+    @JvmStatic
+    fun getAiModel(): String {
+        val fallback = getAiPreset().defaultModel
+        val raw = if (isInitialized()) getString(KEY_AI_MODEL, fallback).trim() else fallback
+        return raw.ifEmpty { fallback }
+    }
+
+    @JvmStatic
+    fun setAiModel(value: String) = setString(KEY_AI_MODEL, value.trim())
+
+    @JvmStatic
+    fun getAiSystemPrompt(): String {
+        val raw = if (isInitialized()) getString(KEY_AI_SYSTEM_PROMPT, DEFAULT_AI_SYSTEM_PROMPT) else DEFAULT_AI_SYSTEM_PROMPT
+        return raw.ifBlank { DEFAULT_AI_SYSTEM_PROMPT }
+    }
+
+    @JvmStatic
+    fun setAiSystemPrompt(value: String) =
+        setString(KEY_AI_SYSTEM_PROMPT, value.trim().ifEmpty { DEFAULT_AI_SYSTEM_PROMPT })
+
+    @JvmStatic
+    fun getAiTemperaturePercent(): Int =
+        if (isInitialized()) getInt(KEY_AI_TEMPERATURE_PERCENT, DEFAULT_AI_TEMPERATURE_PERCENT).coerceIn(0, 150) else DEFAULT_AI_TEMPERATURE_PERCENT
+
+    @JvmStatic
+    fun setAiTemperaturePercent(value: Int) = setInt(KEY_AI_TEMPERATURE_PERCENT, value.coerceIn(0, 150))
+
+    @JvmStatic
+    fun getAiTemperature(): Float = getAiTemperaturePercent() / 100f
 }

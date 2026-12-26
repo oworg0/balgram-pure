@@ -4188,6 +4188,10 @@ public class AndroidUtilities {
         if (v == 0) {
             return "0";
         }
+        String exact = com.balgram.pure.utils.BalgramChatUtils.formatWholeNumberIfDisabled(v);
+        if (exact != null) {
+            return exact;
+        }
         float num_ = v;
         int count = 0;
         if (dif == 0) dif = v;

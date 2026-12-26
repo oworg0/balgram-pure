@@ -143,6 +143,10 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
         if (button2 == null) {
             return;
         }
+        if (com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
+            com.balgram.pure.ui.theme.PureUiStyleHelper.styleProfileBottomButton(button2, button);
+            return;
+        }
         final BlurredBackgroundDrawable drawable = factory.create(button2, colors);
         drawable.setPadding(dp(8));
         drawable.setRadius(dp(22));
@@ -1458,6 +1462,9 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
         button.setText(sendGiftsToFriendsText, false);
         button.setStateListAnimator(null);
         button2.addView(button, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER));
+        if (com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
+            com.balgram.pure.ui.theme.PureUiStyleHelper.styleProfileBottomButton(button2, button);
+        }
         button2.setOnClickListener(v -> {
             if (!collections.isMine() || viewPager.getCurrentPosition() == 0) {
                 if (sendToSpecificDialog) {

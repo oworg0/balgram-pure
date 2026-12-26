@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
@@ -15,6 +16,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.config.BalgramConfig.DesignStyle
+import com.balgram.pure.config.BalgramConfig.PureThemeMode
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.ui.ActionBar.ActionBar
 import org.telegram.ui.ActionBar.Theme
@@ -60,7 +62,7 @@ object PureUiStyleHelper {
     fun getBottomTabsHeightDp(stockHeightDp: Int): Int {
         return when (getDesignStyle()) {
             DesignStyle.OLD_CLASSIC -> 0
-            DesignStyle.MINIMAL_PILL -> 78
+            DesignStyle.MINIMAL_PILL -> 82
             DesignStyle.CLASSIC -> stockHeightDp
         }
     }
@@ -69,9 +71,104 @@ object PureUiStyleHelper {
     fun getFloatingButtonOffsetDp(stockOffsetDp: Int): Int {
         return when (getDesignStyle()) {
             DesignStyle.OLD_CLASSIC -> 0
-            DesignStyle.MINIMAL_PILL -> 84
+            DesignStyle.MINIMAL_PILL -> 90
             DesignStyle.CLASSIC -> stockOffsetDp
         }
+    }
+
+    @JvmStatic
+    fun shouldUseFlatLightHeader(): Boolean = true
+
+    @JvmStatic
+    fun shouldUseFlatHeader(): Boolean = true
+
+    @JvmStatic
+    fun shouldHideHeaderShadow(): Boolean = true
+
+    @JvmStatic
+    fun getClassicPopupRadiusDp(): Float = 7f
+
+    /**
+     * Unified classic opaque popup menu drawable used globally in Old Classic mode
+     * across ChatActivity, ProfileActivity, DialogsActivity, SettingsActivity, etc.
+     */
+    @JvmStatic
+    fun createClassicPopupBackground(bgColor: Int, borderColor: Int): Drawable {
+        val padH = AndroidUtilities.dp(2f)
+        val padV = AndroidUtilities.dp(4f)
+        return ClassicPopupBackgroundDrawable(bgColor, borderColor, AndroidUtilities.dpf2(getClassicPopupRadiusDp()), padH, padV)
+    }
+
+    @JvmStatic
+    fun updateClassicPopupBackgroundColor(drawable: Drawable?, bgColor: Int, borderColor: Int): Boolean {
+        if (drawable is ClassicPopupBackgroundDrawable) {
+            drawable.setColors(bgColor, borderColor)
+            return true
+        }
+        return false
+    }
+
+    private class ClassicPopupBackgroundDrawable(
+        private var bgColor: Int,
+        private var borderColor: Int,
+        private val radiusPx: Float,
+        private val padH: Int,
+        private val padV: Int
+    ) : Drawable() {
+        private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = bgColor
+        }
+        private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = AndroidUtilities.dpf2(0.75f).coerceAtLeast(1f)
+            color = borderColor
+        }
+        private val rectF = android.graphics.RectF()
+        private var alphaValue = 255
+
+        fun setColors(bg: Int, border: Int) {
+            if (bgColor != bg || borderColor != border) {
+                bgColor = bg
+                borderColor = border
+                fillPaint.color = bg
+                strokePaint.color = border
+                fillPaint.alpha = (Color.alpha(bg) * alphaValue) / 255
+                strokePaint.alpha = (Color.alpha(border) * alphaValue) / 255
+                invalidateSelf()
+            }
+        }
+
+        override fun getPadding(padding: Rect): Boolean {
+            padding.set(padH, padV, padH, padV)
+            return true
+        }
+
+        override fun draw(canvas: Canvas) {
+            val b = bounds
+            val inset = strokePaint.strokeWidth / 2f
+            rectF.set(b.left + inset, b.top + inset, b.right - inset, b.bottom - inset)
+            fillPaint.alpha = alphaValue
+            canvas.drawRoundRect(rectF, radiusPx, radiusPx, fillPaint)
+            if (Color.alpha(borderColor) > 0) {
+                strokePaint.alpha = (Color.alpha(borderColor) * alphaValue) / 255
+                canvas.drawRoundRect(rectF, radiusPx, radiusPx, strokePaint)
+            }
+        }
+
+        override fun setAlpha(alpha: Int) {
+            if (alphaValue != alpha) {
+                alphaValue = alpha
+                invalidateSelf()
+            }
+        }
+
+        override fun setColorFilter(colorFilter: ColorFilter?) {
+            // Ignore PorterDuff.MULTIPLY from stock ActionBarPopupWindowLayout so opaque color stays exact
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
     }
 
     /**
@@ -112,8 +209,13 @@ object PureUiStyleHelper {
         } else if (style == DesignStyle.MINIMAL_PILL) {
             actionBar.setBackgroundColor(bgColor)
             actionBar.setCastShadows(false)
+            actionBar.elevation = 0f
         } else {
             actionBar.setBackgroundColor(bgColor)
+            if (shouldUseFlatLightHeader()) {
+                actionBar.setCastShadows(false)
+                actionBar.elevation = 0f
+            }
         }
     }
 
@@ -161,7 +263,16 @@ object PureUiStyleHelper {
     fun adjustSectionPadding(defaultPadding: Int): Int = if (isOldClassic()) 0 else defaultPadding
 
     @JvmStatic
-    fun adjustSectionRadius(defaultRadius: Float): Float = if (isOldClassic()) 0f else defaultRadius
+    fun adjustSectionRadius(defaultRadius: Float): Float {
+        if (isOldClassic()) return 0f
+        if (BalgramConfig.isInitialized()) {
+            val custom = BalgramConfig.getSectionCornerRadiusDp()
+            if (BalgramConfig.isUnifiedCornerRadius() || custom != BalgramConfig.DEFAULT_SECTION_CORNER_RADIUS_DP) {
+                return custom.toFloat()
+            }
+        }
+        return defaultRadius
+    }
 
     @JvmStatic
     fun shouldDisableSimpleActionBarGlass(): Boolean = isOldClassic()
@@ -282,8 +393,12 @@ object PureUiStyleHelper {
                 tabsView.visibility = View.VISIBLE
                 val palette = PureThemeManager.getActivePalette()
                 val surface = palette?.surface ?: Theme.getColor(Theme.key_windowBackgroundWhite)
-                tabsView.background = PureDrawableFactory.createPill(surface, 30f)
+                tabsView.background = PureDrawableFactory.createPill(surface, 31f)
                 tabsView.elevation = 0f
+                tabsView.clipToOutline = true
+                if (tabsView is ViewGroup) {
+                    tabsView.clipChildren = true
+                }
                 tabsView.setPadding(
                     AndroidUtilities.dp(8f),
                     AndroidUtilities.dp(6f),
@@ -405,23 +520,11 @@ object PureUiStyleHelper {
 
     @JvmStatic
     fun drawDialogCardBackground(canvas: android.graphics.Canvas, width: Int, height: Int) {
-        if (!isMinimalPill()) return
-        val palette = PureThemeManager.getActivePalette()
-        val bg = palette?.background ?: Theme.getColor(Theme.key_windowBackgroundGray)
-        val card = palette?.surface ?: Theme.getColor(Theme.key_windowBackgroundWhite)
-        // Clear full row with screen background, then draw distinct matte rounded card
-        dialogCardPaint.color = bg
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), dialogCardPaint)
-        dialogCardPaint.color = card
-        val hMargin = AndroidUtilities.dpf2(8f)
-        val vMargin = AndroidUtilities.dpf2(2.5f)
-        val radius = AndroidUtilities.dpf2(16f)
-        dialogCardRect.set(hMargin, vMargin, width - hMargin, height - vMargin)
-        canvas.drawRoundRect(dialogCardRect, radius, radius, dialogCardPaint)
+        PureGraphicsHelper.drawDialogCardOrSpacing(canvas, width, height)
     }
 
     @JvmStatic
-    fun shouldSkipDialogDivider(): Boolean = isMinimalPill()
+    fun shouldSkipDialogDivider(): Boolean = !PureGraphicsHelper.shouldDrawDialogSeparatorLine()
 
     /**
      * Visual styling for TextSettingsCell / DialogCell in Minimal Pill vs Old Classic.

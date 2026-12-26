@@ -764,12 +764,23 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
 //                (int) r,
 //                height
 //            );
-            selectorDrawable.setBounds(
-                getPaddingLeft() + (int) l + dp(4),
-                getPaddingTop() + dp(4),
-                getPaddingLeft() + (int) r - dp(4),
-                height - getPaddingBottom() - dp(4)
-            );
+            if (com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
+                selectorDrawable.setCornerRadii(new float[] { dp(2), dp(2), dp(2), dp(2), 0, 0, 0, 0 });
+                selectorDrawable.setColor(processColor(Theme.getColor(activeTextColorKey, resourcesProvider)));
+                selectorDrawable.setBounds(
+                    getPaddingLeft() + (int) l,
+                    height - dp(3),
+                    getPaddingLeft() + (int) r,
+                    height
+                );
+            } else {
+                selectorDrawable.setBounds(
+                    getPaddingLeft() + (int) l + dp(4),
+                    getPaddingTop() + dp(4),
+                    getPaddingLeft() + (int) r - dp(4),
+                    height - getPaddingBottom() - dp(4)
+                );
+            }
             selectorDrawable.draw(canvas);
             selectorDrawable.setAlpha(wasAlpha);
 

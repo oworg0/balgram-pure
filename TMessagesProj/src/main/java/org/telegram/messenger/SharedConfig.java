@@ -1624,6 +1624,10 @@ public class SharedConfig {
 
     @PerformanceClass
     public static int getDevicePerformanceClass() {
+        int pureOverride = com.balgram.pure.ui.theme.PureGraphicsHelper.getPerfClassOverrideOrMinusOne();
+        if (pureOverride != -1) {
+            return pureOverride;
+        }
         if (overrideDevicePerformanceClass != -1) {
             return overrideDevicePerformanceClass;
         }
@@ -1737,6 +1741,9 @@ public class SharedConfig {
     }
 
     public static boolean chatBlurEnabled() {
+        if (com.balgram.pure.config.BalgramConfig.isInitialized() && !com.balgram.pure.config.BalgramConfig.isAnimUiBlur()) {
+            return false;
+        }
         return canBlurChat() && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR);
     }
 
@@ -1767,6 +1774,9 @@ public class SharedConfig {
     }
 
     public static boolean animationsEnabled() {
+        if (com.balgram.pure.ui.theme.PureGraphicsHelper.areAnimationsDisabledGlobally()) {
+            return false;
+        }
         if (animationsEnabled == null) {
             animationsEnabled = MessagesController.getGlobalMainSettings().getBoolean("view_animations", true);
         }

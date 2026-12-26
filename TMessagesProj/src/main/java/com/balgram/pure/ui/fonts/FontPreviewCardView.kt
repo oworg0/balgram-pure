@@ -27,7 +27,8 @@ import org.telegram.ui.Components.LayoutHelper
  */
 class FontPreviewCardView(
     context: Context,
-    private val compact: Boolean = false
+    private val compact: Boolean = false,
+    private val neutralMessages: Boolean = false
 ) : FrameLayout(context) {
 
     private val cardContainer: LinearLayout
@@ -197,16 +198,22 @@ class FontPreviewCardView(
         outTimeView.setTextColor(outSec)
 
         // Build incoming rich text
-        val inSource = "Как тебе новый шрифт? Вот жирный, вот курсив, а вот ссылка: t.me/balgram"
+        val inSource = if (neutralMessages) {
+            "Добрый день! Как смотрится эта палитра? Ссылка: t.me/balgram"
+        } else {
+            "Как тебе новый шрифт? Вот жирный, вот курсив, а вот ссылка: t.me/balgram"
+        }
         val inSpannable = SpannableStringBuilder(inSource)
         inSpannable.setSpan(CustomTypefaceSpan(regularTf), 0, inSource.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        val boldStart = inSource.indexOf("жирный")
-        if (boldStart >= 0) {
-            inSpannable.setSpan(CustomTypefaceSpan(boldTf), boldStart, boldStart + "жирный".length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-        val italicStart = inSource.indexOf("курсив")
-        if (italicStart >= 0) {
-            inSpannable.setSpan(CustomTypefaceSpan(italicTf), italicStart, italicStart + "курсив".length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        if (!neutralMessages) {
+            val boldStart = inSource.indexOf("жирный")
+            if (boldStart >= 0) {
+                inSpannable.setSpan(CustomTypefaceSpan(boldTf), boldStart, boldStart + "жирный".length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            val italicStart = inSource.indexOf("курсив")
+            if (italicStart >= 0) {
+                inSpannable.setSpan(CustomTypefaceSpan(italicTf), italicStart, italicStart + "курсив".length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
         }
         val linkStart = inSource.indexOf("t.me/balgram")
         if (linkStart >= 0) {
@@ -216,9 +223,13 @@ class FontPreviewCardView(
         inTextView.text = inSpannable
         inTextView.setTextColor(inText)
 
-        // Outgoing pangram + digits
+        // Outgoing text
         outTextView.typeface = regularTf
-        outTextView.text = "Съешь ещё этих мягких французских булок, да выпей чаю. 0123456789"
+        outTextView.text = if (neutralMessages) {
+            "Очень чисто и контрастно, читается отлично."
+        } else {
+            "Съешь ещё этих мягких французских булок, да выпей чаю. 0123456789"
+        }
         outTextView.setTextColor(outText)
     }
 }

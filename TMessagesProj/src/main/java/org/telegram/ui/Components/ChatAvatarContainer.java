@@ -959,7 +959,16 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         }
         titleTextView.setText(value);
         rightDrawableIsScam = false;
-        if (scam || fake || spam) {
+        if (com.balgram.pure.ui.theme.PureNicknameBadgeDrawable.applyChatHeaderBadge(
+                titleTextView,
+                parentFragment != null ? parentFragment.getCurrentUser() : null,
+                scam,
+                fake,
+                verified)) {
+            rightDrawableIsScam = scam || fake;
+            rightDrawableIsScamOrVerified = scam || fake || verified;
+            rightDrawable2ContentDescription = scam || fake ? getString(R.string.ScamMessage) : verified ? getString(R.string.AccDescrVerified) : null;
+        } else if (scam || fake || spam) {
             rightDrawableIsScam = true;
             final int type = scam ? ScamDrawable.TYPE_SCAM : fake ? ScamDrawable.TYPE_FAKE : ScamDrawable.TYPE_SPAM;
             if (!(titleTextView.getRightDrawable2() instanceof ScamDrawable) || ((ScamDrawable) titleTextView.getRightDrawable2()).getType() != type) {

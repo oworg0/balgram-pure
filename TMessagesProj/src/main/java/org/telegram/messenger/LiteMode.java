@@ -217,6 +217,9 @@ public class LiteMode {
         if (!isBlurSupported()) {
             flag &= ~FLAG_CHAT_BLUR;
         }
+        if (!com.balgram.pure.ui.theme.PureGraphicsHelper.isLiteModeFlagAllowed(flag)) {
+            return false;
+        }
         return (getValue() & preprocessFlag(flag)) > 0;
     }
 

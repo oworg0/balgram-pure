@@ -1,0 +1,1032 @@
+package com.balgram.pure.ui
+
+import android.content.Context
+import android.graphics.Color
+import android.text.TextUtils
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import com.balgram.pure.config.BalgramConfig
+import com.balgram.pure.config.BalgramConfig.DoubleTapAction
+import com.balgram.pure.config.BalgramConfig.InputBgStyle
+import com.balgram.pure.config.BalgramConfig.SwipeAction
+import com.balgram.pure.ui.common.BalgramSettingsUi
+import com.balgram.pure.ui.theme.PureDrawableFactory
+import com.balgram.pure.ui.theme.PureGraphicsHelper
+import com.balgram.pure.ui.theme.PureThemeManager
+import com.balgram.pure.ui.theme.PureThemePalette
+import org.telegram.messenger.AndroidUtilities
+import org.telegram.messenger.R
+import org.telegram.ui.ActionBar.ActionBar
+import org.telegram.ui.ActionBar.BaseFragment
+import org.telegram.ui.ActionBar.Theme
+import org.telegram.ui.Components.LayoutHelper
+
+/**
+ * "Сообщения и ввод" settings screen:
+ * - Фон поля ввода (Background input) with locked sliders when Stock
+ * - Стикеры и реакции with live preview & collapsible toggles
+ * - Жесты with miniature chat preview
+ * - Сообщения with live bubble preview, >100 selection & collapsible groups
+ */
+class ChatsSettingsActivity : BaseFragment() {
+
+    private var rootScroll: ScrollView? = null
+    private var contentLayout: LinearLayout? = null
+    private var stickersExpanded = false
+    private var bubbleStyleExpanded = false
+    private var chatBehaviorExpanded = false
+
+    // Input bar preview refs
+    private var previewInputPill: LinearLayout? = null
+    private var previewAlphaValueText: TextView? = null
+    private var previewRadiusValueText: TextView? = null
+
+    // Sticker preview refs
+    private var stickerFrameView: FrameLayout? = null
+    private var stickerImageView: ImageView? = null
+    private var stickerSizeValueView: TextView? = null
+    private var stickerTimeBadge: TextView? = null
+    private var stickerReactionChip: LinearLayout? = null
+
+    // Gestures preview refs
+    private var gestureLegendIn: TextView? = null
+    private var gestureLegendOut: TextView? = null
+    private var gestureLegendSwipe: TextView? = null
+
+    // Message bubble preview refs
+    private var msgBubbleBody: LinearLayout? = null
+    private var msgShareSideBtn: FrameLayout? = null
+    private var msgOnlineDot: View? = null
+    private var msgForwardWrap: LinearLayout? = null
+    private var msgEditedIcon: ImageView? = null
+    private var msgEditedText: TextView? = null
+
+    override fun onResume() {
+        super.onResume()
+        parentActivity?.let { rebuildUi(it) }
+    }
+
+    override fun createView(context: Context): View {
+        actionBar.setBackButtonImage(R.drawable.ic_ab_back)
+        actionBar.setAllowOverlayTitle(true)
+        actionBar.setTitle("Сообщения и ввод")
+        actionBar.setActionBarMenuOnItemClick(object : ActionBar.ActionBarMenuOnItemClick() {
+            override fun onItemClick(id: Int) {
+                if (id == -1) finishFragment()
+            }
+        })
+
+        val (scroll, content) = BalgramSettingsUi.createScrollRoot(context, actionBar, bottomExtraDp = 32)
+        rootScroll = scroll
+        contentLayout = content
+        fragmentView = scroll
+
+        rebuildUi(context)
+        return scroll
+    }
+
+    private fun countStickerOptions(): Int {
+        var c = 0
+        if (BalgramConfig.isStickerShowTime()) c++
+        if (BalgramConfig.isUnlimitedRecentStickers()) c++
+        if (BalgramConfig.isHideReactions()) c++
+        return c
+    }
+
+    private fun countBubbleStyleOptions(): Int {
+        var c = 0
+        if (BalgramConfig.isRemoveMessageTail()) c++
+        if (BalgramConfig.isEditedAsIcon()) c++
+        if (BalgramConfig.isShowOnlineIndicator()) c++
+        if (BalgramConfig.isShowForwardCount()) c++
+        if (BalgramConfig.isHideShareButton()) c++
+        if (BalgramConfig.isWideChannelPosts()) c++
+        return c
+    }
+
+    private fun countChatBehaviorOptions(): Int {
+        var c = 0
+        if (BalgramConfig.isPollResultsBeforeVote()) c++
+        if (BalgramConfig.isHideKeyboardOnScroll()) c++
+        if (BalgramConfig.isQuickAdminActions()) c++
+        if (BalgramConfig.isHideGreetingSticker()) c++
+        if (BalgramConfig.isCommaAfterMention()) c++
+        if (BalgramConfig.isHideSendAsButton()) c++
+        return c
+    }
+
+    private fun inputBgShortSubtitle(style: InputBgStyle): String? = when (style) {
+        InputBgStyle.STOCK -> null
+        InputBgStyle.FROSTED -> "Матовая подложка"
+        InputBgStyle.CONTRAST -> "Плотная капсула"
+        InputBgStyle.TRANSPARENT -> "Минимальная заметность"
+    }
+
+    private fun rebuildUi(context: Context) {
+        val container = contentLayout ?: return
+        container.removeAllViews()
+        BalgramSettingsUi.refreshScaffold(rootScroll, actionBar)
+
+        val accent = BalgramSettingsUi.accentColor()
+
+        // 1. Фон поля ввода
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Фон поля ввода", topDp = 10f))
+        val inputCard = BalgramSettingsUi.createCard(context)
+        inputCard.addView(buildInputBarPreview(context))
+        inputCard.addView(BalgramSettingsUi.createDivider(context, 0f))
+
+        val currentInputStyle = BalgramConfig.getInputBgStyle()
+        InputBgStyle.values().forEachIndexed { idx, style ->
+            inputCard.addView(
+                BalgramSettingsUi.createRadioRow(
+                    context = context,
+                    title = style.title,
+                    subtitle = inputBgShortSubtitle(style),
+                    selected = style == currentInputStyle,
+                    accent = accent,
+                    showDivider = true
+                ) {
+                    if (BalgramConfig.getInputBgStyle() != style) {
+                        BalgramConfig.setInputBgStyle(style)
+                        PureGraphicsHelper.notifyUiReload(false)
+                        rebuildUi(context)
+                    }
+                }
+            )
+        }
+
+        val inputSlidersWrap = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val alphaPct = BalgramConfig.getInputBgAlphaPercent()
+        val (alphaRow, alphaValueView) = BalgramSettingsUi.createSliderRow(
+            context = context,
+            title = "Прозрачность подложки",
+            valueText = "$alphaPct%",
+            min = 0,
+            max = 100,
+            current = alphaPct,
+            accent = accent,
+            onStopTracking = { PureGraphicsHelper.notifyUiReload(false) }
+        ) { v ->
+            previewAlphaValueText?.text = "$v%"
+            BalgramConfig.setInputBgAlphaPercent(v)
+            refreshInputPreviewOnly()
+        }
+        previewAlphaValueText = alphaValueView
+        inputSlidersWrap.addView(alphaRow)
+        inputSlidersWrap.addView(BalgramSettingsUi.createDivider(context, 16f))
+
+        val radiusDp = BalgramConfig.getInputBgRadiusDp()
+        val (radiusRow, radiusValueView) = BalgramSettingsUi.createSliderRow(
+            context = context,
+            title = "Скругление поля ввода",
+            valueText = "$radiusDp dp",
+            min = 4,
+            max = 28,
+            current = radiusDp,
+            accent = accent,
+            onStopTracking = { PureGraphicsHelper.notifyUiReload(false) }
+        ) { v ->
+            previewRadiusValueText?.text = "$v dp"
+            BalgramConfig.setInputBgRadiusDp(v)
+            refreshInputPreviewOnly()
+        }
+        previewRadiusValueText = radiusValueView
+        inputSlidersWrap.addView(radiusRow)
+        BalgramSettingsUi.setSectionEnabled(inputSlidersWrap, currentInputStyle != InputBgStyle.STOCK)
+        inputCard.addView(inputSlidersWrap)
+        BalgramSettingsUi.addCardWithEdges(container, inputCard)
+
+        // 2. Стикеры и реакции
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Стикеры и реакции"))
+        val stickersCard = BalgramSettingsUi.createCard(context)
+        stickersCard.addView(buildStickerPreview(context))
+        stickersCard.addView(BalgramSettingsUi.createDivider(context, 0f))
+
+        val sizeDp = BalgramConfig.getStickerSizeDp()
+        val (sizeRow, sizeVal) = BalgramSettingsUi.createSliderRow(
+            context = context,
+            title = "Размер стикеров",
+            valueText = "$sizeDp dp",
+            min = 100,
+            max = 220,
+            current = sizeDp,
+            accent = accent
+        ) { dp ->
+            BalgramConfig.setStickerSizeDp(dp)
+            stickerSizeValueView?.text = "$dp dp"
+            refreshStickerPreview()
+        }
+        stickerSizeValueView = sizeVal
+        stickersCard.addView(sizeRow)
+        stickersCard.addView(BalgramSettingsUi.createDivider(context, 16f))
+
+        val shapeWrap = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(AndroidUtilities.dp(16f), AndroidUtilities.dp(11f), AndroidUtilities.dp(16f), AndroidUtilities.dp(12f))
+        }
+        shapeWrap.addView(BalgramSettingsUi.createBodyText(context, "Форма стикеров", 14f, BalgramSettingsUi.textSecondary()))
+        val shapeRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val currentShape = BalgramConfig.getStickerShape()
+        listOf(
+            BalgramConfig.STICKER_SHAPE_DEFAULT to "Обычная",
+            BalgramConfig.STICKER_SHAPE_ROUNDED to "Скругл.",
+            BalgramConfig.STICKER_SHAPE_MESSAGE to "Пузырь"
+        ).forEachIndexed { idx, (shapeId, title) ->
+            shapeRow.addView(
+                BalgramSettingsUi.createQuickChip(
+                    context = context,
+                    label = title,
+                    active = currentShape == shapeId,
+                    activeAccent = accent
+                ) {
+                    BalgramConfig.setStickerShape(shapeId)
+                    rebuildUi(context)
+                },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (idx > 0) leftMargin = AndroidUtilities.dp(8f)
+                }
+            )
+        }
+        shapeWrap.addView(shapeRow, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = AndroidUtilities.dp(8f) })
+        stickersCard.addView(shapeWrap)
+        stickersCard.addView(BalgramSettingsUi.createDivider(context, 16f))
+
+        var stickerCounterRef: TextView? = null
+        val (stickerGroup, stickerCounterTv) = BalgramSettingsUi.createCollapsibleRow(
+            context = context,
+            title = "Параметры стикеров и реакций",
+            counterText = "${countStickerOptions()}/3",
+            expandedInitial = stickersExpanded,
+            showDivider = false,
+            onToggle = { stickersExpanded = it }
+        ) { body ->
+            body.addView(
+                BalgramSettingsUi.createSwitchRow(
+                    context = context,
+                    title = "Время на стикерах",
+                    checked = BalgramConfig.isStickerShowTime(),
+                    showDivider = true
+                ) {
+                    BalgramConfig.setStickerShowTime(it)
+                    refreshStickerPreview()
+                    stickerCounterRef?.text = "${countStickerOptions()}/3"
+                }
+            )
+            body.addView(
+                BalgramSettingsUi.createSwitchRow(
+                    context = context,
+                    title = "Бесконечные недавние стикеры",
+                    checked = BalgramConfig.isUnlimitedRecentStickers(),
+                    showDivider = true
+                ) {
+                    BalgramConfig.setUnlimitedRecentStickers(it)
+                    stickerCounterRef?.text = "${countStickerOptions()}/3"
+                }
+            )
+            body.addView(
+                BalgramSettingsUi.createSwitchRow(
+                    context = context,
+                    title = "Скрыть реакции",
+                    checked = BalgramConfig.isHideReactions(),
+                    showDivider = false
+                ) {
+                    BalgramConfig.setHideReactions(it)
+                    refreshStickerPreview()
+                    stickerCounterRef?.text = "${countStickerOptions()}/3"
+                }
+            )
+        }
+        stickerCounterRef = stickerCounterTv
+        stickersCard.addView(stickerGroup)
+        BalgramSettingsUi.addCardWithEdges(container, stickersCard)
+
+        // 3. Жесты
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Жесты"))
+        val gesturesCard = BalgramSettingsUi.createCard(context)
+        gesturesCard.addView(buildGesturesPreview(context))
+        gesturesCard.addView(BalgramSettingsUi.createDivider(context, 0f))
+
+        lateinit var inDoubleTapRow: LinearLayout
+        inDoubleTapRow = BalgramSettingsUi.createNavRow(
+            context = context,
+            title = "Входящие сообщения",
+            value = BalgramConfig.getDoubleTapIncoming().title,
+            valueColor = accent,
+            showDivider = true
+        ) {
+            com.balgram.pure.ui.chat.ChatGesturesHelper.showDoubleTapDropdown(
+                context = context,
+                anchor = inDoubleTapRow,
+                selected = BalgramConfig.getDoubleTapIncoming()
+            ) { chosen ->
+                BalgramConfig.setDoubleTapIncoming(chosen)
+                rebuildUi(context)
+            }
+        }
+        gesturesCard.addView(inDoubleTapRow)
+
+        lateinit var outDoubleTapRow: LinearLayout
+        outDoubleTapRow = BalgramSettingsUi.createNavRow(
+            context = context,
+            title = "Исходящие сообщения",
+            value = BalgramConfig.getDoubleTapOutgoing().title,
+            valueColor = accent,
+            showDivider = true
+        ) {
+            com.balgram.pure.ui.chat.ChatGesturesHelper.showDoubleTapDropdown(
+                context = context,
+                anchor = outDoubleTapRow,
+                selected = BalgramConfig.getDoubleTapOutgoing()
+            ) { chosen ->
+                BalgramConfig.setDoubleTapOutgoing(chosen)
+                rebuildUi(context)
+            }
+        }
+        gesturesCard.addView(outDoubleTapRow)
+
+        gesturesCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = "Действия свайпом",
+                value = BalgramConfig.getPrimarySwipeAction()?.title ?: "Выкл.",
+                valueColor = accent,
+                showDivider = false
+            ) { presentFragment(SwipeActionsSettingsActivity()) }
+        )
+        BalgramSettingsUi.addCardWithEdges(container, gesturesCard)
+
+        // 4. Сообщения
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Сообщения"))
+        val msgCard = BalgramSettingsUi.createCard(context)
+        msgCard.addView(buildMessageBubblePreview(context))
+        msgCard.addView(BalgramSettingsUi.createDivider(context, 0f))
+
+        msgCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = "Меню сообщения",
+                value = BalgramConfig.getMessageMenuStyle().title,
+                valueColor = accent,
+                showDivider = true
+            ) { presentFragment(MessageMenuSettingsActivity()) }
+        )
+
+        msgCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Выделение >100 сообщений",
+                subtitle = "100 → 1000 за раз",
+                checked = BalgramConfig.isUnlimitedSelectionEnabled(),
+                showDivider = true
+            ) { BalgramConfig.setUnlimitedSelectionEnabled(it) }
+        )
+
+        var bubbleCounterRef: TextView? = null
+        val (bubbleGroup, bubbleCounterTv) = BalgramSettingsUi.createCollapsibleRow(
+            context = context,
+            title = "Вид пузырей",
+            counterText = "${countBubbleStyleOptions()}/6",
+            expandedInitial = bubbleStyleExpanded,
+            showDivider = true,
+            onToggle = { bubbleStyleExpanded = it }
+        ) { body ->
+            body.addView(
+                BalgramSettingsUi.createSwitchRow(
+                    context = context,
+                    title = "Убрать хвост пузырей",
+                    checked = BalgramConfig.isRemoveMessageTail(),
+                    showDivider = true
+                ) {
+                    BalgramConfig.setRemoveMessageTail(it)
+                    refreshMessageBubblePreview()
+                    bubbleCounterRef?.text = "${countBubbleStyleOptions()}/6"
+                }
+            )
+            body.addView(
+                BalgramSettingsUi.createSwitchRow(
+                    context = context,
+                    title = "Иконка вместо «изменено»",
+                    checked = BalgramConfig.isEditedAsIcon(),
+                    showDivider = true
+                ) {
+                    BalgramConfig.setEditedAsIcon(it)
+                    refreshMessageBubblePreview()
+                    bubbleCounterRef?.text = "${countBubbleStyleOptions()}/6"
+                }
+            )
+            body.addView(
+                BalgramSettingsUi.createSwitchRow(
+                    context = context,
+                    title = "Индикатор онлайна",
+                    checked = BalgramConfig.isShowOnlineIndicator(),
+                    showDivider = true
+                ) {
+                    BalgramConfig.setShowOnlineIndicator(it)
+                    refreshMessageBubblePreview()
+                    bubbleCounterRef?.text = "${countBubbleStyleOptions()}/6"
+                }
+            )
+            body.addView(
+                BalgramSettingsUi.createSwitchRow(
+                    context = context,
+                    title = "Число пересылок",
+                    checked = BalgramConfig.isShowForwardCount(),
+                    showDivider = true
+                ) {
+                    BalgramConfig.setShowForwardCount(it)
+                    refreshMessageBubblePreview()
+                    bubbleCounterRef?.text = "${countBubbleStyleOptions()}/6"
+                }
+            )
+            body.addView(
+                BalgramSettingsUi.createSwitchRow(
+                    context = context,
+                    title = "Скрыть кнопку «Поделиться»",
+                    checked = BalgramConfig.isHideShareButton(),
+                    showDivider = true
+                ) {
+                    BalgramConfig.setHideShareButton(it)
+                    refreshMessageBubblePreview()
+                    bubbleCounterRef?.text = "${countBubbleStyleOptions()}/6"
+                }
+            )
+            body.addView(
+                BalgramSettingsUi.createSwitchRow(
+                    context = context,
+                    title = "Широкие посты в каналах",
+                    checked = BalgramConfig.isWideChannelPosts(),
+                    showDivider = false
+                ) {
+                    BalgramConfig.setWideChannelPosts(it)
+                    refreshMessageBubblePreview()
+                    bubbleCounterRef?.text = "${countBubbleStyleOptions()}/6"
+                }
+            )
+        }
+        bubbleCounterRef = bubbleCounterTv
+        msgCard.addView(bubbleGroup)
+
+        var behaviorCounterRef: TextView? = null
+        val (behaviorGroup, behaviorCounterTv) = BalgramSettingsUi.createCollapsibleRow(
+            context = context,
+            title = "Поведение в чате",
+            counterText = "${countChatBehaviorOptions()}/6",
+            expandedInitial = chatBehaviorExpanded,
+            showDivider = false,
+            onToggle = { chatBehaviorExpanded = it }
+        ) { body ->
+            body.addView(
+                BalgramSettingsUi.createSwitchRow(
+                    context = context,
+                    title = "Итоги опросов до голоса",
+                    checked = BalgramConfig.isPollResultsBeforeVote(),
+                    showDivider = true
+                ) {
+                    BalgramConfig.setPollResultsBeforeVote(it)
+                    behaviorCounterRef?.text = "${countChatBehaviorOptions()}/6"
+                }
+            )
+            body.addView(
+                BalgramSettingsUi.createSwitchRow(
+                    context = context,
+                    title = "Скрывать клавиатуру при прокрутке",
+                    checked = BalgramConfig.isHideKeyboardOnScroll(),
+                    showDivider = true
+                ) {
+                    BalgramConfig.setHideKeyboardOnScroll(it)
+                    behaviorCounterRef?.text = "${countChatBehaviorOptions()}/6"
+                }
+            )
+            body.addView(
+                BalgramSettingsUi.createSwitchRow(
+                    context = context,
+                    title = "Быстрые админ-действия",
+                    checked = BalgramConfig.isQuickAdminActions(),
+                    showDivider = true
+                ) {
+                    BalgramConfig.setQuickAdminActions(it)
+                    behaviorCounterRef?.text = "${countChatBehaviorOptions()}/6"
+                }
+            )
+            body.addView(
+                BalgramSettingsUi.createSwitchRow(
+                    context = context,
+                    title = "Скрыть приветственный стикер",
+                    checked = BalgramConfig.isHideGreetingSticker(),
+                    showDivider = true
+                ) {
+                    BalgramConfig.setHideGreetingSticker(it)
+                    behaviorCounterRef?.text = "${countChatBehaviorOptions()}/6"
+                }
+            )
+            body.addView(
+                BalgramSettingsUi.createSwitchRow(
+                    context = context,
+                    title = "Запятая после упоминания",
+                    checked = BalgramConfig.isCommaAfterMention(),
+                    showDivider = true
+                ) {
+                    BalgramConfig.setCommaAfterMention(it)
+                    behaviorCounterRef?.text = "${countChatBehaviorOptions()}/6"
+                }
+            )
+            body.addView(
+                BalgramSettingsUi.createSwitchRow(
+                    context = context,
+                    title = "Скрыть «Отправить как…»",
+                    checked = BalgramConfig.isHideSendAsButton(),
+                    showDivider = false
+                ) {
+                    BalgramConfig.setHideSendAsButton(it)
+                    behaviorCounterRef?.text = "${countChatBehaviorOptions()}/6"
+                }
+            )
+        }
+        behaviorCounterRef = behaviorCounterTv
+        msgCard.addView(behaviorGroup)
+        BalgramSettingsUi.addCardWithEdges(container, msgCard)
+    }
+
+    // --- Native Input Bar Preview ---
+    private fun buildInputBarPreview(context: Context): FrameLayout {
+        val isDark = BalgramSettingsUi.isDark()
+        val accent = BalgramSettingsUi.accentColor()
+        val onAccent = BalgramSettingsUi.onAccentColor(accent)
+        val wallpaperTint = PureThemePalette.mix(
+            PureThemeManager.getActivePalette()?.background ?: BalgramSettingsUi.screenBackgroundColor(),
+            accent,
+            if (isDark) 0.14f else 0.08f
+        )
+
+        val frame = FrameLayout(context).apply {
+            setBackgroundColor(wallpaperTint)
+            setPadding(AndroidUtilities.dp(14f), AndroidUtilities.dp(16f), AndroidUtilities.dp(14f), AndroidUtilities.dp(16f))
+        }
+
+        val barRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        val inputPill = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(AndroidUtilities.dp(12f), AndroidUtilities.dp(0f), AndroidUtilities.dp(12f), AndroidUtilities.dp(0f))
+            addView(ImageView(context).apply {
+                setImageResource(R.drawable.msg_sticker)
+                setColorFilter(BalgramSettingsUi.textSecondary())
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+            }, LinearLayout.LayoutParams(AndroidUtilities.dp(22f), AndroidUtilities.dp(22f)).apply {
+                rightMargin = AndroidUtilities.dp(10f)
+            })
+            addView(TextView(context).apply {
+                text = "Сообщение"
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15.5f)
+                setTextColor(BalgramSettingsUi.textHint())
+                maxLines = 1
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(ImageView(context).apply {
+                setImageResource(R.drawable.msg_media)
+                setColorFilter(BalgramSettingsUi.textSecondary())
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+            }, LinearLayout.LayoutParams(AndroidUtilities.dp(20f), AndroidUtilities.dp(20f)))
+        }
+        previewInputPill = inputPill
+        barRow.addView(inputPill, LinearLayout.LayoutParams(0, AndroidUtilities.dp(44f), 1f).apply {
+            rightMargin = AndroidUtilities.dp(8f)
+        })
+
+        val sendBtn = FrameLayout(context).apply {
+            background = PureDrawableFactory.createCircle(accent)
+            addView(ImageView(context).apply {
+                setImageResource(R.drawable.msg_go_up)
+                setColorFilter(onAccent)
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+            }, FrameLayout.LayoutParams(AndroidUtilities.dp(20f), AndroidUtilities.dp(20f), Gravity.CENTER))
+        }
+        barRow.addView(sendBtn, LinearLayout.LayoutParams(AndroidUtilities.dp(44f), AndroidUtilities.dp(44f)))
+
+        frame.addView(barRow, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT.toFloat()))
+        refreshInputPreviewOnly()
+        return frame
+    }
+
+    private fun refreshInputPreviewOnly() {
+        val pill = previewInputPill ?: return
+        val style = BalgramConfig.getInputBgStyle()
+        val alphaPct = BalgramConfig.getInputBgAlphaPercent()
+        val radiusDp = BalgramConfig.getInputBgRadiusDp()
+        pill.background = if (style == InputBgStyle.STOCK) {
+            PureDrawableFactory.createPill(
+                PureThemeManager.getActivePalette()?.inputPill
+                    ?: Theme.getColor(Theme.key_chat_messagePanelBackground),
+                22f
+            )
+        } else {
+            PureGraphicsHelper.createInputPreviewDrawable(style, alphaPct, radiusDp)
+        }
+    }
+
+    // --- Crisp Sticker Preview (generated transparent WebP artwork) ---
+    private fun buildStickerPreview(context: Context): FrameLayout {
+        val accent = BalgramSettingsUi.accentColor()
+        val isDark = BalgramSettingsUi.isDark()
+        val surfaceBg = PureThemePalette.mix(
+            PureThemeManager.getActivePalette()?.background ?: BalgramSettingsUi.screenBackgroundColor(),
+            accent,
+            if (isDark) 0.12f else 0.06f
+        )
+
+        val wrap = FrameLayout(context).apply {
+            setBackgroundColor(surfaceBg)
+            minimumHeight = AndroidUtilities.dp(156f)
+            setPadding(AndroidUtilities.dp(16f), AndroidUtilities.dp(14f), AndroidUtilities.dp(16f), AndroidUtilities.dp(14f))
+        }
+
+        val col = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+
+        val frame = FrameLayout(context)
+        val stickerImg = ImageView(context).apply {
+            setImageResource(R.drawable.balgram_sticker_preview)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+        stickerImageView = stickerImg
+        frame.addView(stickerImg, FrameLayout.LayoutParams(
+            LayoutHelper.MATCH_PARENT,
+            LayoutHelper.MATCH_PARENT,
+            Gravity.CENTER
+        ).apply {
+            val p = AndroidUtilities.dp(6f)
+            setMargins(p, p, p, p)
+        })
+
+        val timeBadge = TextView(context).apply {
+            text = "14:22"
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f)
+            setTextColor(Color.WHITE)
+            background = PureDrawableFactory.createPill(0x99000000.toInt(), 9f)
+            setPadding(AndroidUtilities.dp(6f), AndroidUtilities.dp(2f), AndroidUtilities.dp(6f), AndroidUtilities.dp(2f))
+        }
+        stickerTimeBadge = timeBadge
+        frame.addView(timeBadge, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM or Gravity.END
+        ).apply {
+            rightMargin = AndroidUtilities.dp(6f)
+            bottomMargin = AndroidUtilities.dp(6f)
+        })
+
+        stickerFrameView = frame
+        col.addView(frame, LinearLayout.LayoutParams(AndroidUtilities.dp(108f), AndroidUtilities.dp(108f)))
+
+        val reactionChip = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = PureDrawableFactory.createPill(
+                PureThemePalette.withAlpha(accent, if (isDark) 0x2E else 0x1A),
+                11f
+            )
+            setPadding(AndroidUtilities.dp(8f), AndroidUtilities.dp(3.5f), AndroidUtilities.dp(8f), AndroidUtilities.dp(3.5f))
+            addView(ImageView(context).apply {
+                setImageResource(R.drawable.ic_balgram_heart)
+                setColorFilter(0xFFEF4444.toInt())
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+            }, LinearLayout.LayoutParams(AndroidUtilities.dp(13f), AndroidUtilities.dp(13f)).apply {
+                rightMargin = AndroidUtilities.dp(4f)
+            })
+            addView(TextView(context).apply {
+                text = "3"
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f)
+                typeface = AndroidUtilities.bold()
+                setTextColor(accent)
+            })
+        }
+        stickerReactionChip = reactionChip
+        col.addView(reactionChip, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = AndroidUtilities.dp(8f) })
+
+        wrap.addView(col, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.CENTER
+        ))
+        refreshStickerPreview()
+        return wrap
+    }
+
+    private fun refreshStickerPreview() {
+        val box = stickerFrameView ?: return
+        val accent = BalgramSettingsUi.accentColor()
+        val isDark = BalgramSettingsUi.isDark()
+        val dpVal = BalgramConfig.getStickerSizeDp()
+        val scaledPx = AndroidUtilities.dp(74f + (dpVal - 100) * 0.45f)
+        (box.layoutParams as? LinearLayout.LayoutParams)?.apply {
+            width = scaledPx
+            height = scaledPx
+            box.layoutParams = this
+        }
+        box.background = when (BalgramConfig.getStickerShape()) {
+            BalgramConfig.STICKER_SHAPE_ROUNDED -> PureDrawableFactory.createRoundedRect(
+                PureThemePalette.withAlpha(accent, if (isDark) 0x24 else 0x14),
+                18f
+            )
+            BalgramConfig.STICKER_SHAPE_MESSAGE -> PureDrawableFactory.createRoundedRect(
+                PureThemeManager.getActivePalette()?.inBubble ?: BalgramSettingsUi.cardBackgroundColor(),
+                18f, 18f, 18f, 5f
+            )
+            else -> null
+        }
+        stickerTimeBadge?.visibility = if (BalgramConfig.isStickerShowTime()) View.VISIBLE else View.GONE
+        stickerReactionChip?.visibility = if (BalgramConfig.isHideReactions()) View.GONE else View.VISIBLE
+    }
+
+    // --- Calm Gestures Preview (miniature chat + legend below, no weird floating pills) ---
+    private fun buildGesturesPreview(context: Context): LinearLayout {
+        val palette = PureThemeManager.getActivePalette()
+        val chatBg = palette?.background ?: BalgramSettingsUi.screenBackgroundColor()
+        val inBg = palette?.inBubble ?: Theme.getColor(Theme.key_chat_inBubble)
+        val outBg = palette?.outBubble ?: Theme.getColor(Theme.key_chat_outBubble)
+        val inText = palette?.inBubbleText ?: Theme.getColor(Theme.key_chat_messageTextIn)
+        val outText = palette?.outBubbleText ?: Theme.getColor(Theme.key_chat_messageTextOut)
+        val inSec = palette?.inBubbleSecondary ?: Theme.getColor(Theme.key_chat_inTimeText)
+        val outSec = palette?.outBubbleSecondary ?: Theme.getColor(Theme.key_chat_outTimeText)
+
+        val outer = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        val chatArea = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(chatBg)
+            setPadding(AndroidUtilities.dp(16f), AndroidUtilities.dp(12f), AndroidUtilities.dp(16f), AndroidUtilities.dp(12f))
+        }
+
+        val inBubble = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.BOTTOM
+            background = PureDrawableFactory.createRoundedRect(inBg, 15f, 15f, 15f, 5f)
+            setPadding(AndroidUtilities.dp(12f), AndroidUtilities.dp(8f), AndroidUtilities.dp(10f), AndroidUtilities.dp(8f))
+            addView(TextView(context).apply {
+                text = "Привет! Как дела?"
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f)
+                setTextColor(inText)
+            })
+            addView(TextView(context).apply {
+                text = "14:20"
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f)
+                setTextColor(inSec)
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                leftMargin = AndroidUtilities.dp(8f)
+            })
+        }
+        chatArea.addView(inBubble, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.START))
+
+        val outBubble = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.BOTTOM
+            background = PureDrawableFactory.createRoundedRect(outBg, 15f, 15f, 5f, 15f)
+            setPadding(AndroidUtilities.dp(12f), AndroidUtilities.dp(8f), AndroidUtilities.dp(10f), AndroidUtilities.dp(8f))
+            addView(TextView(context).apply {
+                text = "Всё отлично, спасибо"
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f)
+                setTextColor(outText)
+            })
+            addView(TextView(context).apply {
+                text = "14:21"
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f)
+                setTextColor(outSec)
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                leftMargin = AndroidUtilities.dp(8f)
+            })
+        }
+        chatArea.addView(outBubble, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.END, 0, 7, 0, 0))
+        outer.addView(chatArea)
+
+        val legend = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(AndroidUtilities.dp(16f), AndroidUtilities.dp(8f), AndroidUtilities.dp(16f), AndroidUtilities.dp(9f))
+        }
+        val lIn = TextView(context).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f)
+            setTextColor(BalgramSettingsUi.textSecondary())
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        val lOut = TextView(context).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f)
+            setTextColor(BalgramSettingsUi.textSecondary())
+            gravity = Gravity.CENTER
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        val lSwipe = TextView(context).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f)
+            setTextColor(BalgramSettingsUi.textSecondary())
+            gravity = Gravity.END
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        gestureLegendIn = lIn
+        gestureLegendOut = lOut
+        gestureLegendSwipe = lSwipe
+        legend.addView(lIn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        legend.addView(lOut, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        legend.addView(lSwipe, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        outer.addView(legend)
+
+        refreshGesturesPreview()
+        return outer
+    }
+
+    private fun refreshGesturesPreview() {
+        gestureLegendIn?.text = "Вх.: ${BalgramConfig.getDoubleTapIncoming().title}"
+        gestureLegendOut?.text = "Исх.: ${BalgramConfig.getDoubleTapOutgoing().title}"
+        gestureLegendSwipe?.text = "Свайп: ${BalgramConfig.getPrimarySwipeAction()?.title ?: "Выкл."}"
+    }
+
+    // --- Clean Message Bubble Preview (vector icons, zero unicode stubs) ---
+    private fun buildMessageBubblePreview(context: Context): FrameLayout {
+        val palette = PureThemeManager.getActivePalette()
+        val chatBg = palette?.background ?: BalgramSettingsUi.screenBackgroundColor()
+        val inText = palette?.inBubbleText ?: Theme.getColor(Theme.key_chat_messageTextIn)
+        val inSec = palette?.inBubbleSecondary ?: Theme.getColor(Theme.key_chat_inTimeText)
+        val accent = BalgramSettingsUi.accentColor()
+
+        val outer = FrameLayout(context).apply {
+            setBackgroundColor(chatBg)
+            setPadding(AndroidUtilities.dp(14f), AndroidUtilities.dp(14f), AndroidUtilities.dp(14f), AndroidUtilities.dp(14f))
+        }
+
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.BOTTOM
+        }
+
+        val avWrap = FrameLayout(context)
+        val av = TextView(context).apply {
+            text = "К"
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f)
+            typeface = AndroidUtilities.bold()
+            setTextColor(BalgramSettingsUi.onAccentColor(accent))
+            gravity = Gravity.CENTER
+            background = PureDrawableFactory.createCircle(accent)
+        }
+        avWrap.addView(av, FrameLayout.LayoutParams(AndroidUtilities.dp(32f), AndroidUtilities.dp(32f)))
+        val dot = View(context).apply {
+            background = PureDrawableFactory.createCircleWithStroke(
+                BalgramSettingsUi.successColor(),
+                chatBg,
+                2f
+            )
+        }
+        msgOnlineDot = dot
+        avWrap.addView(dot, FrameLayout.LayoutParams(AndroidUtilities.dp(11f), AndroidUtilities.dp(11f), Gravity.BOTTOM or Gravity.END))
+        row.addView(avWrap, LinearLayout.LayoutParams(AndroidUtilities.dp(32f), AndroidUtilities.dp(32f)).apply {
+            rightMargin = AndroidUtilities.dp(8f)
+        })
+
+        val bubble = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(AndroidUtilities.dp(12f), AndroidUtilities.dp(8f), AndroidUtilities.dp(12f), AndroidUtilities.dp(7f))
+            addView(TextView(context).apply {
+                text = "Канал"
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f)
+                typeface = AndroidUtilities.bold()
+                setTextColor(accent)
+            })
+            addView(TextView(context).apply {
+                text = "Пример отображения сообщения с выбранными параметрами."
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f)
+                setTextColor(inText)
+                setLineSpacing(AndroidUtilities.dpf2(1.5f), 1.0f)
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = AndroidUtilities.dp(2f)
+            })
+        }
+
+        val meta = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+        }
+        val fwdWrap = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(ImageView(context).apply {
+                setImageResource(R.drawable.msg_forward)
+                setColorFilter(inSec)
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+            }, LinearLayout.LayoutParams(AndroidUtilities.dp(12f), AndroidUtilities.dp(12f)).apply {
+                rightMargin = AndroidUtilities.dp(2f)
+            })
+            addView(TextView(context).apply {
+                text = "42"
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f)
+                setTextColor(inSec)
+            })
+        }
+        msgForwardWrap = fwdWrap
+        meta.addView(fwdWrap, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            rightMargin = AndroidUtilities.dp(8f)
+        })
+
+        val edIcon = ImageView(context).apply {
+            setImageResource(R.drawable.msg_edit)
+            setColorFilter(inSec)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+        }
+        msgEditedIcon = edIcon
+        meta.addView(edIcon, LinearLayout.LayoutParams(AndroidUtilities.dp(12f), AndroidUtilities.dp(12f)).apply {
+            rightMargin = AndroidUtilities.dp(6f)
+        })
+        val edText = TextView(context).apply {
+            text = "изменено"
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f)
+            setTextColor(inSec)
+        }
+        msgEditedText = edText
+        meta.addView(edText, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            rightMargin = AndroidUtilities.dp(6f)
+        })
+        meta.addView(TextView(context).apply {
+            text = "14:22"
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f)
+            setTextColor(inSec)
+        })
+        bubble.addView(meta, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            gravity = Gravity.END
+            topMargin = AndroidUtilities.dp(5f)
+        })
+
+        msgBubbleBody = bubble
+        row.addView(bubble, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+
+        val shareBtn = FrameLayout(context).apply {
+            background = PureDrawableFactory.createCircle(if (BalgramSettingsUi.isDark()) 0x38FFFFFF else 0x22000000)
+            addView(ImageView(context).apply {
+                setImageResource(R.drawable.msg_forward)
+                setColorFilter(if (BalgramSettingsUi.isDark()) Color.WHITE else BalgramSettingsUi.textSecondary())
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+            }, FrameLayout.LayoutParams(AndroidUtilities.dp(15f), AndroidUtilities.dp(15f), Gravity.CENTER))
+        }
+        msgShareSideBtn = shareBtn
+        row.addView(shareBtn, LinearLayout.LayoutParams(AndroidUtilities.dp(28f), AndroidUtilities.dp(28f)).apply {
+            leftMargin = AndroidUtilities.dp(8f)
+        })
+
+        outer.addView(row, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        refreshMessageBubblePreview()
+        return outer
+    }
+
+    private fun refreshMessageBubblePreview() {
+        val bubble = msgBubbleBody ?: return
+        val palette = PureThemeManager.getActivePalette()
+        val inBg = palette?.inBubble ?: Theme.getColor(Theme.key_chat_inBubble)
+        val noTail = BalgramConfig.isRemoveMessageTail()
+        bubble.background = PureDrawableFactory.createRoundedRect(
+            inBg,
+            16f,
+            16f,
+            16f,
+            if (noTail) 16f else 4f
+        )
+        msgOnlineDot?.visibility = if (BalgramConfig.isShowOnlineIndicator()) View.VISIBLE else View.GONE
+        msgForwardWrap?.visibility = if (BalgramConfig.isShowForwardCount()) View.VISIBLE else View.GONE
+        val iconOnly = BalgramConfig.isEditedAsIcon()
+        msgEditedIcon?.visibility = if (iconOnly) View.VISIBLE else View.GONE
+        msgEditedText?.visibility = if (iconOnly) View.GONE else View.VISIBLE
+        msgShareSideBtn?.visibility = if (BalgramConfig.isHideShareButton()) View.GONE else View.VISIBLE
+
+        val lp = bubble.layoutParams as? LinearLayout.LayoutParams
+        if (lp != null) {
+            lp.rightMargin = if (BalgramConfig.isWideChannelPosts()) 0 else AndroidUtilities.dp(24f)
+            bubble.layoutParams = lp
+        }
+    }
+}

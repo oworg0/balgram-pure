@@ -287,7 +287,10 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
 
         blurredBackgroundDrawable.setBounds(tmpRect);
         if (drawInputBackground) {
-            if (com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
+            float extraA = (inputBubbleBaseAlpha * inputBubbleExtraAlpha) / 255f;
+            if (com.balgram.pure.ui.theme.PureGraphicsHelper.drawInputBackground(canvas, tmpRect, extraA)) {
+                // custom background drawn
+            } else if (com.balgram.pure.ui.theme.PureUiStyleHelper.isOldClassic()) {
                 int barTop = Math.max(0, tmpRect.top);
                 pureInputPaint.setColor(Theme.getColor(Theme.key_chat_messagePanelBackground));
                 canvas.drawRect(0, barTop, getMeasuredWidth(), getMeasuredHeight(), pureInputPaint);
