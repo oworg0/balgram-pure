@@ -337,6 +337,7 @@ public class FileUploadOperation {
                     uploadChunkSize = chunkSize;
                 }
                 maxRequestsCount = Math.max(1, (slowNetwork ? maxUploadingSlowNetworkKBytes : maxUploadingKBytes) / uploadChunkSize);
+                maxRequestsCount = com.balgram.pure.utils.BalgramTweaksHelper.resolveUploadMaxRequests(maxRequestsCount);
                 // TDLib uploads premium files over 8 sessions.
                 uploadConnectionsCount = AccountInstance.getInstance(currentAccount).getUserConfig().isPremium() ? ConnectionsManager.UploadConnectionsCountPremium : 4;
 

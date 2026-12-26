@@ -3455,6 +3455,10 @@ public class NotificationsController extends BaseController implements Notificat
     }
 
     private void scheduleNotificationDelay(boolean onlineReason) {
+        if (com.balgram.pure.utils.BalgramTweaksHelper.isDisableNotificationDelay()) {
+            showOrUpdateNotification(notifyCheck);
+            return;
+        }
         try {
             if (BuildVars.LOGS_ENABLED) {
                 FileLog.d("delay notification start, onlineReason = " + onlineReason);

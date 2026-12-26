@@ -7801,7 +7801,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean hasHiddenArchive() {
-        return SharedConfig.archiveHidden && dialogs_dict.get(DialogObject.makeFolderDialogId(1)) != null;
+        return (SharedConfig.archiveHidden || com.balgram.pure.utils.BalgramTweaksHelper.shouldHideArchive()) && dialogs_dict.get(DialogObject.makeFolderDialogId(1)) != null;
     }
 
 

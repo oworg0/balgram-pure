@@ -587,7 +587,7 @@ public class Emoji {
     }
 
     public static CharSequence replaceEmoji(CharSequence cs, Paint.FontMetricsInt fontMetrics, boolean createNew, int[] emojiOnly, int alignment, float scale, int minusLimit) {
-        if (SharedConfig.useSystemEmoji || cs == null || cs.length() == 0) {
+        if (com.balgram.pure.utils.BalgramTweaksHelper.shouldUseSystemEmoji() || cs == null || cs.length() == 0) {
             return cs;
         }
         Spannable s;
@@ -661,7 +661,7 @@ public class Emoji {
     }
 
     public static CharSequence replaceWithRestrictedEmoji(CharSequence cs, Paint.FontMetricsInt fontMetrics, int cacheType, Runnable update) {
-        if (SharedConfig.useSystemEmoji || cs == null || cs.length() == 0) {
+        if (com.balgram.pure.utils.BalgramTweaksHelper.shouldUseSystemEmoji() || cs == null || cs.length() == 0) {
             return cs;
         }
 

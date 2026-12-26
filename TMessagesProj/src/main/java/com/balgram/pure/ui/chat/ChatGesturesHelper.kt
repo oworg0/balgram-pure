@@ -132,9 +132,30 @@ object ChatGesturesHelper {
         chatActivity: ChatActivity,
         messageObject: MessageObject?,
         cellView: View?
+    ): Boolean = handleSwipeAction(chatActivity, messageObject, cellView, 0f)
+
+    @JvmStatic
+    fun handleSwipeAction(
+        chatActivity: ChatActivity,
+        messageObject: MessageObject?,
+        cellView: View?,
+        offsetPx: Float
     ): Boolean {
         if (!BalgramConfig.isInitialized() || messageObject == null) return false
-        val primary = BalgramConfig.getPrimarySwipeAction() ?: return true // all disabled
+        val enabled = BalgramConfig.getSwipeEnabledActions()
+        if (enabled.isEmpty()) return true // all disabled
+        val primary = if (enabled.size == 1 || kotlin.math.abs(offsetPx) < AndroidUtilities.dpf2(96f)) {
+            enabled[0]
+        } else {
+            val extraSteps = ((kotlin.math.abs(offsetPx) - AndroidUtilities.dpf2(72f)) / AndroidUtilities.dpf2(46f)).toInt()
+            val dirStep = if (BalgramConfig.isSwipeReverseScroll()) -extraSteps else extraSteps
+            val rawIdx = if (BalgramConfig.isSwipeLoop()) {
+                ((dirStep % enabled.size) + enabled.size) % enabled.size
+            } else {
+                dirStep.coerceIn(0, enabled.size - 1)
+            }
+            enabled[rawIdx]
+        }
         return when (primary) {
             SwipeAction.REPLY -> false // let stock Telegram reply-swipe run cleanly (supports channels/topics/quotes)
             SwipeAction.REACTION -> {

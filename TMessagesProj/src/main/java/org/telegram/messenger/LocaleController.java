@@ -2636,6 +2636,10 @@ public class LocaleController {
 
     public static String formatDateOnline(long date, boolean[] madeShorter) {
         try {
+            String pureRel = com.balgram.pure.utils.BalgramTweaksHelper.formatRelativeOnlineTimeIfEnabled(date);
+            if (pureRel != null) {
+                return pureRel;
+            }
             date *= 1000;
             Calendar rightNow = Calendar.getInstance();
             int day = rightNow.get(Calendar.DAY_OF_YEAR);

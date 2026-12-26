@@ -140,7 +140,7 @@ public class FilterTabsView extends FrameLayout {
             int width = titleWidth = (int) Math.ceil(HintView2.measureCorrectly(title, textPaint));
             int c;
             if (store) {
-                c = delegate.getTabCounter(id);
+                c = com.balgram.pure.utils.BalgramTweaksHelper.shouldShowFolderCounters() ? delegate.getTabCounter(id) : 0;
                 if (c < 0) {
                     c = 0;
                 }
@@ -148,7 +148,7 @@ public class FilterTabsView extends FrameLayout {
                     counter = c;
                 }
             } else {
-                c = counter;
+                c = com.balgram.pure.utils.BalgramTweaksHelper.shouldShowFolderCounters() ? counter : 0;
             }
 
             final int counterResultWidth;
@@ -371,11 +371,12 @@ public class FilterTabsView extends FrameLayout {
             boolean animateCounterRemove = animateFromTabCount > 0 && currentTab.counter == 0 && animateTabCounter;
             boolean animateCounterReplace = animateFromTabCount > 0 && currentTab.counter > 0 && animateTabCounter;
 
-            if (currentTab.counter > 0 || animateCounterRemove) {
+            final int tabCountNow = com.balgram.pure.utils.BalgramTweaksHelper.shouldShowFolderCounters() ? currentTab.counter : 0;
+            if (tabCountNow > 0 || animateCounterRemove) {
                 if (animateCounterRemove) {
                     counterText = String.format("%d", animateFromTabCount);
                 } else {
-                    counterText = String.format("%d", currentTab.counter);
+                    counterText = String.format("%d", tabCountNow);
                 }
                 counterWidth = (int) Math.ceil(textCounterPaint.measureText(counterText));
                 countWidth = (int) Math.max(dp(TAB_COUNTER_HEIGHT - 10), counterWidth) + dp(10);
@@ -653,7 +654,7 @@ public class FilterTabsView extends FrameLayout {
 
             int countWidth;
             String counterText = null;
-            if (currentTab.counter > 0) {
+            if (com.balgram.pure.utils.BalgramTweaksHelper.shouldShowFolderCounters() && currentTab.counter > 0) {
                 counterText = String.format("%d", currentTab.counter);
                 int counterWidth = (int) Math.ceil(textCounterPaint.measureText(counterText));
                 countWidth = Math.max(dp(TAB_COUNTER_HEIGHT - 10), counterWidth) + dp(10);

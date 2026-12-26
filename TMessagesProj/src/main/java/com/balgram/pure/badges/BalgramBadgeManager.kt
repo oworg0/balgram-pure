@@ -9,6 +9,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.data.gid.GidScamBaseManager
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.theme.PureDrawableFactory
@@ -24,12 +25,17 @@ import org.telegram.tgnet.TLRPC
 import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.ActionBar.BottomSheet
 import org.telegram.ui.ActionBar.SimpleTextView
+import org.telegram.ui.Components.AnimatedEmojiDrawable
 import org.telegram.ui.Components.ChatAvatarContainer
 import org.telegram.ui.Components.LayoutHelper
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.EnumMap
+import java.util.Locale
+import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
 
 /**
@@ -47,15 +53,20 @@ object BalgramBadgeManager {
     private const val CACHE_DIR_NAME = "balgram_badges"
     private const val CACHE_FILE_NAME = "badges_registry.json"
     private const val MAX_REGISTRY_BYTES = 2 * 1024 * 1024
+    private const val AUTO_REFRESH_INTERVAL_MS = 6L * 60L * 60L * 1000L
+
+    fun interface Listener {
+        fun onRegistryUpdated()
+    }
 
     /**
-     * Leave blank until the official balGram Pure badge registry endpoint is published.
+     * Built-in badge registry JSON endpoint (can be overridden in BadgesSettingsActivity).
      * Supports either:
      *   { "123456789": "developer", "-100111222333": "official" }
      * or:
      *   { "badges": [ { "id": 123456789, "type": "gold" } ] }
      */
-    const val DEFAULT_REGISTRY_URL = ""
+    const val DEFAULT_REGISTRY_URL = "https://raw.githubusercontent.com/oworg0/balgram-pure/badges/badges.json"
 
     enum class BadgeType(
         val key: String,
@@ -142,10 +153,81 @@ object BalgramBadgeManager {
     @Volatile
     private var cacheFile: File? = null
 
+    @Volatile
+    private var isRefreshingFlag: Boolean = false
+
+    private val listeners = CopyOnWriteArraySet<Listener>()
+
     private val dialogDrawableCache = EnumMap<BadgeType, Drawable>(BadgeType::class.java)
 
     private val executor = Executors.newSingleThreadExecutor { r ->
         Thread(r, "balgram-badges").apply { isDaemon = true }
+    }
+
+    @JvmStatic
+    fun addListener(listener: Listener) {
+        listeners.add(listener)
+    }
+
+    @JvmStatic
+    fun removeListener(listener: Listener) {
+        listeners.remove(listener)
+    }
+
+    private fun notifyListeners() {
+        AndroidUtilities.runOnUIThread {
+            for (l in listeners) l.onRegistryUpdated()
+        }
+    }
+
+    @JvmStatic
+    fun isRefreshing(): Boolean = isRefreshingFlag
+
+    @JvmStatic
+    fun getLocalBadgeCount(): Int = localBadges.size
+
+    @JvmStatic
+    fun getRemoteBadgeCount(): Int = remoteBadges.size
+
+    @JvmStatic
+    fun getTotalBadgeCount(): Int {
+        if (localBadges.isEmpty()) return remoteBadges.size
+        if (remoteBadges.isEmpty()) return localBadges.size
+        val merged = HashSet<Long>(localBadges.keys)
+        merged.addAll(remoteBadges.keys)
+        return merged.size
+    }
+
+    @JvmStatic
+    fun getEffectiveRegistryUrl(): String {
+        val custom = if (BalgramConfig.isInitialized()) BalgramConfig.getBadgesRegistryUrl() else ""
+        return custom.ifEmpty { DEFAULT_REGISTRY_URL }.trim()
+    }
+
+    @JvmStatic
+    fun getLastUpdatedMillis(): Long =
+        if (BalgramConfig.isInitialized()) BalgramConfig.getBadgesLastUpdated() else 0L
+
+    @JvmStatic
+    fun formatLastUpdated(): String {
+        val ts = getLastUpdatedMillis()
+        if (ts <= 0L) return "Никогда"
+        return try {
+            SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date(ts))
+        } catch (_: Throwable) {
+            "—"
+        }
+    }
+
+    @JvmStatic
+    fun getLastStatus(): String {
+        val saved = if (BalgramConfig.isInitialized()) BalgramConfig.getBadgesLastStatus() else ""
+        if (saved.isNotEmpty()) return saved
+        return when {
+            remoteBadges.isNotEmpty() -> "Загружен из кэша (${remoteBadges.size})"
+            localBadges.isNotEmpty() -> "Локальный список (${localBadges.size})"
+            else -> "Локальный резерв"
+        }
     }
 
     @JvmStatic
@@ -208,34 +290,53 @@ object BalgramBadgeManager {
     }
 
     private fun loadCachedRegistryAsync() {
-        val file = cacheFile ?: return
-        if (!file.exists()) return
+        val file = cacheFile
         executor.execute {
-            try {
-                val json = file.readText(Charsets.UTF_8)
-                val parsed = parseRegistryJson(json)
-                if (parsed.isNotEmpty()) {
-                    remoteBadges = parsed
+            if (file != null && file.exists()) {
+                try {
+                    val json = file.readText(Charsets.UTF_8)
+                    val parsed = parseRegistryJson(json)
+                    if (parsed.isNotEmpty()) {
+                        remoteBadges = parsed
+                        notifyListeners()
+                    }
+                } catch (_: Throwable) {
                 }
-            } catch (_: Throwable) {
+            }
+            val now = System.currentTimeMillis()
+            val last = getLastUpdatedMillis()
+            val url = getEffectiveRegistryUrl()
+            if (url.isNotEmpty() && (now - last > AUTO_REFRESH_INTERVAL_MS)) {
+                refreshRemoteRegistryAsync(url, null)
             }
         }
     }
 
     /**
-     * Stub for future server-side JSON registry syncing.
-     * Safe no-op when [urlOverride] and [DEFAULT_REGISTRY_URL] are empty.
+     * Fetches and caches the JSON badge registry (`userId/channelId -> badgeType`) in background.
+     * Falls back cleanly to cached remote entries and [localBadges] if offline or unreachable.
      */
     @JvmStatic
     @JvmOverloads
     fun refreshRemoteRegistryAsync(urlOverride: String? = null, onComplete: ((Int) -> Unit)? = null) {
-        val url = (urlOverride ?: DEFAULT_REGISTRY_URL).trim()
+        val url = (urlOverride ?: getEffectiveRegistryUrl()).trim()
         if (url.isEmpty() || (!url.startsWith("https://") && !url.startsWith("http://"))) {
-            onComplete?.let { cb -> AndroidUtilities.runOnUIThread { cb(remoteBadges.size) } }
+            if (BalgramConfig.isInitialized()) {
+                BalgramConfig.setBadgesLastStatus("Локальный список (URL не задан)")
+            }
+            notifyListeners()
+            onComplete?.let { cb -> AndroidUtilities.runOnUIThread { cb(getTotalBadgeCount()) } }
             return
         }
+        if (isRefreshingFlag) {
+            onComplete?.let { cb -> AndroidUtilities.runOnUIThread { cb(getTotalBadgeCount()) } }
+            return
+        }
+        isRefreshingFlag = true
+        notifyListeners()
         executor.execute {
             var conn: HttpURLConnection? = null
+            var statusMessage: String
             try {
                 conn = (URL(url).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 10_000
@@ -244,23 +345,44 @@ object BalgramBadgeManager {
                     setRequestProperty("Accept", "application/json")
                     setRequestProperty("User-Agent", "balGramPure/Badges")
                 }
-                if (conn.responseCode in 200..299) {
+                val code = conn.responseCode
+                if (code in 200..299) {
                     val bytes = conn.inputStream.use { it.readBytes() }
                     if (bytes.size <= MAX_REGISTRY_BYTES) {
                         val json = String(bytes, Charsets.UTF_8)
                         val parsed = parseRegistryJson(json)
-                        if (parsed.isNotEmpty()) {
-                            remoteBadges = parsed
-                            cacheFile?.writeText(json, Charsets.UTF_8)
+                        remoteBadges = parsed
+                        cacheFile?.writeText(json, Charsets.UTF_8)
+                        if (BalgramConfig.isInitialized()) {
+                            BalgramConfig.setBadgesLastUpdated(System.currentTimeMillis())
                         }
+                        statusMessage = if (parsed.isNotEmpty()) {
+                            "Обновлено (${parsed.size})"
+                        } else {
+                            "Реестр пуст · локальный резерв"
+                        }
+                    } else {
+                        statusMessage = "Ошибка: файл слишком велик"
                     }
+                } else {
+                    statusMessage = "Локальный резерв (HTTP $code)"
                 }
             } catch (_: Throwable) {
+                statusMessage = if (remoteBadges.isNotEmpty()) {
+                    "Кэш (${remoteBadges.size}) · нет сети"
+                } else {
+                    "Локальный резерв · нет сети"
+                }
             } finally {
                 conn?.disconnect()
-                val size = remoteBadges.size
-                onComplete?.let { cb -> AndroidUtilities.runOnUIThread { cb(size) } }
+                isRefreshingFlag = false
             }
+            if (BalgramConfig.isInitialized()) {
+                BalgramConfig.setBadgesLastStatus(statusMessage)
+            }
+            notifyListeners()
+            val total = getTotalBadgeCount()
+            onComplete?.let { cb -> AndroidUtilities.runOnUIThread { cb(total) } }
         }
     }
 
@@ -428,6 +550,43 @@ object BalgramBadgeManager {
         titleView.setRightDrawableOnClick {
             showBadgeInfoSheet(fragment, badge, ownerName)
         }
+        return true
+    }
+
+    /**
+     * Attaches a balGram Pure brand badge inside ProfileSearchCell's SwapAnimatedEmojiDrawable.
+     * Respects GiD scam warnings as higher priority.
+     */
+    @JvmStatic
+    fun applySearchCellBadge(
+        statusDrawable: AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable?,
+        user: TLRPC.User?,
+        chat: TLRPC.Chat?,
+        animated: Boolean
+    ): Boolean {
+        if (statusDrawable == null) return false
+        if (user != null && GidScamBaseManager.isScammer(user.id)) return false
+        val badge = getBadgeForDialog(user, chat) ?: return false
+        statusDrawable.set(BalgramBadgeDrawable.create(badge, sizeDp = 15.5f), animated)
+        statusDrawable.setColor(null)
+        return true
+    }
+
+    /**
+     * Attaches a balGram Pure brand badge inside UserCell's nameTextView rightDrawable.
+     * Respects GiD scam warnings as higher priority.
+     */
+    @JvmStatic
+    fun applyUserCellBadge(
+        nameTextView: SimpleTextView?,
+        user: TLRPC.User?,
+        chat: TLRPC.Chat?
+    ): Boolean {
+        if (nameTextView == null) return false
+        if (user != null && GidScamBaseManager.isScammer(user.id)) return false
+        val badge = getBadgeForDialog(user, chat) ?: return false
+        nameTextView.setRightDrawable(BalgramBadgeDrawable.create(badge, sizeDp = 15f))
+        nameTextView.setRightDrawableOutside(true)
         return true
     }
 

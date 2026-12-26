@@ -147,6 +147,15 @@ class SpeechSettingsActivity : BaseFragment(), BalgramTtsManager.StateListener {
         val accent = BalgramSettingsUi.accentColor()
         val textSecondary = BalgramSettingsUi.textSecondary()
 
+        container.addView(
+            BalgramSettingsUi.createHintText(
+                context,
+                "Расшифровка голосовых/кружков и озвучка текста (отдельно от системной диктовки Telegram).",
+                topDp = 8f,
+                bottomDp = 0f
+            )
+        )
+
         // 1. Распознавание речи (STT)
         val sttEnabled = BalgramConfig.isSttEnabled()
         val sttEngine = BalgramConfig.getSttEngine()

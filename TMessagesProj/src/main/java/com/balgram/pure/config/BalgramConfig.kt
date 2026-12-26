@@ -151,6 +151,19 @@ object BalgramConfig {
     const val KEY_ACCENT_COLOR = "pure_accent_color"
     const val KEY_FONT_MODE = "pure_font_mode"
     const val KEY_CUSTOM_FONT_FAMILY = "pure_custom_font_family"
+    const val KEY_UNIFIED_TG_SETTINGS_STYLE = "pure_unified_tg_settings_style"
+    const val KEY_SETTINGS_ICON_STYLE = "pure_settings_icon_style"
+
+    enum class SettingsIconStyle(val key: String, val title: String) {
+        STOCK("stock", "Стоковые цветные"),
+        MINIMAL_ACCENT("minimal_accent", "Минималистичные акцентные");
+
+        companion object {
+            @JvmStatic
+            fun fromKey(key: String?): SettingsIconStyle =
+                values().firstOrNull { it.key == key } ?: MINIMAL_ACCENT
+        }
+    }
 
     const val FONT_MODE_BUILTIN = "builtin"
     const val FONT_MODE_SYSTEM = "system"
@@ -172,8 +185,22 @@ object BalgramConfig {
     const val KEY_AVATAR_RADIUS_PERCENT = "pure_avatar_radius_percent"
     const val KEY_COMPACT_CHAT_LIST = "pure_compact_chat_list"
     const val KEY_HIDE_FAB_BUTTON = "pure_hide_fab_button"
+    const val KEY_HIDE_MAIN_CAMERA_BUTTON = "pure_hide_main_camera_button"
     const val KEY_HIDE_ALL_CHATS_TAB = "pure_hide_all_chats_tab"
+    const val KEY_HIDE_SETTINGS_PROMO_HELP = "pure_hide_settings_promo_help"
+    const val KEY_HIDE_GIFT_BUTTON = "pure_hide_gift_button"
+    const val KEY_HIDE_CHAT_CALL_BUTTON = "pure_hide_chat_call_button"
+    const val KEY_ADD_QUICK_BALGRAM_BUTTON = "pure_add_quick_balgram_button"
+    const val KEY_ADD_SCROLL_TO_FIRST_BUTTON = "pure_add_scroll_to_first_button"
+    const val KEY_ADD_THEME_TOGGLE_BUTTON = "pure_add_theme_toggle_button"
+    const val KEY_FAST_COPY_ID_IN_PROFILE = "pure_fast_copy_id_in_profile"
     const val KEY_DIALOGS_HEADER_TITLE = "pure_dialogs_header_title"
+
+    // --- Badges keys ---
+    const val KEY_BADGES_REGISTRY_URL = "pure_badges_registry_url"
+    const val KEY_BADGES_LAST_UPDATED = "pure_badges_last_updated"
+    const val KEY_BADGES_LAST_STATUS = "pure_badges_last_status"
+    const val KEY_BADGES_PREVIEW_KEY = "pure_badges_preview_key"
 
     const val KEY_ANIM_SCREEN_TRANSITIONS = "pure_anim_screen_transitions"
     const val KEY_ANIM_TRANSITION_TYPE = "pure_anim_transition_type"
@@ -260,6 +287,12 @@ object BalgramConfig {
     const val KEY_MSG_MENU_STYLE = "pure_msg_menu_style"
     const val KEY_MSG_MENU_LIFT_MESSAGE = "pure_msg_menu_lift_message"
     const val KEY_MSG_MENU_GROUP_ACTIONS = "pure_msg_menu_group_actions"
+    const val KEY_MSG_MENU_TTS = "pure_msg_menu_tts"
+    const val KEY_MSG_MENU_STT = "pure_msg_menu_stt"
+    const val KEY_MSG_MENU_AI = "pure_msg_menu_ai"
+    const val KEY_MSG_MENU_TRANSLATE = "pure_msg_menu_translate"
+    const val KEY_MSG_MENU_PIN = "pure_msg_menu_pin"
+    const val KEY_MSG_MENU_COPY_LINK = "pure_msg_menu_copy_link"
     const val KEY_MSG_MENU_COPY_PHOTO = "pure_msg_menu_copy_photo"
     const val KEY_MSG_MENU_SAVE = "pure_msg_menu_save"
     const val KEY_MSG_MENU_REPEAT = "pure_msg_menu_repeat"
@@ -1449,6 +1482,22 @@ object BalgramConfig {
     @JvmStatic
     fun setCustomFontFamily(familyId: String) = setString(KEY_CUSTOM_FONT_FAMILY, familyId.trim())
 
+    @JvmStatic
+    fun isUnifiedTelegramSettingsStyle(): Boolean =
+        if (isInitialized()) getBoolean(KEY_UNIFIED_TG_SETTINGS_STYLE, true) else true
+
+    @JvmStatic
+    fun setUnifiedTelegramSettingsStyle(value: Boolean) = setBoolean(KEY_UNIFIED_TG_SETTINGS_STYLE, value)
+
+    @JvmStatic
+    fun getSettingsIconStyle(): SettingsIconStyle {
+        val raw = if (isInitialized()) getString(KEY_SETTINGS_ICON_STYLE, SettingsIconStyle.MINIMAL_ACCENT.key) else SettingsIconStyle.MINIMAL_ACCENT.key
+        return SettingsIconStyle.fromKey(raw)
+    }
+
+    @JvmStatic
+    fun setSettingsIconStyle(style: SettingsIconStyle) = setString(KEY_SETTINGS_ICON_STYLE, style.key)
+
     // --- Typed Stage 3.2: Badges (item 10) ---
     @JvmStatic
     fun isMinimalBadgesEnabled(): Boolean =
@@ -1557,11 +1606,96 @@ object BalgramConfig {
     fun setHideFabButton(value: Boolean) = setBoolean(KEY_HIDE_FAB_BUTTON, value)
 
     @JvmStatic
+    fun isHideMainCameraButton(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_MAIN_CAMERA_BUTTON, false) else false
+
+    @JvmStatic
+    fun setHideMainCameraButton(value: Boolean) = setBoolean(KEY_HIDE_MAIN_CAMERA_BUTTON, value)
+
+    @JvmStatic
     fun isHideAllChatsTab(): Boolean =
         if (isInitialized()) getBoolean(KEY_HIDE_ALL_CHATS_TAB, false) else false
 
     @JvmStatic
     fun setHideAllChatsTab(value: Boolean) = setBoolean(KEY_HIDE_ALL_CHATS_TAB, value)
+
+    @JvmStatic
+    fun isHideSettingsPromoHelp(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_SETTINGS_PROMO_HELP, false) else false
+
+    @JvmStatic
+    fun setHideSettingsPromoHelp(value: Boolean) = setBoolean(KEY_HIDE_SETTINGS_PROMO_HELP, value)
+
+    @JvmStatic
+    fun isHideGiftButton(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_GIFT_BUTTON, false) else false
+
+    @JvmStatic
+    fun setHideGiftButton(value: Boolean) = setBoolean(KEY_HIDE_GIFT_BUTTON, value)
+
+    @JvmStatic
+    fun isHideChatCallButton(): Boolean =
+        if (isInitialized()) getBoolean(KEY_HIDE_CHAT_CALL_BUTTON, false) else false
+
+    @JvmStatic
+    fun setHideChatCallButton(value: Boolean) = setBoolean(KEY_HIDE_CHAT_CALL_BUTTON, value)
+
+    @JvmStatic
+    fun isAddQuickBalgramButton(): Boolean =
+        if (isInitialized()) getBoolean(KEY_ADD_QUICK_BALGRAM_BUTTON, false) else false
+
+    @JvmStatic
+    fun setAddQuickBalgramButton(value: Boolean) = setBoolean(KEY_ADD_QUICK_BALGRAM_BUTTON, value)
+
+    @JvmStatic
+    fun isAddScrollToFirstButton(): Boolean =
+        if (isInitialized()) getBoolean(KEY_ADD_SCROLL_TO_FIRST_BUTTON, false) else false
+
+    @JvmStatic
+    fun setAddScrollToFirstButton(value: Boolean) = setBoolean(KEY_ADD_SCROLL_TO_FIRST_BUTTON, value)
+
+    @JvmStatic
+    fun isAddThemeToggleButton(): Boolean =
+        if (isInitialized()) getBoolean(KEY_ADD_THEME_TOGGLE_BUTTON, false) else false
+
+    @JvmStatic
+    fun setAddThemeToggleButton(value: Boolean) = setBoolean(KEY_ADD_THEME_TOGGLE_BUTTON, value)
+
+    @JvmStatic
+    fun isFastCopyIdInProfile(): Boolean =
+        if (isInitialized()) getBoolean(KEY_FAST_COPY_ID_IN_PROFILE, false) else false
+
+    @JvmStatic
+    fun setFastCopyIdInProfile(value: Boolean) = setBoolean(KEY_FAST_COPY_ID_IN_PROFILE, value)
+
+    // --- Typed Badges getters/setters ---
+    @JvmStatic
+    fun getBadgesRegistryUrl(): String =
+        if (isInitialized()) getString(KEY_BADGES_REGISTRY_URL, "").trim() else ""
+
+    @JvmStatic
+    fun setBadgesRegistryUrl(url: String) = setString(KEY_BADGES_REGISTRY_URL, url.trim())
+
+    @JvmStatic
+    fun getBadgesLastUpdated(): Long =
+        if (isInitialized()) getLong(KEY_BADGES_LAST_UPDATED, 0L) else 0L
+
+    @JvmStatic
+    fun setBadgesLastUpdated(millis: Long) = setLong(KEY_BADGES_LAST_UPDATED, millis)
+
+    @JvmStatic
+    fun getBadgesLastStatus(): String =
+        if (isInitialized()) getString(KEY_BADGES_LAST_STATUS, "").trim() else ""
+
+    @JvmStatic
+    fun setBadgesLastStatus(status: String) = setString(KEY_BADGES_LAST_STATUS, status.trim())
+
+    @JvmStatic
+    fun getBadgesPreviewKey(): String =
+        if (isInitialized()) getString(KEY_BADGES_PREVIEW_KEY, "").trim() else ""
+
+    @JvmStatic
+    fun setBadgesPreviewKey(key: String) = setString(KEY_BADGES_PREVIEW_KEY, key.trim())
 
     @JvmStatic
     fun getDialogsHeaderTitle(): DialogsHeaderTitle {
@@ -2040,6 +2174,48 @@ object BalgramConfig {
 
     @JvmStatic
     fun setMsgMenuGroupActions(value: Boolean) = setBoolean(KEY_MSG_MENU_GROUP_ACTIONS, value)
+
+    @JvmStatic
+    fun isMsgMenuTts(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MSG_MENU_TTS, true) else true
+
+    @JvmStatic
+    fun setMsgMenuTts(value: Boolean) = setBoolean(KEY_MSG_MENU_TTS, value)
+
+    @JvmStatic
+    fun isMsgMenuStt(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MSG_MENU_STT, true) else true
+
+    @JvmStatic
+    fun setMsgMenuStt(value: Boolean) = setBoolean(KEY_MSG_MENU_STT, value)
+
+    @JvmStatic
+    fun isMsgMenuAi(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MSG_MENU_AI, true) else true
+
+    @JvmStatic
+    fun setMsgMenuAi(value: Boolean) = setBoolean(KEY_MSG_MENU_AI, value)
+
+    @JvmStatic
+    fun isMsgMenuTranslate(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MSG_MENU_TRANSLATE, true) else true
+
+    @JvmStatic
+    fun setMsgMenuTranslate(value: Boolean) = setBoolean(KEY_MSG_MENU_TRANSLATE, value)
+
+    @JvmStatic
+    fun isMsgMenuPin(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MSG_MENU_PIN, true) else true
+
+    @JvmStatic
+    fun setMsgMenuPin(value: Boolean) = setBoolean(KEY_MSG_MENU_PIN, value)
+
+    @JvmStatic
+    fun isMsgMenuCopyLink(): Boolean =
+        if (isInitialized()) getBoolean(KEY_MSG_MENU_COPY_LINK, true) else true
+
+    @JvmStatic
+    fun setMsgMenuCopyLink(value: Boolean) = setBoolean(KEY_MSG_MENU_COPY_LINK, value)
 
     @JvmStatic
     fun isMsgMenuCopyPhoto(): Boolean =

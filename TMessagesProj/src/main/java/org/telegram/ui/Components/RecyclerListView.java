@@ -3619,11 +3619,11 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     int getSectionColorForDecoration() {
-        return Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider);
+        return com.balgram.pure.ui.theme.PureSettingsStyleHelper.getCardBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
     }
 
     int getSectionsBackgroundColorForDecoration() {
-        return ColorUtils.setAlphaComponent(Theme.getColor(bitmapSectionsBackgroundColorKey, resourcesProvider), 0xFF);
+        return ColorUtils.setAlphaComponent(com.balgram.pure.ui.theme.PureSettingsStyleHelper.getScreenBackgroundColor(Theme.getColor(bitmapSectionsBackgroundColorKey, resourcesProvider)), 0xFF);
     }
 
     @Override

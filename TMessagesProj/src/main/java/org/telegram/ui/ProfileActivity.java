@@ -4929,10 +4929,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             } else if (position == usernameRow) {
                 processOnClickOrPress(position, view, x, y);
             } else if (position == idDcRow) {
-                String val = com.balgram.pure.utils.BalgramChatUtils.getIdDcFormatted(userId, chatId, getMessagesController().getUser(userId), currentChat);
-                if (val != null) {
-                    AndroidUtilities.addToClipboard(val);
-                    BulletinFactory.of(this).createCopyBulletin("ID и DC скопированы").show();
+                if (com.balgram.pure.utils.BalgramTweaksHelper.isFastCopyIdInProfile()) {
+                    long rawId = userId != 0 ? userId : chatId;
+                    if (rawId != 0) {
+                        AndroidUtilities.addToClipboard(String.valueOf(rawId));
+                        BulletinFactory.of(this).createCopyBulletin("ID скопирован").show();
+                    }
+                } else {
+                    String val = com.balgram.pure.utils.BalgramChatUtils.getIdDcFormatted(userId, chatId, getMessagesController().getUser(userId), currentChat);
+                    if (val != null) {
+                        AndroidUtilities.addToClipboard(val);
+                        BulletinFactory.of(this).createCopyBulletin("ID и DC скопированы").show();
+                    }
                 }
             } else if (position == linkedCommunityRow) {
                 if (currentChat != null) {
@@ -11743,7 +11751,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (!getMessagesController().premiumFeaturesBlocked()) {
                     businessRow = rowCount++;
                 }
-                if (!getMessagesController().premiumPurchaseBlocked()) {
+                if (!getMessagesController().premiumPurchaseBlocked() && !com.balgram.pure.utils.BalgramTweaksHelper.shouldHideGiftButton()) {
                     premiumGiftingRow = rowCount++;
                 }
                 if (premiumRow >= 0 || starsRow >= 0 || tonRow >= 0 || businessRow >= 0 || premiumGiftingRow >= 0) {
@@ -12271,7 +12279,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             emojiStatusDrawable.setColor(color);
         }
         if (botVerificationDrawable != null) {
-            botVerificationDrawable.setColor(ColorUtils.blendARGB(ColorUtils.blendARGB(fromColor, 0x99ffffff, progress), getThemedColor(Theme.key_player_actionBarTitle), mediaHeaderAnimationProgress));
+            int bvColor = ColorUtils.blendARGB(ColorUtils.blendARGB(fromColor, 0x99ffffff, progress), getThemedColor(Theme.key_player_actionBarTitle), mediaHeaderAnimationProgress);
+            botVerificationDrawable.setColor(com.balgram.pure.ui.theme.PureNicknameBadgeDrawable.resolveBotVerificationColor(bvColor));
         }
         animatedStatusView.setColor(color);
         lastEmojiStatusProgress = progress;
@@ -13143,7 +13152,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     otherItem.addSubItem(delete_contact, R.drawable.msg_delete, LocaleController.getString(R.string.DeleteContact));
                 }
                 if (!UserObject.isDeleted(user) && !isBot && currentEncryptedChat == null && !userBlocked && userId != 333000 && userId != 777000 && userId != 42777) {
-                    if (!BuildVars.IS_BILLING_UNAVAILABLE && !user.self && !user.bot && !MessagesController.isSupportUser(user) && !getMessagesController().premiumPurchaseBlocked()) {
+                    if (!BuildVars.IS_BILLING_UNAVAILABLE && !user.self && !user.bot && !MessagesController.isSupportUser(user) && !getMessagesController().premiumPurchaseBlocked() && !com.balgram.pure.utils.BalgramTweaksHelper.shouldHideGiftButton()) {
                         StarsController.getInstance(currentAccount).loadStarGifts();
                         otherItem.addSubItem(gift_premium, R.drawable.msg_gift_premium, LocaleController.getString(R.string.ProfileSendAGift));
                         giftAction = true;
@@ -13238,7 +13247,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         otherItem.addSubItem(share, R.drawable.msg_share, LocaleController.getString(R.string.BotShare));
                         shareAction = !chat.creator;
                     }
-                    if (!BuildVars.IS_BILLING_UNAVAILABLE && !getMessagesController().premiumPurchaseBlocked()) {
+                    if (!BuildVars.IS_BILLING_UNAVAILABLE && !getMessagesController().premiumPurchaseBlocked() && !com.balgram.pure.utils.BalgramTweaksHelper.shouldHideGiftButton()) {
                         StarsController.getInstance(currentAccount).loadStarGifts();
                         otherItem.addSubItem(gift_premium, R.drawable.msg_gift_premium, LocaleController.getString(R.string.ProfileSendAGiftToChannel));
                         otherItem.setSubItemShown(gift_premium, chatInfo != null && chatInfo.stargifts_available);

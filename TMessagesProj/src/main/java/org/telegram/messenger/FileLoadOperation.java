@@ -313,6 +313,11 @@ public class FileLoadOperation {
             downloadChunkSizeBig = 1024 * 128;
             maxDownloadRequestsBig = 8;
         }
+        if (!forceSmallChunk && !isStory) {
+            downloadChunkSizeBig = com.balgram.pure.utils.BalgramTweaksHelper.resolveDownloadChunkSizeBig(downloadChunkSizeBig);
+            maxDownloadRequests = com.balgram.pure.utils.BalgramTweaksHelper.resolveDownloadMaxRequests(maxDownloadRequests);
+            maxDownloadRequestsBig = com.balgram.pure.utils.BalgramTweaksHelper.resolveDownloadMaxRequests(maxDownloadRequestsBig);
+        }
         maxCdnParts = (int) (FileLoader.DEFAULT_MAX_FILE_SIZE / downloadChunkSizeBig);
     }
 

@@ -144,6 +144,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
             addView(checkBox, LayoutHelper.createFrame(37, 20, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 22, 0, 22, 0));
         }
 
+        com.balgram.pure.ui.theme.PureSettingsStyleHelper.styleTextCell(textView, subtitleView, valueTextView);
         setFocusable(true);
     }
 
@@ -891,10 +892,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     @Override
     protected void onDraw(Canvas canvas) {
         if (needDivider) {
-            Paint paint = resourcesProvider != null ? resourcesProvider.getPaint(Theme.key_paint_divider) : null;
-            if (paint == null) {
-                paint = Theme.dividerPaint;
-            }
+            Paint paint = com.balgram.pure.ui.theme.PureSettingsStyleHelper.getDividerPaint(resourcesProvider != null ? resourcesProvider.getPaint(Theme.key_paint_divider) : Theme.dividerPaint);
             final int dividerLeft = dp(imageView.getVisibility() == VISIBLE ? (inDialogs ? 72 : offsetFromImage) : leftPadding);
             canvas.drawLine(LocaleController.isRTL ? 0 : dividerLeft, getMeasuredHeight() - 1, getMeasuredWidth() - (LocaleController.isRTL ? dividerLeft : 0), getMeasuredHeight() - 1, paint);
         }

@@ -683,10 +683,16 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
             nameTextView.setLeftDrawable(null);
         } else {
             botVerification.set(botVerificationIcon, false);
-            botVerification.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
+            botVerification.setColor(com.balgram.pure.ui.theme.PureNicknameBadgeDrawable.resolveBotVerificationColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider)));
             nameTextView.setLeftDrawable(botVerification);
         }
-        if (currentUser != null && MessagesController.getInstance(currentAccount).isPremiumUser(currentUser) && !MessagesController.getInstance(currentAccount).premiumFeaturesBlocked()) {
+        boolean balgramBadgeApplied = com.balgram.pure.badges.BalgramBadgeManager.applyUserCellBadge(nameTextView, currentUser, currentChat);
+        if (!balgramBadgeApplied) {
+            com.balgram.pure.ui.theme.PureNicknameBadgeDrawable.applyUserCellBadge(nameTextView, currentUser, currentChat);
+        }
+        if (balgramBadgeApplied) {
+            nameTextView.setRightDrawableTopPadding(0);
+        } else if (currentUser != null && MessagesController.getInstance(currentAccount).isPremiumUser(currentUser) && !MessagesController.getInstance(currentAccount).premiumFeaturesBlocked()) {
             if (DialogObject.getEmojiStatusDocumentId(currentUser.emoji_status) != 0) {
                 emojiStatus.set(DialogObject.getEmojiStatusDocumentId(currentUser.emoji_status), false);
                 emojiStatus.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));

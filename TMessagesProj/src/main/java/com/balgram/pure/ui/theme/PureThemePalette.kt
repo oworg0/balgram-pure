@@ -147,16 +147,13 @@ data class PureThemePalette(
                 }
 
                 PureThemeMode.EMERALD -> {
+                    // Emerald is a self-contained brand palette with a fixed #10B981 accent.
                     val bg = 0xFF0B0F0E.toInt()
                     val surface = 0xFF151D1A.toInt()
                     val elevated = 0xFF1D2824.toInt()
-                    val accent = if (hasCustomAccent) opaqueAccent else 0xFF10B981.toInt()
-                    val onAccent = if (hasCustomAccent) contrastOnColor(accent) else 0xFF062018.toInt()
-                    val outBubble = if (hasCustomAccent) {
-                        mix(0xFF0B0F0E.toInt(), opaqueAccent, 0.30f)
-                    } else {
-                        0xFF0F3D30.toInt()
-                    }
+                    val accent = 0xFF10B981.toInt()
+                    val onAccent = 0xFF062018.toInt()
+                    val outBubble = 0xFF0F3D30.toInt()
 
                     PureThemePalette(
                         mode = mode,

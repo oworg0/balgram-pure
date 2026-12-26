@@ -73,7 +73,8 @@ object PureThemeManager {
     private fun rebuildCacheLocked() {
         val style = BalgramConfig.getDesignStyle()
         val mode = BalgramConfig.getPureThemeMode()
-        val accentOverride = BalgramConfig.getAccentColorOverride()
+        val rawAccent = BalgramConfig.getAccentColorOverride()
+        val accentOverride = if (mode == PureThemeMode.EMERALD) 0 else rawAccent
 
         cachedStyle = style
         cachedMode = mode
@@ -209,6 +210,10 @@ object PureThemeManager {
         map.put(Theme.key_chats_sentCheck, accent)
         map.put(Theme.key_chats_sentReadCheck, accent)
         map.put(Theme.key_chats_tabUnreadActiveBackground, accent)
+        map.put(Theme.key_chats_verifiedBackground, accent)
+        map.put(Theme.key_chats_verifiedCheck, onAccent)
+        map.put(Theme.key_profile_verifiedBackground, accent)
+        map.put(Theme.key_profile_verifiedCheck, onAccent)
 
         map.put(Theme.key_chat_messagePanelSend, accent)
         map.put(Theme.key_chat_topPanelTitle, accent)
@@ -442,7 +447,10 @@ object PureThemeManager {
         map.put(Theme.key_chats_menuItemText, p.textPrimary)
         map.put(Theme.key_chats_menuItemIcon, p.icon)
         map.put(Theme.key_chats_tabUnreadUnactiveBackground, if (p.isDark) 0xFF3F3F46.toInt() else 0xFFD1D5DB.toInt())
+        map.put(Theme.key_chats_verifiedBackground, p.accent)
         map.put(Theme.key_chats_verifiedCheck, p.onAccent)
+        map.put(Theme.key_profile_verifiedBackground, p.accent)
+        map.put(Theme.key_profile_verifiedCheck, p.onAccent)
 
         // Chat wallpaper & bubbles (regular + selected + disable gradients!)
         map.put(Theme.key_chat_wallpaper, p.background)

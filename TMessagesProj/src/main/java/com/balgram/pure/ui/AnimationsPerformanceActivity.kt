@@ -25,39 +25,23 @@ import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.Components.LayoutHelper
 
 /**
- * "Графика и производительность" settings screen:
- * - Expandable "Анимации" switch row (locks sub-toggles and speed chips when OFF)
- * - Graphics (blur & corner radius)
- * - Device performance class synced with SharedConfig & LiteMode
+ * "Анимации и производительность" settings screen:
+ * Keeps ONLY unique balGram Pure controls (Telegram's systemic Power Saving handles
+ * sticker/emoji/particle/background/autoplay toggles):
+ * - Класс устройства (Авто / LOW / AVERAGE / HIGH)
+ * - Тип переходов экранов (6 режимов)
+ * - Скорость анимаций
+ * - Пружинная физика
+ * - Скругление секций (exclusive location)
+ * - Отключение размытия (Blur)
  */
 class AnimationsPerformanceActivity : BaseFragment() {
 
     private var rootScroll: ScrollView? = null
     private var contentLayout: LinearLayout? = null
     private var sectionRadiusValueText: TextView? = null
-    private var animsExpanded = false
     private var transitionsExpanded = false
-    private var effectsExpanded = false
     private var lastNonZeroSpeed = 100
-
-    private fun countDisabledEffects(): Int {
-        var c = 0
-        if (!BalgramConfig.isAnimUiBlur()) c++
-        if (BalgramConfig.isEffectDisableMsgReactions()) c++
-        if (BalgramConfig.isEffectDisableParticles()) c++
-        if (BalgramConfig.isEffectDisableAnimatedBg()) c++
-        if (BalgramConfig.isEffectDisableParallax()) c++
-        return c
-    }
-
-    private fun countAnimSubToggles(): Int {
-        var c = 0
-        if (BalgramConfig.isAnimScreenTransitions()) c++
-        if (BalgramConfig.isAnimMessageAppear()) c++
-        if (BalgramConfig.isAnimAutoplayMedia()) c++
-        if (BalgramConfig.isAnimSpringScroll()) c++
-        return c
-    }
 
     override fun onResume() {
         super.onResume()
@@ -67,7 +51,7 @@ class AnimationsPerformanceActivity : BaseFragment() {
     override fun createView(context: Context): View {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back)
         actionBar.setAllowOverlayTitle(true)
-        actionBar.setTitle("Графика и производительность")
+        actionBar.setTitle("Анимации и производительность")
         actionBar.setActionBarMenuOnItemClick(object : ActionBar.ActionBarMenuOnItemClick() {
             override fun onItemClick(id: Int) {
                 if (id == -1) finishFragment()
@@ -145,7 +129,7 @@ class AnimationsPerformanceActivity : BaseFragment() {
         })
         BalgramSettingsUi.addCardWithEdges(container, heroCard, topDp = 8f, bottomDp = 2f)
 
-        // 1. Анимации (accordion + locked speed chips)
+        // 1. Анимации (only unique balGram controls; locks dependent controls when OFF)
         container.addView(BalgramSettingsUi.createSectionHeader(context, "Анимации"))
         val animCard = BalgramSettingsUi.createCard(context)
 
@@ -153,17 +137,15 @@ class AnimationsPerformanceActivity : BaseFragment() {
         if (currentSpeed > 0) lastNonZeroSpeed = currentSpeed
         val animEnabled = currentSpeed != 0
 
-        lateinit var speedSection: LinearLayout
-        var animRowRef: BalgramSettingsUi.ExpandableSwitchRow? = null
-        val animRow = BalgramSettingsUi.createExpandableSwitchRow(
-            context = context,
-            title = "Анимации",
-            counterText = "${countAnimSubToggles()}/4",
-            checked = animEnabled,
-            expandedInitial = animsExpanded,
-            showDivider = true,
-            onExpandedChanged = { animsExpanded = it },
-            onCheckedChanged = { on ->
+        lateinit var animDependents: LinearLayout
+        animCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Анимации",
+                subtitle = "Скорость, физика и переходы экранов",
+                checked = animEnabled,
+                showDivider = true
+            ) { on ->
                 if (!on) {
                     val cur = BalgramConfig.getAnimSpeedPercent()
                     if (cur > 0) lastNonZeroSpeed = cur
@@ -172,64 +154,17 @@ class AnimationsPerformanceActivity : BaseFragment() {
                     BalgramConfig.setAnimSpeedPercent(lastNonZeroSpeed.takeIf { it > 0 } ?: 100)
                 }
                 PureGraphicsHelper.applyPerformanceAndGraphicsSettings(context, syncLiteMode = false)
-                BalgramSettingsUi.setSectionEnabled(speedSection, on)
+                BalgramSettingsUi.setSectionEnabled(animDependents, on)
             }
-        ) { body ->
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Переходы экранов",
-                    checked = BalgramConfig.isAnimScreenTransitions(),
-                    showDivider = true
-                ) {
-                    BalgramConfig.setAnimScreenTransitions(it)
-                    animRowRef?.updateCounter("${countAnimSubToggles()}/4")
-                }
-            )
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Появление сообщений",
-                    checked = BalgramConfig.isAnimMessageAppear(),
-                    showDivider = true
-                ) {
-                    BalgramConfig.setAnimMessageAppear(it)
-                    animRowRef?.updateCounter("${countAnimSubToggles()}/4")
-                }
-            )
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Автовоспроизведение медиа",
-                    subtitle = "Стикеры и эмодзи",
-                    checked = BalgramConfig.isAnimAutoplayMedia(),
-                    showDivider = true
-                ) {
-                    BalgramConfig.setAnimAutoplayMedia(it)
-                    PureGraphicsHelper.applyPerformanceAndGraphicsSettings(context, syncLiteMode = false)
-                    animRowRef?.updateCounter("${countAnimSubToggles()}/4")
-                }
-            )
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Пружинная прокрутка",
-                    checked = BalgramConfig.isAnimSpringScroll(),
-                    showDivider = false
-                ) {
-                    BalgramConfig.setAnimSpringScroll(it)
-                    animRowRef?.updateCounter("${countAnimSubToggles()}/4")
-                }
-            )
-        }
-        animRowRef = animRow
-        animCard.addView(animRow.root)
+        )
 
-        speedSection = LinearLayout(context).apply {
+        animDependents = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+
+        val speedSection = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(AndroidUtilities.dp(16f), AndroidUtilities.dp(11f), AndroidUtilities.dp(16f), AndroidUtilities.dp(12f))
         }
-        speedSection.addView(BalgramSettingsUi.createBodyText(context, "Скорость", 14f, BalgramSettingsUi.textSecondary()))
+        speedSection.addView(BalgramSettingsUi.createBodyText(context, "Скорость анимаций", 14f, BalgramSettingsUi.textSecondary()))
         val chipsRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -254,23 +189,22 @@ class AnimationsPerformanceActivity : BaseFragment() {
             )
         }
         speedSection.addView(chipsRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0f, 8f, 0f, 0f))
-        BalgramSettingsUi.setSectionEnabled(speedSection, animEnabled)
-        animCard.addView(speedSection)
-        animCard.addView(BalgramSettingsUi.createDivider(context, 16f))
+        animDependents.addView(speedSection)
+        animDependents.addView(BalgramSettingsUi.createDivider(context, 16f))
 
         // Spring physics toggle
-        val springRow = BalgramSettingsUi.createSwitchRow(
-            context = context,
-            title = "Пружинная физика",
-            subtitle = "SpringForce / Overshoot для панелей, переходов и прокрутки",
-            checked = BalgramConfig.isAnimSpringPhysics(),
-            showDivider = true
-        ) { on ->
-            BalgramConfig.setAnimSpringPhysics(on)
-            PureGraphicsHelper.applyPerformanceAndGraphicsSettings(context, syncLiteMode = false)
-        }
-        BalgramSettingsUi.setSectionEnabled(springRow, animEnabled)
-        animCard.addView(springRow)
+        animDependents.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Пружинная физика",
+                subtitle = "SpringForce / Overshoot для панелей, переходов и прокрутки",
+                checked = BalgramConfig.isAnimSpringPhysics(),
+                showDivider = true
+            ) { on ->
+                BalgramConfig.setAnimSpringPhysics(on)
+                PureGraphicsHelper.applyPerformanceAndGraphicsSettings(context, syncLiteMode = false)
+            }
+        )
 
         // Screen transition type selector (6 modes)
         val curTransition = BalgramConfig.getAnimTransitionType()
@@ -301,96 +235,27 @@ class AnimationsPerformanceActivity : BaseFragment() {
                 )
             }
         }
-        BalgramSettingsUi.setSectionEnabled(transitionGroup, animEnabled)
-        animCard.addView(transitionGroup)
+        animDependents.addView(transitionGroup)
+        BalgramSettingsUi.setSectionEnabled(animDependents, animEnabled)
+        animCard.addView(animDependents)
         BalgramSettingsUi.addCardWithEdges(container, animCard)
 
-        // 2. Эффекты (accordion with toggles to disable visual effects)
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Эффекты"))
-        val effectsCard = BalgramSettingsUi.createCard(context)
-        var effectsCounterRef: TextView? = null
-        val (effectsGroup, effectsCounterTv) = BalgramSettingsUi.createCollapsibleRow(
-            context = context,
-            title = "Отключение визуальных эффектов",
-            counterText = "${countDisabledEffects()}/5",
-            subtitle = "Снижает нагрузку на GPU и батарею",
-            expandedInitial = effectsExpanded,
-            showDivider = false,
-            onToggle = { effectsExpanded = it }
-        ) { body ->
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Отключить размытие (blur)",
-                    subtitle = "Эффект стекла и блюр на Android 12+",
-                    checked = !BalgramConfig.isAnimUiBlur(),
-                    showDivider = true
-                ) { disableBlur ->
-                    BalgramConfig.setAnimUiBlur(!disableBlur)
-                    PureGraphicsHelper.applyPerformanceAndGraphicsSettings(context, syncLiteMode = false)
-                    effectsCounterRef?.text = "${countDisabledEffects()}/5"
-                }
-            )
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Отключить эффекты сообщений и реакций",
-                    subtitle = "Анимации реакций и эмодзи в чате",
-                    checked = BalgramConfig.isEffectDisableMsgReactions(),
-                    showDivider = true
-                ) { on ->
-                    BalgramConfig.setEffectDisableMsgReactions(on)
-                    PureGraphicsHelper.applyPerformanceAndGraphicsSettings(context, syncLiteMode = false)
-                    effectsCounterRef?.text = "${countDisabledEffects()}/5"
-                }
-            )
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Отключить частицы",
-                    subtitle = "Спойлеры и эффект удаления сообщений",
-                    checked = BalgramConfig.isEffectDisableParticles(),
-                    showDivider = true
-                ) { on ->
-                    BalgramConfig.setEffectDisableParticles(on)
-                    PureGraphicsHelper.applyPerformanceAndGraphicsSettings(context, syncLiteMode = false)
-                    effectsCounterRef?.text = "${countDisabledEffects()}/5"
-                }
-            )
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Отключить анимированные фоны чатов",
-                    subtitle = "Статичная отрисовка обоев и градиентов",
-                    checked = BalgramConfig.isEffectDisableAnimatedBg(),
-                    showDivider = true
-                ) { on ->
-                    BalgramConfig.setEffectDisableAnimatedBg(on)
-                    PureGraphicsHelper.applyPerformanceAndGraphicsSettings(context, syncLiteMode = false)
-                    effectsCounterRef?.text = "${countDisabledEffects()}/5"
-                }
-            )
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Отключить параллакс обоев",
-                    subtitle = "Без реакции фона на наклон устройства",
-                    checked = BalgramConfig.isEffectDisableParallax(),
-                    showDivider = false
-                ) { on ->
-                    BalgramConfig.setEffectDisableParallax(on)
-                    PureGraphicsHelper.applyPerformanceAndGraphicsSettings(context, syncLiteMode = false)
-                    effectsCounterRef?.text = "${countDisabledEffects()}/5"
-                }
-            )
-        }
-        effectsCounterRef = effectsCounterTv
-        effectsCard.addView(effectsGroup)
-        BalgramSettingsUi.addCardWithEdges(container, effectsCard)
-
-        // 3. Графика
+        // 2. Графика (exclusive section corner radius & blur toggle)
         container.addView(BalgramSettingsUi.createSectionHeader(context, "Графика"))
         val gfxCard = BalgramSettingsUi.createCard(context)
+
+        gfxCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Отключение размытия (Blur)",
+                subtitle = "Отключает эффект стекла и блюр на Android 12+",
+                checked = !BalgramConfig.isAnimUiBlur(),
+                showDivider = true
+            ) { disableBlur ->
+                BalgramConfig.setAnimUiBlur(!disableBlur)
+                PureGraphicsHelper.applyPerformanceAndGraphicsSettings(context, syncLiteMode = false)
+            }
+        )
 
         val secRadiusDp = BalgramConfig.getSectionCornerRadiusDp()
         val (secRadiusRow, secRadiusVal) = BalgramSettingsUi.createSliderRow(
@@ -408,17 +273,16 @@ class AnimationsPerformanceActivity : BaseFragment() {
         }
         sectionRadiusValueText = secRadiusVal
         gfxCard.addView(secRadiusRow)
-        gfxCard.addView(BalgramSettingsUi.createDivider(context, 16f))
-
-        gfxCard.addView(
-            BalgramSettingsUi.createSwitchRow(
-                context = context,
-                title = "Единое скругление",
-                checked = BalgramConfig.isUnifiedCornerRadius(),
-                showDivider = false
-            ) { BalgramConfig.setUnifiedCornerRadius(it) }
-        )
         BalgramSettingsUi.addCardWithEdges(container, gfxCard)
+
+        container.addView(
+            BalgramSettingsUi.createHintText(
+                context,
+                "Анимация стикеров, эмодзи, частиц и автозапуск видео/GIF настраиваются в системном разделе «Энергосбережение».",
+                topDp = 6f,
+                bottomDp = 2f
+            )
+        )
 
         // 3. Класс производительности
         container.addView(BalgramSettingsUi.createSectionHeader(context, "Производительность"))

@@ -563,6 +563,15 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         listView.invalidate();
     }
 
+    private int lastPureSectionSig = -1;
+
+    private int computePureSectionSig() {
+        return (com.balgram.pure.ui.theme.PureSettingsStyleHelper.isUnifiedSettingsActive() ? 1 : 0)
+            | (com.balgram.pure.ui.theme.PureSettingsStyleHelper.shouldUseMinimalAccentIcons() ? 2 : 0)
+            | (com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSettingsPromoHelp() ? 4 : 0)
+            | (com.balgram.pure.config.BalgramConfig.getSectionCornerRadiusDp() << 4);
+    }
+
     private boolean actionBarVisible;
     private ValueAnimator actionBarVisibleAnimator;
     private float top() {
@@ -614,6 +623,14 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     @Override
     public void onResume() {
         super.onResume();
+        final int sig = computePureSectionSig();
+        if (lastPureSectionSig != -1 && lastPureSectionSig != sig && listView != null) {
+            listView.setSections();
+            listView.setSectionsDrawBackground(true);
+            listView.invalidateItemDecorations();
+            updateColors();
+        }
+        lastPureSectionSig = sig;
         if (listView.adapter != null) {
             listView.adapter.update(false);
         }
@@ -800,16 +817,26 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
+        final boolean purePillSections = com.balgram.pure.ui.theme.PureUiStyleHelper.isMinimalPill();
         items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_account, getString(R.string.SettingsAccount), getString(R.string.SettingsAccountInfo)));
         items.add(SettingCell.Factory.of(2, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, getString(R.string.SettingsChat), getString(R.string.SettingsChatInfo)));
         items.add(SettingCell.Factory.of(3, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, getString(R.string.SettingsPrivacySecurity), getString(R.string.SettingsPrivacySecurityInfo)));
         items.add(SettingCell.Factory.of(5, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.settings_sounds, getString(R.string.SettingsNotifications), getString(R.string.SettingsNotificationsInfo)));
+        if (purePillSections) {
+            items.add(UItem.asShadow(null));
+        }
         items.add(SettingCell.Factory.of(6, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom, R.drawable.settings_data, getString(R.string.SettingsData), getString(R.string.SettingsDataInfo)));
         items.add(SettingCell.Factory.of(7, IconBackgroundColors.BLUE_ALT.top, IconBackgroundColors.BLUE_ALT.bottom, R.drawable.settings_folders, getString(R.string.SettingsFolders), getString(R.string.SettingsFoldersInfo)));
         items.add(SettingCell.Factory.of(8, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_devices, getString(R.string.SettingsDevices), getString(R.string.SettingsDevicesInfo)));
+        if (purePillSections) {
+            items.add(UItem.asShadow(null));
+        }
         items.add(SettingCell.Factory.of(9, IconBackgroundColors.ORANGE_DEEP.top, IconBackgroundColors.ORANGE_DEEP.bottom, R.drawable.settings_power, getString(R.string.SettingsPowerSaving), getString(R.string.SettingsPowerSavingInfo)));
         items.add(SettingCell.Factory.of(10, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_language, getString(R.string.SettingsLanguage), LocaleController.getCurrentLanguageName()));
-        items.add(SettingCell.Factory.of(9901, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_data, "balGram Pure", com.balgram.pure.network.TgWsProxyManager.isActivelyRouting() ? "Прокси: включён" : "Оформление, приватность и сеть"));
+        if (purePillSections) {
+            items.add(UItem.asShadow(null));
+        }
+        items.add(SettingCell.Factory.of(9901, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.balgram_logo_mark, "balGram Pure", com.balgram.pure.ui.theme.PureSettingsStyleHelper.getBalgramRowSubtitle()));
 
         items.add(UItem.asShadow(null));
         if (!walletAbove && getMessagesController().config.walletAvailable.get()) {
@@ -818,7 +845,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
-        if (!getMessagesController().premiumFeaturesBlocked()) {
+        final boolean pureHidePromoHelp = com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSettingsPromoHelp();
+        if (!pureHidePromoHelp && !getMessagesController().premiumFeaturesBlocked()) {
             items.add(SettingCell.Factory.of(11, 0xFFB659FF, 0xFF617CFF, R.drawable.settings_premium, getString(R.string.TelegramPremium)));
         }
         if (getMessagesController().starsPurchaseAvailable()) {
@@ -832,19 +860,21 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(SettingCell.Factory.of(13, 0xFF1BA4ED, 0xFF1488E1, R.drawable.filled_gram_earnings, getString(R.string.GramEarnings), null, StarsIntroActivity.formatStarsAmount(tonBalance, 0.85f, ' ')));
         }
 
-        if (!getMessagesController().premiumFeaturesBlocked()) {
+        if (!pureHidePromoHelp && !getMessagesController().premiumFeaturesBlocked()) {
             items.add(SettingCell.Factory.of(15, 0xFFF45255, 0xFFDF3955, R.drawable.settings_business, getString(R.string.TelegramBusiness)));
         }
-        if (!getMessagesController().premiumPurchaseBlocked()) {
+        if (!pureHidePromoHelp && !getMessagesController().premiumPurchaseBlocked()) {
             items.add(SettingCell.Factory.of(16, 0xFFF38B31, 0xFFE26314, R.drawable.settings_gift, getString(R.string.SendAGift)));
         }
         if (items.get(items.size() - 1).viewType != UniversalAdapter.VIEW_TYPE_SHADOW)
             items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader(getString(R.string.SettingsHelp)));
-        items.add(SettingCell.Factory.of(17, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_ask, getString(R.string.AskAQuestion)));
-        items.add(SettingCell.Factory.of(18, IconBackgroundColors.BLUE_LIGHT.top, IconBackgroundColors.BLUE_LIGHT.bottom, R.drawable.settings_faq, getString(R.string.TelegramFAQ)));
-        items.add(SettingCell.Factory.of(23, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_features, getString(R.string.TelegramFeatures)));
+        if (!pureHidePromoHelp) {
+            items.add(SettingCell.Factory.of(17, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_ask, getString(R.string.AskAQuestion)));
+            items.add(SettingCell.Factory.of(18, IconBackgroundColors.BLUE_LIGHT.top, IconBackgroundColors.BLUE_LIGHT.bottom, R.drawable.settings_faq, getString(R.string.TelegramFAQ)));
+            items.add(SettingCell.Factory.of(23, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_features, getString(R.string.TelegramFeatures)));
+        }
         items.add(SettingCell.Factory.of(19, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_policy, getString(R.string.PrivacyPolicy)));
 
         if (BuildVars.LOGS_ENABLED || BuildVars.DEBUG_PRIVATE_VERSION) {
@@ -1304,7 +1334,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
             subtitleView = new TextView(context);
             subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-            textLayout.addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 4, 0, 0));
+            subtitleView.setMaxLines(1);
+            subtitleView.setEllipsize(TextUtils.TruncateAt.END);
+            textLayout.addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 3, 0, 0));
 
             valueView = new TextView(context);
             valueView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
@@ -1320,14 +1352,18 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             updateColors();
         }
 
+        private int itemId;
+
+        public void setItemId(int id) {
+            this.itemId = id;
+        }
+
         @Override
         public void updateColors() {
-            titleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
-            subtitleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
-            valueView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, resourcesProvider));
-            iconBackground.setDrawBorder(hasBackground && (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()));
+            com.balgram.pure.ui.theme.PureSettingsStyleHelper.applySettingsCellTextStyle(titleView, subtitleView, valueView, itemId == 9901, resourcesProvider);
+            iconBackground.setDrawBorder(hasBackground && !com.balgram.pure.ui.theme.PureSettingsStyleHelper.shouldUseMinimalAccentIcons() && (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()));
             if (com.balgram.pure.ui.theme.PureUiStyleHelper.shouldDisableSettingCellIconBackground()) {
-                iconView.setColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider), PorterDuff.Mode.SRC_IN);
+                iconView.setColorFilter(itemId == 9901 ? com.balgram.pure.ui.theme.PureThemeManager.getEffectiveAccentColor() : Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider), PorterDuff.Mode.SRC_IN);
             }
         }
         @Override
@@ -1345,20 +1381,20 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             CharSequence subtitle,
             CharSequence value
         ) {
-            hasBackground = !com.balgram.pure.ui.theme.PureUiStyleHelper.shouldDisableSettingCellIconBackground() && (iconColorTop != 0 || iconColorBottom != 0);
+            final boolean isBalgramRow = itemId == 9901;
+            final boolean customIcon = com.balgram.pure.ui.theme.PureSettingsStyleHelper.applySettingsCellIconStyle(iconLayout, iconView, icon, isBalgramRow, resourcesProvider);
+            hasBackground = !customIcon && (iconColorTop != 0 || iconColorBottom != 0);
             iconLayout.setVisibility(icon != 0 ? View.VISIBLE : View.GONE);
             titleView.setTranslationX(icon == 0 ? dp(2) : 0);
             subtitleView.setTranslationX(icon == 0 ? dp(2) : 0);
 
-            if (com.balgram.pure.ui.theme.PureUiStyleHelper.shouldDisableSettingCellIconBackground()) {
-                iconLayout.setBackground(null);
-                iconView.setColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider), PorterDuff.Mode.SRC_IN);
-            } else {
+            if (!customIcon) {
+                iconView.setPadding(0, 0, 0, 0);
                 iconLayout.setBackground(iconBackground);
                 iconView.clearColorFilter();
                 iconBackground.setColor(iconColorTop, iconColorBottom);
+                iconView.setImageResource(icon);
             }
-            iconView.setImageResource(icon);
             titleView.setText(title);
             subtitleView.setVisibility((twoLines = !TextUtils.isEmpty(subtitle)) ? View.VISIBLE : View.GONE);
             subtitleView.setText(subtitle);
@@ -1441,7 +1477,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             public void bindView(View view, UItem item, boolean divider, UniversalAdapter adapter, UniversalRecyclerView listView) {
                 int iconColorTop    = (int) item.longValue;
                 int iconColorBottom = (int) (item.longValue >>> 32);
-                ((SettingCell) view).set(
+                final SettingCell cell = (SettingCell) view;
+                cell.setItemId(item.id);
+                cell.set(
                     iconColorTop, iconColorBottom, item.iconResId,
                     item.text,
                     item.subtext,

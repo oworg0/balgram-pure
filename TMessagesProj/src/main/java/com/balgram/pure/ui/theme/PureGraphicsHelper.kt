@@ -376,8 +376,7 @@ object PureGraphicsHelper {
         BalgramConfig.isAnimSpringScroll() || BalgramConfig.isAnimSpringPhysics()
 
     @JvmStatic
-    fun isWallpaperParallaxAllowed(): Boolean =
-        !BalgramConfig.isInitialized() || !BalgramConfig.isEffectDisableParallax()
+    fun isWallpaperParallaxAllowed(): Boolean = true
 
     @JvmStatic
     fun getTransitionInterpolator(fallback: android.view.animation.Interpolator): android.view.animation.Interpolator =
@@ -437,18 +436,6 @@ object PureGraphicsHelper {
         if (!BalgramConfig.isAnimUiBlur()) {
             result = result and LiteMode.FLAG_CHAT_BLUR.inv()
             result = result and LiteMode.FLAG_LIQUID_GLASS.inv()
-        }
-        if (!BalgramConfig.isAnimAutoplayMedia()) {
-            result = result and (LiteMode.FLAGS_ANIMATED_STICKERS or LiteMode.FLAGS_ANIMATED_EMOJI).inv()
-        }
-        if (BalgramConfig.isEffectDisableMsgReactions()) {
-            result = result and (LiteMode.FLAG_ANIMATED_EMOJI_REACTIONS or LiteMode.FLAG_ANIMATED_EMOJI_CHAT).inv()
-        }
-        if (BalgramConfig.isEffectDisableParticles()) {
-            result = result and (LiteMode.FLAG_PARTICLES or LiteMode.FLAG_CHAT_SPOILER or LiteMode.FLAG_CHAT_THANOS).inv()
-        }
-        if (BalgramConfig.isEffectDisableAnimatedBg()) {
-            result = result and LiteMode.FLAG_CHAT_BACKGROUND.inv()
         }
         return result
     }

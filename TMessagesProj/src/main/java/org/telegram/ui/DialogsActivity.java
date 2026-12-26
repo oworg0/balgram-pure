@@ -504,6 +504,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private ViewPage[] viewPages;
     private ActionBarMenuItem passcodeItem;
     private ActionBarMenuItem downloadsItem;
+    private ActionBarMenuItem balgramQuickItem;
+    private ActionBarMenuItem pureThemeToggleItem;
     private DownloadProgressIcon downloadProgressIcon;
     private boolean downloadsItemVisible;
     public ActionBarMenuItem searchItem;
@@ -2172,7 +2174,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         private void updatePullState() {
-            parentPage.archivePullViewState = SharedConfig.archiveHidden ? ARCHIVE_ITEM_STATE_HIDDEN : ARCHIVE_ITEM_STATE_PINNED;
+            parentPage.archivePullViewState = (SharedConfig.archiveHidden || com.balgram.pure.utils.BalgramTweaksHelper.shouldHideArchive()) ? ARCHIVE_ITEM_STATE_HIDDEN : ARCHIVE_ITEM_STATE_PINNED;
             if (parentPage.pullForegroundDrawable != null) {
                 parentPage.pullForegroundDrawable.setWillDraw(parentPage.archivePullViewState != ARCHIVE_ITEM_STATE_PINNED);
             }
@@ -2244,7 +2246,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
             }
             boolean result = super.onTouchEvent(e);
-            if (parentPage.dialogsType == DIALOGS_TYPE_DEFAULT && (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) && parentPage.archivePullViewState == ARCHIVE_ITEM_STATE_HIDDEN && hasHiddenArchive()) {
+            if (parentPage.dialogsType == DIALOGS_TYPE_DEFAULT && (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) && parentPage.archivePullViewState == ARCHIVE_ITEM_STATE_HIDDEN && hasHiddenArchive() && com.balgram.pure.utils.BalgramTweaksHelper.isOpenArchiveOnPull()) {
                 LinearLayoutManager layoutManager = (LinearLayoutManager) getLayoutManager();
                 int currentPosition = layoutManager.findFirstVisibleItemPosition();
                 if (currentPosition == 0) {
@@ -2453,7 +2455,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         }
                     }
                     swipeFolderBack = false;
-                    swipingFolder = (canSwipeBack && !DialogObject.isFolderDialogId(dialogCell.getDialogId())) || (SharedConfig.archiveHidden && DialogObject.isFolderDialogId(dialogCell.getDialogId()));
+                    swipingFolder = (canSwipeBack && !DialogObject.isFolderDialogId(dialogCell.getDialogId())) || (!com.balgram.pure.utils.BalgramTweaksHelper.isDisableUnarchiveSwipe() && SharedConfig.archiveHidden && DialogObject.isFolderDialogId(dialogCell.getDialogId()));
                     dialogCell.setSliding(true);
                     return makeMovementFlags(0, ItemTouchHelper.LEFT);
                 }
@@ -3214,6 +3216,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             passcodeItem = menu.addItem(1, R.drawable.outline_header_lock_24);
             passcodeItem.setContentDescription(getString(R.string.AccDescrPasscodeLock));
 
+            boolean pureIsDark = com.balgram.pure.ui.theme.PureThemeManager.isDarkThemeOverride() != null ? com.balgram.pure.ui.theme.PureThemeManager.isDarkThemeOverride() : Theme.isCurrentThemeDark();
+            pureThemeToggleItem = menu.addItem(9902, pureIsDark ? R.drawable.ic_balgram_sun : R.drawable.ic_balgram_moon);
+            pureThemeToggleItem.setContentDescription("Переключить тему");
+            balgramQuickItem = menu.addItem(9901, R.drawable.balgram_logo_mark);
+            balgramQuickItem.getIconView().setScaleType(ImageView.ScaleType.FIT_CENTER);
+            balgramQuickItem.getIconView().setPadding(dp(12), dp(12), dp(12), dp(12));
+            balgramQuickItem.setContentDescription("balGram Pure");
+            checkUi_balgramHeaderItems();
+
             downloadsItem = menu.addItem(3, new ColorDrawable(Color.TRANSPARENT));
             downloadsItem.addView(downloadProgressIcon = new DownloadProgressIcon(currentAccount, context));
             downloadsItem.setContentDescription(getString(R.string.DownloadsTabs));
@@ -3874,6 +3885,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     ((LaunchActivity) getParentActivity()).showPasscodeActivity(false, true, position[0] + passcodeItem.getMeasuredWidth() / 2, position[1] + passcodeItem.getMeasuredHeight() / 2, () -> passcodeItem.setAlpha(1.0f), () -> passcodeItem.setAlpha(0.0f));
                     getNotificationsController().showNotifications();
                     checkUi_itemPasscodeVisibility();
+                } else if (id == 9901) {
+                    presentFragment(new com.balgram.pure.ui.BalgramPureSettingsActivity());
+                } else if (id == 9902) {
+                    boolean curDark = com.balgram.pure.ui.theme.PureThemeManager.isDarkThemeOverride() != null ? com.balgram.pure.ui.theme.PureThemeManager.isDarkThemeOverride() : Theme.isCurrentThemeDark();
+                    com.balgram.pure.config.BalgramConfig.setPureThemeMode(curDark ? com.balgram.pure.config.BalgramConfig.PureThemeMode.WHITE : com.balgram.pure.config.BalgramConfig.PureThemeMode.BLACK);
+                    com.balgram.pure.ui.theme.PureThemeManager.applyChanges(getParentActivity(), false);
+                    checkUi_balgramHeaderItems();
                 } else if (id == 3) {
                     showSearch(true, true, true);
                     fragmentSearchFieldWatcher.toggleSearch(true);
@@ -4570,7 +4588,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
             });
 
-            viewPage.archivePullViewState = SharedConfig.archiveHidden ? ARCHIVE_ITEM_STATE_HIDDEN : ARCHIVE_ITEM_STATE_PINNED;
+            viewPage.archivePullViewState = (SharedConfig.archiveHidden || com.balgram.pure.utils.BalgramTweaksHelper.shouldHideArchive()) ? ARCHIVE_ITEM_STATE_HIDDEN : ARCHIVE_ITEM_STATE_PINNED;
             if (viewPage.pullForegroundDrawable == null && folderId == 0 && communityId == 0) {
                 viewPage.pullForegroundDrawable = new PullForegroundDrawable(LocaleController.getString(R.string.AccSwipeForArchive), LocaleController.getString(R.string.AccReleaseForArchive)) {
                     @Override
@@ -5325,12 +5343,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 actionBar.setBackButtonDrawable(new MenuDrawable());
                 actionBar.getTitlesContainer().setTranslationX(0);
                 com.balgram.pure.ui.theme.PureUiStyleHelper.applyActionBarStyle(actionBar);
-                if (searchItem != null && isSupportSearch()) {
-                    searchItem.setVisibility(View.VISIBLE);
-                    searchItem.setAlpha(1f);
-                }
             } else {
                 actionBar.getTitlesContainer().setTranslationX(dp(4));
+            }
+            if (com.balgram.pure.ui.theme.PureUiStyleHelper.shouldHideFloatingSearchField() && searchItem != null && isSupportSearch()) {
+                searchItem.setVisibility(View.VISIBLE);
+                searchItem.setAlpha(1f);
             }
             ThemeBind.actionBarTitleColor(actionBar, Theme.key_telegram_color_dialogsLogo, getResourceProvider());
         }
@@ -7088,8 +7106,18 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 if (!searching && (actionBar == null || !actionBar.isActionModeShowed())) {
                     com.balgram.pure.ui.theme.ClassicDrawerHelper.restoreHamburgerButton(actionBar);
                 }
-                checkUi_searchFieldVisibility();
-                checkUi_itemSearchVisibility();
+            }
+            checkUi_searchFieldVisibility();
+            checkUi_itemSearchVisibility();
+            checkUi_balgramHeaderItems();
+            if (viewPages != null && viewPages.length > 0 && viewPages[0] != null && folderId == 0 && viewPages[0].dialogsType == DIALOGS_TYPE_DEFAULT) {
+                final boolean pureHideArch = SharedConfig.archiveHidden || com.balgram.pure.utils.BalgramTweaksHelper.shouldHideArchive();
+                if (pureHideArch && viewPages[0].archivePullViewState == ARCHIVE_ITEM_STATE_PINNED) {
+                    viewPages[0].archivePullViewState = ARCHIVE_ITEM_STATE_HIDDEN;
+                    if (viewPages[0].pullForegroundDrawable != null) {
+                        viewPages[0].pullForegroundDrawable.setWillDraw(true);
+                    }
+                }
             }
         }
         listViewTick();
@@ -8961,13 +8989,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void updateFloatingButtonVisibility(boolean animated) {
-        final boolean isVisible = !com.balgram.pure.ui.theme.PureGraphicsHelper.shouldHideFabButton() && !(onlySelect && initialDialogsType != 10 || folderId != 0 || communityId != 0 || inPreviewMode || (searching && !onlySelect) || floatingButtonHidden);
+        final boolean baseVisible = !(onlySelect && initialDialogsType != 10 || folderId != 0 || communityId != 0 || inPreviewMode || (searching && !onlySelect) || floatingButtonHidden);
 
         if (floatingButton3 != null) {
-            floatingButton3.setButtonVisible(isVisible, animated);
+            floatingButton3.setButtonVisible(baseVisible && !com.balgram.pure.ui.theme.PureGraphicsHelper.shouldHideFabButton(), animated);
         }
         if (floatingButtonStories != null) {
-            floatingButtonStories.setButtonVisible(isVisible, animated);
+            floatingButtonStories.setButtonVisible(baseVisible && !com.balgram.pure.utils.BalgramTweaksHelper.shouldHideMainCameraButton(), animated);
         }
     }
 
@@ -8980,9 +9008,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             floatingButton3.setTranslationY(baseTranslationY);
         }
         if (floatingButtonStories != null) {
-            floatingButtonStories.setTranslationY(baseTranslationY - dp(52));
+            final float camOffset = com.balgram.pure.ui.theme.PureGraphicsHelper.shouldHideFabButton() ? 0 : dp(52);
+            floatingButtonStories.setTranslationY(baseTranslationY - camOffset);
             if (storyHint != null) {
-                storyHint.setTranslationY(baseTranslationY - dp(52));
+                storyHint.setTranslationY(baseTranslationY - camOffset);
             }
         }
     }
@@ -14164,6 +14193,23 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         FragmentFloatingButton.setAnimatedVisibility(speedItem, factor);
     }
 
+    private void checkUi_balgramHeaderItems() {
+        final float searchInv = 1f - animatorSearchVisible.getFloatValue();
+        final float rightInv = 1f - getRightSlidingProgress();
+        final float doneInv = 1f - animatorDoneButtonVisible.getFloatValue();
+        final float baseFactor = searchInv * rightInv * doneInv;
+        if (balgramQuickItem != null) {
+            final boolean show = com.balgram.pure.utils.BalgramTweaksHelper.shouldShowQuickBalgramButton();
+            FragmentFloatingButton.setAnimatedVisibility(balgramQuickItem, show ? baseFactor : 0f);
+        }
+        if (pureThemeToggleItem != null) {
+            final boolean show = com.balgram.pure.utils.BalgramTweaksHelper.shouldShowHeaderThemeToggle();
+            final boolean curDark = com.balgram.pure.ui.theme.PureThemeManager.isDarkThemeOverride() != null ? com.balgram.pure.ui.theme.PureThemeManager.isDarkThemeOverride() : Theme.isCurrentThemeDark();
+            pureThemeToggleItem.setIcon(curDark ? R.drawable.ic_balgram_sun : R.drawable.ic_balgram_moon);
+            FragmentFloatingButton.setAnimatedVisibility(pureThemeToggleItem, show ? baseFactor : 0f);
+        }
+    }
+
     private void checkUi_itemSearchVisibility() {
         final float factor0 = isSupportSearch() ? 1 : 0;
         final float factor1 = com.balgram.pure.ui.theme.PureUiStyleHelper.shouldHideFloatingSearchField()
@@ -14173,6 +14219,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final float factor3 = 1f - animatorDoneButtonVisible.getFloatValue();
         final float factor = factor0 * factor1 * factor2 * factor3;
         FragmentFloatingButton.setAnimatedVisibility(searchItem, factor);
+        checkUi_balgramHeaderItems();
         if (dialogStoriesCell != null) {
             dialogStoriesCell.invalidate();
         }

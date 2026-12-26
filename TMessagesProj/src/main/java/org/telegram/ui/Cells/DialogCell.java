@@ -3928,7 +3928,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         }
 
         boolean needInvalidate = false;
-        com.balgram.pure.ui.theme.PureUiStyleHelper.drawDialogCardBackground(canvas, getMeasuredWidth(), getMeasuredHeight());
+        if (!(getParent() instanceof ProfileChannelCell)) {
+            com.balgram.pure.ui.theme.PureUiStyleHelper.drawDialogCardBackground(canvas, getMeasuredWidth(), getMeasuredHeight());
+        }
 
         if (drawArchive && (currentDialogFolderId != 0 || isTopic && forumTopic != null && forumTopic.id == 1) && archivedChatsDrawable != null && archivedChatsDrawable.outProgress == 0.0f && translationX == 0.0f) {
             canvas.save();
@@ -4560,7 +4562,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         nameLeft - dp(2),
                         y + dp(17 - 1)
                     );
-                    botVerification.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
+                    botVerification.setColor(com.balgram.pure.ui.theme.PureNicknameBadgeDrawable.resolveBotVerificationColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider)));
                     botVerification.draw(canvas);
                 }
             }

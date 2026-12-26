@@ -444,6 +444,18 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
     }
 
     public static Quality getSavedQuality(ArrayList<Quality> qualities, MessageObject messageObject) {
+        if (com.balgram.pure.utils.BalgramTweaksHelper.isPreferOriginalQuality() && qualities != null && !qualities.isEmpty()) {
+            Quality best = null;
+            long bestPixels = -1;
+            for (Quality q : qualities) {
+                long px = (long) q.width * (long) q.height;
+                if (px > bestPixels) {
+                    bestPixels = px;
+                    best = q;
+                }
+            }
+            if (best != null) return best;
+        }
         if (messageObject == null) return null;
         return getSavedQuality(qualities, messageObject.getDialogId(), messageObject.getId());
     }

@@ -56,6 +56,44 @@ object MessageMenuHelper {
         if (BalgramConfig.isInitialized()) BalgramConfig.isMsgMenuLiftMessage() else true
 
     @JvmStatic
+    fun shouldBlurBehind(): Boolean {
+        if (!BalgramConfig.isInitialized()) return true
+        if (!BalgramConfig.isAnimUiBlur()) return false
+        return getMenuStyle() == MessageMenuStyle.GLASS || shouldLiftMessage()
+    }
+
+    /**
+     * Adjusts popup Y so the lifted message bubble stays clearly visible above (or below)
+     * the context menu instead of having the menu cover the selected text.
+     */
+    @JvmStatic
+    fun computeLiftedPopupY(
+        listY: Float,
+        cellTop: Int,
+        cellHeight: Int,
+        popupTotalHeight: Int,
+        minY: Int,
+        maxY: Int,
+        fallbackY: Int
+    ): Int {
+        if (!shouldLiftMessage()) return fallbackY
+        val gap = AndroidUtilities.dp(10f)
+        val cellScreenTop = (listY + cellTop).toInt()
+        val cellScreenBottom = cellScreenTop + cellHeight
+        // Prefer placing menu cleanly below the lifted message bubble
+        val belowY = cellScreenBottom + gap
+        if (belowY <= maxY) {
+            return belowY.coerceAtLeast(minY)
+        }
+        // Otherwise place menu cleanly above the lifted message bubble
+        val aboveY = cellScreenTop - popupTotalHeight - gap
+        if (aboveY >= minY) {
+            return aboveY.coerceAtMost(maxY)
+        }
+        return fallbackY
+    }
+
+    @JvmStatic
     fun getMenuStyle(): MessageMenuStyle =
         if (BalgramConfig.isInitialized()) BalgramConfig.getMessageMenuStyle() else MessageMenuStyle.GLASS
 
@@ -78,6 +116,9 @@ object MessageMenuHelper {
 
         val showSave = BalgramConfig.isMsgMenuSave()
         val showReport = BalgramConfig.isMsgMenuReport()
+        val showTranslate = BalgramConfig.isMsgMenuTranslate()
+        val showPin = BalgramConfig.isMsgMenuPin()
+        val showCopyLink = BalgramConfig.isMsgMenuCopyLink()
 
         var i = options.size - 1
         while (i >= 0) {
@@ -89,7 +130,9 @@ object MessageMenuHelper {
                 )) || (!showReport && (
                 opt == ChatActivity.OPTION_REPORT_CHAT ||
                     opt == ChatActivity.OPTION_REPORT_AD
-                ))
+                )) || (!showTranslate && opt == ChatActivity.OPTION_TRANSLATE) ||
+                (!showPin && opt == ChatActivity.OPTION_PIN) ||
+                (!showCopyLink && opt == ChatActivity.OPTION_COPY_LINK)
             if (remove) {
                 options.removeAt(i)
                 items.removeAt(i)
@@ -98,12 +141,21 @@ object MessageMenuHelper {
             i--
         }
 
-        // Remove stock history/info items if turned off in Message Menu settings
+        // Remove stock history/info/AI/speech items if turned off in Message Menu settings
         if (!BalgramConfig.isMsgMenuHistory()) {
             removeOption(ChatActivity.OPTION_AYU_EDIT_HISTORY, icons, items, options)
         }
         if (!BalgramConfig.isMsgMenuDetails()) {
             removeOption(ChatActivity.OPTION_AYU_INFO, icons, items, options)
+        }
+        if (!BalgramConfig.isMsgMenuTts()) {
+            removeOption(ChatActivity.OPTION_BALGRAM_TTS, icons, items, options)
+        }
+        if (!BalgramConfig.isMsgMenuStt()) {
+            removeOption(ChatActivity.OPTION_BALGRAM_STT, icons, items, options)
+        }
+        if (!BalgramConfig.isMsgMenuAi()) {
+            removeOption(ChatActivity.OPTION_BALGRAM_AI, icons, items, options)
         }
 
         val isPhoto = selectedObject.messageOwner?.media?.photo != null &&
@@ -204,17 +256,29 @@ object MessageMenuHelper {
     fun applyPopupStyle(popupLayout: ActionBarPopupWindow.ActionBarPopupWindowLayout) {
         if (!BalgramConfig.isInitialized()) return
         val style = getMenuStyle()
-        if (style == MessageMenuStyle.GLASS) return // keep stock blurred glass
-
         val isDark = BalgramSettingsUi.isDark()
-        val bgColor = when (style) {
-            MessageMenuStyle.CLASSIC -> if (isDark) 0xFF1E1E22.toInt() else 0xFFFFFFFF.toInt()
-            MessageMenuStyle.COMPACT -> if (isDark) 0xFF19191D.toInt() else 0xFFFFFFFF.toInt()
-            MessageMenuStyle.GLASS -> return
+        when (style) {
+            MessageMenuStyle.GLASS -> {
+                val baseSurface = if (isDark) 0xFF1D2220.toInt() else 0xFFFFFFFF.toInt()
+                val bgColor = PureThemePalette.withAlpha(baseSurface, if (isDark) 0xCC else 0xD8)
+                val strokeColor = PureThemePalette.withAlpha(
+                    if (isDark) Color.WHITE else Color.BLACK,
+                    if (isDark) 0x26 else 0x12
+                )
+                popupLayout.background = PureDrawableFactory.createStrokeRoundedRect(bgColor, strokeColor, 0.9f, 18f)
+                popupLayout.elevation = AndroidUtilities.dp(10f).toFloat()
+            }
+            MessageMenuStyle.CLASSIC -> {
+                val bgColor = if (isDark) 0xFF1E1E22.toInt() else 0xFFFFFFFF.toInt()
+                popupLayout.background = PureDrawableFactory.createRoundedRect(bgColor, 12f)
+                popupLayout.elevation = AndroidUtilities.dp(8f).toFloat()
+            }
+            MessageMenuStyle.COMPACT -> {
+                val bgColor = if (isDark) 0xFF19191D.toInt() else 0xFFFFFFFF.toInt()
+                popupLayout.background = PureDrawableFactory.createRoundedRect(bgColor, 14f)
+                popupLayout.elevation = AndroidUtilities.dp(8f).toFloat()
+            }
         }
-        val radius = if (style == MessageMenuStyle.COMPACT) 14f else 12f
-        popupLayout.background = PureDrawableFactory.createRoundedRect(bgColor, radius)
-        popupLayout.elevation = AndroidUtilities.dp(8f).toFloat()
     }
 
     @JvmStatic
@@ -226,6 +290,10 @@ object MessageMenuHelper {
         }
     }
 
+    /**
+     * Compact icon-only bottom capsule for Reply / Delete / Copy / Forward
+     * (no truncated text labels like "Копир." / "Пересл.").
+     */
     @JvmStatic
     fun buildGroupedActionsBar(
         context: Context,
@@ -237,53 +305,58 @@ object MessageMenuHelper {
         val isDark = BalgramSettingsUi.isDark()
         val surface = when (style) {
             MessageMenuStyle.GLASS -> PureThemePalette.withAlpha(
-                if (isDark) 0xFF202024.toInt() else 0xFFFFFFFF.toInt(),
-                if (isDark) 0xDC else 0xE2
+                if (isDark) 0xFF1D2220.toInt() else 0xFFFFFFFF.toInt(),
+                if (isDark) 0xCC else 0xD8
             )
             MessageMenuStyle.CLASSIC -> if (isDark) 0xFF1E1E22.toInt() else 0xFFFFFFFF.toInt()
             MessageMenuStyle.COMPACT -> if (isDark) 0xFF19191D.toInt() else 0xFFFFFFFF.toInt()
         }
-        val accent = BalgramSettingsUi.accentColor()
+        val stroke = if (style == MessageMenuStyle.GLASS) {
+            PureThemePalette.withAlpha(if (isDark) Color.WHITE else Color.BLACK, if (isDark) 0x26 else 0x12)
+        } else {
+            0
+        }
         val textColor = BalgramSettingsUi.textPrimary()
         val dangerColor = BalgramSettingsUi.dangerColor()
+        val radiusDp = 24f
 
         val bar = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            background = PureDrawableFactory.createRoundedRect(surface, 16f)
-            elevation = AndroidUtilities.dp(8f).toFloat()
-            val pad = AndroidUtilities.dp(if (style == MessageMenuStyle.COMPACT) 4f else 6f)
-            setPadding(pad, pad, pad, pad)
+            background = if (stroke != 0) {
+                PureDrawableFactory.createStrokeRoundedRect(surface, stroke, 0.9f, radiusDp)
+            } else {
+                PureDrawableFactory.createPill(surface, radiusDp)
+            }
+            elevation = AndroidUtilities.dp(10f).toFloat()
+            val padH = AndroidUtilities.dp(8f)
+            val padV = AndroidUtilities.dp(if (style == MessageMenuStyle.COMPACT) 4f else 5f)
+            setPadding(padH, padV, padH, padV)
         }
+        val ripple = Theme.createSelectorDrawable(
+            PureThemePalette.withAlpha(if (isDark) Color.WHITE else Color.BLACK, 0x1F),
+            Theme.RIPPLE_MASK_CIRCLE_20DP
+        )
         for (a in actions) {
-            val fg = if (a.isDanger) dangerColor else textColor
-            val iconTint = if (a.isDanger) dangerColor else accent
-            val btn = LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                background = BalgramSettingsUi.createRowRipple()
+            val iconTint = if (a.isDanger) dangerColor else textColor
+            val btn = ImageView(context).apply {
+                setImageResource(a.iconRes)
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+                setColorFilter(iconTint)
+                contentDescription = when (a.option) {
+                    ChatActivity.OPTION_REPLY -> "Ответить"
+                    ChatActivity.OPTION_DELETE -> "Удалить"
+                    ChatActivity.OPTION_COPY -> "Копировать"
+                    ChatActivity.OPTION_FORWARD -> "Переслать"
+                    else -> a.label
+                }
+                background = ripple.constantState?.newDrawable()?.mutate() ?: BalgramSettingsUi.createRowRipple()
                 isClickable = true
                 isFocusable = true
-                setPadding(AndroidUtilities.dp(8f), AndroidUtilities.dp(6f), AndroidUtilities.dp(8f), AndroidUtilities.dp(6f))
+                setPadding(AndroidUtilities.dp(10f), AndroidUtilities.dp(10f), AndroidUtilities.dp(10f), AndroidUtilities.dp(10f))
                 setOnClickListener { onClick(a.option) }
-
-                addView(ImageView(context).apply {
-                    setImageResource(a.iconRes)
-                    scaleType = ImageView.ScaleType.CENTER_INSIDE
-                    setColorFilter(iconTint)
-                }, LinearLayout.LayoutParams(AndroidUtilities.dp(20f), AndroidUtilities.dp(20f)))
-
-                addView(TextView(context).apply {
-                    text = a.label
-                    setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f)
-                    setTextColor(fg)
-                    maxLines = 1
-                }, LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = AndroidUtilities.dp(2f) })
             }
-            bar.addView(btn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            bar.addView(btn, LinearLayout.LayoutParams(0, AndroidUtilities.dp(42f), 1f))
         }
         return bar
     }

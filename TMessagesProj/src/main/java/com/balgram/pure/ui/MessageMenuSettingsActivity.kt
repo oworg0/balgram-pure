@@ -183,6 +183,24 @@ class MessageMenuSettingsActivity : BaseFragment() {
             entries.add(Triple(R.drawable.msg_copy, "Копировать", textColor))
             entries.add(Triple(R.drawable.msg_forward, "Переслать", textColor))
         }
+        if (BalgramConfig.isMsgMenuPin()) {
+            entries.add(Triple(R.drawable.msg_pin, "Закрепить", textColor))
+        }
+        if (BalgramConfig.isMsgMenuTranslate()) {
+            entries.add(Triple(R.drawable.msg_translate, "Перевести", textColor))
+        }
+        if (BalgramConfig.isMsgMenuCopyLink()) {
+            entries.add(Triple(R.drawable.msg_link, "Копировать ссылку", textColor))
+        }
+        if (BalgramConfig.isMsgMenuAi()) {
+            entries.add(Triple(R.drawable.input_ai_star, "Спросить AI", textColor))
+        }
+        if (BalgramConfig.isMsgMenuStt()) {
+            entries.add(Triple(R.drawable.msg_filled_data_voice, "Расшифровать (STT)", textColor))
+        }
+        if (BalgramConfig.isMsgMenuTts()) {
+            entries.add(Triple(R.drawable.msg_voice_speaker, "Озвучить (TTS)", textColor))
+        }
         if (BalgramConfig.isMsgMenuCopyPhoto()) {
             entries.add(Triple(R.drawable.msg_photos, "Копировать фото", textColor))
         }
@@ -245,45 +263,32 @@ class MessageMenuSettingsActivity : BaseFragment() {
         }
         col.addView(menuCard, LayoutHelper.createLinear(224, LayoutHelper.WRAP_CONTENT, Gravity.START))
 
-        // 4. Bottom grouped quick-actions pill (Ответить, Удалить, Копировать, Переслать)
+        // 4. Bottom grouped quick-actions capsule (clean centered icons, no truncated text)
         if (grouped) {
             val pill = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
                 background = if (menuStroke != 0) {
-                    PureDrawableFactory.createStrokeRoundedRect(surfaceColor, menuStroke, 1f, 16f)
+                    PureDrawableFactory.createStrokeRoundedRect(surfaceColor, menuStroke, 1f, 22f)
                 } else {
-                    PureDrawableFactory.createRoundedRect(surfaceColor, 16f)
+                    PureDrawableFactory.createPill(surfaceColor, 22f)
                 }
                 elevation = AndroidUtilities.dp(8f).toFloat()
-                setPadding(AndroidUtilities.dp(6f), AndroidUtilities.dp(6f), AndroidUtilities.dp(6f), AndroidUtilities.dp(6f))
+                setPadding(AndroidUtilities.dp(8f), AndroidUtilities.dp(6f), AndroidUtilities.dp(8f), AndroidUtilities.dp(6f))
             }
             val quick = listOf(
-                Triple(R.drawable.menu_reply, "Ответить", textColor),
-                Triple(R.drawable.msg_delete, "Удалить", BalgramSettingsUi.dangerColor()),
-                Triple(R.drawable.msg_copy, "Копир.", textColor),
-                Triple(R.drawable.msg_forward, "Пересл.", textColor)
+                R.drawable.menu_reply to textColor,
+                R.drawable.msg_delete to BalgramSettingsUi.dangerColor(),
+                R.drawable.msg_copy to textColor,
+                R.drawable.msg_forward to textColor
             )
-            quick.forEach { (iconRes, label, tint) ->
-                val btn = LinearLayout(context).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER
-                    setPadding(AndroidUtilities.dp(4f), AndroidUtilities.dp(3f), AndroidUtilities.dp(4f), AndroidUtilities.dp(3f))
-                    addView(ImageView(context).apply {
-                        setImageResource(iconRes)
-                        scaleType = ImageView.ScaleType.CENTER_INSIDE
-                        setColorFilter(if (tint == BalgramSettingsUi.dangerColor()) tint else accent)
-                    }, LinearLayout.LayoutParams(AndroidUtilities.dp(19f), AndroidUtilities.dp(19f)))
-                    addView(TextView(context).apply {
-                        text = label
-                        setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10f)
-                        setTextColor(tint)
-                        maxLines = 1
-                    }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                        topMargin = AndroidUtilities.dp(2f)
-                    })
-                }
-                pill.addView(btn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            quick.forEach { (iconRes, tint) ->
+                pill.addView(ImageView(context).apply {
+                    setImageResource(iconRes)
+                    scaleType = ImageView.ScaleType.CENTER_INSIDE
+                    setColorFilter(tint)
+                    setPadding(AndroidUtilities.dp(4f), AndroidUtilities.dp(4f), AndroidUtilities.dp(4f), AndroidUtilities.dp(4f))
+                }, LinearLayout.LayoutParams(0, AndroidUtilities.dp(32f), 1f))
             }
             col.addView(pill, LayoutHelper.createLinear(224, LayoutHelper.WRAP_CONTENT, Gravity.START, 0, 7, 0, 0))
         }
@@ -371,6 +376,78 @@ class MessageMenuSettingsActivity : BaseFragment() {
         container.addView(BalgramSettingsUi.createSectionHeader(context, "Пункты меню"))
         val itemsCard = BalgramSettingsUi.createCard(context)
 
+        itemsCard.addView(
+            BalgramSettingsUi.createIconSwitchRow(
+                context = context,
+                iconRes = R.drawable.msg_voice_speaker,
+                title = "Озвучить (TTS)",
+                checked = BalgramConfig.isMsgMenuTts(),
+                showDivider = true
+            ) {
+                BalgramConfig.setMsgMenuTts(it)
+                refreshPreview(context)
+            }
+        )
+        itemsCard.addView(
+            BalgramSettingsUi.createIconSwitchRow(
+                context = context,
+                iconRes = R.drawable.msg_filled_data_voice,
+                title = "Расшифровать (STT)",
+                checked = BalgramConfig.isMsgMenuStt(),
+                showDivider = true
+            ) {
+                BalgramConfig.setMsgMenuStt(it)
+                refreshPreview(context)
+            }
+        )
+        itemsCard.addView(
+            BalgramSettingsUi.createIconSwitchRow(
+                context = context,
+                iconRes = R.drawable.input_ai_star,
+                title = "Спросить AI",
+                checked = BalgramConfig.isMsgMenuAi(),
+                showDivider = true
+            ) {
+                BalgramConfig.setMsgMenuAi(it)
+                refreshPreview(context)
+            }
+        )
+        itemsCard.addView(
+            BalgramSettingsUi.createIconSwitchRow(
+                context = context,
+                iconRes = R.drawable.msg_translate,
+                title = "Перевести",
+                checked = BalgramConfig.isMsgMenuTranslate(),
+                showDivider = true
+            ) {
+                BalgramConfig.setMsgMenuTranslate(it)
+                refreshPreview(context)
+            }
+        )
+        itemsCard.addView(
+            BalgramSettingsUi.createIconSwitchRow(
+                context = context,
+                iconRes = R.drawable.msg_pin,
+                title = "Закрепить",
+                checked = BalgramConfig.isMsgMenuPin(),
+                showDivider = true
+            ) {
+                BalgramConfig.setMsgMenuPin(it)
+                refreshPreview(context)
+            }
+        )
+        itemsCard.addView(
+            BalgramSettingsUi.createIconSwitchRow(
+                context = context,
+                iconRes = R.drawable.msg_link,
+                title = "Копировать ссылку",
+                checked = BalgramConfig.isMsgMenuCopyLink(),
+                showDivider = true
+            ) {
+                BalgramConfig.setMsgMenuCopyLink(it)
+                refreshPreview(context)
+            }
+        )
         itemsCard.addView(
             BalgramSettingsUi.createIconSwitchRow(
                 context = context,

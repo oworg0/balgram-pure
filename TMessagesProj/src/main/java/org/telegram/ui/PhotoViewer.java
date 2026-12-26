@@ -18914,9 +18914,21 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             FileLog.d("PhotoViewer: onStop in multi-window mode, keep playing");
             return;
         }
+        if (!com.balgram.pure.utils.BalgramTweaksHelper.isVideoAutoPause()) {
+            return;
+        }
         if (videoPlayer != null ? isPlaying : photoViewerWebView != null && photoViewerWebView.isControllable() && photoViewerWebView.isPlaying()) {
             pauseVideoOrWeb();
         }
+    }
+
+    public boolean unmuteFromVolumeKey() {
+        if (!muteVideo || videoPlayer == null) {
+            return false;
+        }
+        muteVideo = false;
+        videoPlayer.setMute(false);
+        return true;
     }
 
     public boolean isVisible() {
@@ -21052,7 +21064,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         boolean forward = x >= width / 3 * 2;
         long current = getCurrentVideoPosition();
         long total = getVideoDuration();
-        return current != C.TIME_UNSET && total > 15 * 1000 && (!forward || total - current > 10000);
+        long seekMs = com.balgram.pure.utils.BalgramTweaksHelper.getDoubleTapSeekMs();
+        return current != C.TIME_UNSET && total > seekMs + 5000 && (!forward || total - current > seekMs);
     }
 
     long totalRewinding;
@@ -21066,18 +21079,19 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             int width = getContainerViewWidth();
             boolean forward = x >= width / 3 * 2;
             if (canDoubleTapSeekVideo(e)) {
+                long seekMs = com.balgram.pure.utils.BalgramTweaksHelper.getDoubleTapSeekMs();
                 long old = current;
                 if (x >= width / 3 * 2) {
-                    current += 10000;
+                    current += seekMs;
                 } else if (x < width / 3) {
-                    current -= 10000;
+                    current -= seekMs;
                 }
                 if (old != current) {
                     boolean apply = true;
                     if (current > total) {
                         current = total;
                     } else if (current < 0) {
-                        if (current < -9000) {
+                        if (current < -(seekMs - 1000L)) {
                             apply = false;
                         }
                         current = 0;
@@ -21085,7 +21099,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     if (apply) {
                         videoForwardDrawable.setOneShootAnimation(true);
                         videoForwardDrawable.setLeftSide(x < width / 3);
-                        videoForwardDrawable.addTime(10000);
+                        videoForwardDrawable.addTime((int) seekMs);
                         seekVideoOrWebTo(current);
                         containerView.invalidate();
                         videoPlayerSeekbar.setProgress(current / (float) total, true);

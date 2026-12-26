@@ -940,7 +940,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             return null;
         }
         botVerificationDrawable.set(icon, animated);
-        botVerificationDrawable.setColor(getThemedColor(Theme.key_profile_verifiedBackground));
+        botVerificationDrawable.setColor(com.balgram.pure.ui.theme.PureNicknameBadgeDrawable.resolveBotVerificationColor(getThemedColor(Theme.key_profile_verifiedBackground)));
         botVerificationDrawable.offset(0, dp(1));
         return botVerificationDrawable;
     }

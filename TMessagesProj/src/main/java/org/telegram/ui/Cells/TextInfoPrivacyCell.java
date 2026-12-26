@@ -91,6 +91,7 @@ public class TextInfoPrivacyCell extends FrameLayout implements Theme.Colorable 
 
         isRTL = LocaleController.isRTL;
 
+        com.balgram.pure.ui.theme.PureSettingsStyleHelper.styleTextInfoPrivacyCell(this, textView);
         setWillNotDraw(false);
     }
 
@@ -246,6 +247,7 @@ public class TextInfoPrivacyCell extends FrameLayout implements Theme.Colorable 
                 emojiColor = color;
                 textView.setEmojiColor(color);
             }
+            com.balgram.pure.ui.theme.PureSettingsStyleHelper.styleTextInfoPrivacyCell(this, textView);
         } catch (Exception e) {
             FileLog.e(e);
         }

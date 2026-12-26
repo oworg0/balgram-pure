@@ -62,6 +62,8 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
         final Context context = fragment.getContext();
         this.resourcesProvider = resourcesProvider;
 
+        setClipChildren(false);
+        setClipToPadding(false);
         LinearLayout headerLayout = new LinearLayout(context);
         headerLayout.setOrientation(LinearLayout.HORIZONTAL);
         addView(headerLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.FILL_HORIZONTAL | Gravity.TOP, 16.66f, 11.6f, 16.66f, 0));
@@ -133,7 +135,7 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
         });
         dialogCell.avatarStart = 15;
         dialogCell.messagePaddingStart = 83;
-        addView(dialogCell, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.FILL_HORIZONTAL | Gravity.BOTTOM));
+        addView(dialogCell, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.FILL_HORIZONTAL | Gravity.TOP, 0, 34, 0, 0));
 
         updateColors();
 
@@ -234,7 +236,10 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        super.onMeasure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(102), MeasureSpec.EXACTLY));
+        final int w = MeasureSpec.getSize(widthMeasureSpec);
+        measureChildWithMargins(dialogCell, MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), 0, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), 0);
+        final int totalH = Math.max(dp(106), dp(34) + dialogCell.getMeasuredHeight() + dp(4));
+        super.onMeasure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(totalH, MeasureSpec.EXACTLY));
     }
 
 

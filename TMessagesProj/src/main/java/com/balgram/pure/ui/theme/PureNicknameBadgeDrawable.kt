@@ -191,6 +191,75 @@ class PureNicknameBadgeDrawable(
             return sizePx
         }
 
+        @JvmStatic
+        fun resolveBotVerificationColor(fallbackColor: Int): Int {
+            if (!BalgramConfig.isMinimalBadgesEnabled()) return fallbackColor
+            val isDark = PureThemeManager.isDarkThemeOverride() ?: Theme.isCurrentThemeDark()
+            return resolveColor(Type.VERIFIED, isDark)
+        }
+
+        /**
+         * Unified minimalist badge resolver for UserCell and ProfileSearchCell.
+         * Priority: GiD > Scam > Fake > Verified > Bot.
+         */
+        @JvmStatic
+        fun resolveForEntity(
+            user: TLRPC.User?,
+            chat: TLRPC.Chat?,
+            verifiedOverride: Boolean = false
+        ): Type? {
+            if (!BalgramConfig.isMinimalBadgesEnabled()) return null
+            if (user != null && !UserObject.isUserSelf(user) && GidScamBaseManager.isScammer(user.id)) {
+                return Type.GID
+            }
+            if ((user != null && user.scam) || (chat != null && chat.scam)) return Type.SCAM
+            if ((user != null && user.fake) || (chat != null && chat.fake)) return Type.FAKE
+            if (verifiedOverride || (user != null && user.verified) || (chat != null && chat.verified)) return Type.VERIFIED
+            if (user != null && user.bot && !UserObject.isReplyUser(user)) return Type.BOT
+            return null
+        }
+
+        /**
+         * Applies minimalist badge inside ProfileSearchCell's SwapAnimatedEmojiDrawable.
+         * Returns true if handled (so caller skips stock blue verified drawable).
+         */
+        @JvmStatic
+        fun applySearchCellBadge(
+            statusDrawable: org.telegram.ui.Components.AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable?,
+            user: TLRPC.User?,
+            chat: TLRPC.Chat?,
+            verified: Boolean,
+            animated: Boolean
+        ): Boolean {
+            if (statusDrawable == null || !BalgramConfig.isMinimalBadgesEnabled()) return false
+            val type = resolveForEntity(user, chat, verified) ?: return false
+            statusDrawable.set(create(type, sizeDp = 15.5f), animated)
+            statusDrawable.setColor(null)
+            return true
+        }
+
+        /**
+         * Applies minimalist badge inside UserCell's nameTextView rightDrawable2.
+         * Returns true if handled.
+         */
+        @JvmStatic
+        fun applyUserCellBadge(
+            nameTextView: SimpleTextView?,
+            user: TLRPC.User?,
+            chat: TLRPC.Chat?
+        ): Boolean {
+            if (nameTextView == null || !BalgramConfig.isMinimalBadgesEnabled()) return false
+            val type = resolveForEntity(user, chat, false)
+            if (type != null) {
+                nameTextView.setRightDrawable2(create(type, sizeDp = 15f))
+                return true
+            }
+            if (nameTextView.rightDrawable2 is PureNicknameBadgeDrawable) {
+                nameTextView.setRightDrawable2(null)
+            }
+            return false
+        }
+
         /**
          * Applies minimalist bot/verified/scam/fake/GiD badge inside ChatAvatarContainer.
          * Returns true if it handled rightDrawable2 in minimal mode.
@@ -205,6 +274,7 @@ class PureNicknameBadgeDrawable(
         ): Boolean {
             if (titleView == null || !BalgramConfig.isMinimalBadgesEnabled()) return false
             val type = when {
+                user != null && !UserObject.isUserSelf(user) && GidScamBaseManager.isScammer(user.id) -> Type.GID
                 scam -> Type.SCAM
                 fake -> Type.FAKE
                 verified -> Type.VERIFIED
@@ -232,16 +302,7 @@ class PureNicknameBadgeDrawable(
             chat: TLRPC.Chat?
         ): Boolean {
             if (nameTextView == null || !BalgramConfig.isMinimalBadgesEnabled()) return false
-            val type = when {
-                user != null && (user.scam) -> Type.SCAM
-                user != null && (user.fake) -> Type.FAKE
-                user != null && user.verified -> Type.VERIFIED
-                user != null && user.bot && !UserObject.isReplyUser(user) -> Type.BOT
-                chat != null && chat.scam -> Type.SCAM
-                chat != null && chat.fake -> Type.FAKE
-                chat != null && chat.verified -> Type.VERIFIED
-                else -> null
-            }
+            val type = resolveForEntity(user, chat, false)
             if (type != null) {
                 nameTextView.setRightDrawable2(create(type, sizeDp = 16.5f))
                 return true

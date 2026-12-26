@@ -1726,6 +1726,7 @@ public class ChatActivity extends BaseFragment implements
 
     private final static int translate = 62;
     private final static int balgram_ai_summary = 9004;
+    private final static int balgram_scroll_to_first = 9009;
     private final static int scheduled = 63;
     private final static int edit_quick_reply = 64;
 
@@ -4118,6 +4119,8 @@ public class ChatActivity extends BaseFragment implements
                         if (chatActivityEnterView != null) chatActivityEnterView.setFieldText(t);
                         return kotlin.Unit.INSTANCE;
                     });
+                } else if (id == balgram_scroll_to_first) {
+                    com.balgram.pure.utils.BalgramChatUtils.scrollToFirstMessage(ChatActivity.this, currentAccount, dialog_id, threadMessageId);
                 } else if (id == call || id == video_call) {
                     if (currentUser != null && getParentActivity() != null) {
                         boolean isVideo = id == video_call;
@@ -4368,7 +4371,7 @@ public class ChatActivity extends BaseFragment implements
                 audioCallIconItem = menu.lazilyAddItem(call, R.drawable.call, themeDelegate);
                 audioCallIconItem.setContentDescription(LocaleController.getString(R.string.Call));
                 userFull = getMessagesController().getUserFull(currentUser.id);
-                if (userFull != null && userFull.phone_calls_available) {
+                if (userFull != null && userFull.phone_calls_available && !com.balgram.pure.utils.BalgramTweaksHelper.shouldHideChatCallButton()) {
                     showAudioCallAsIcon = !inPreviewMode;
                     audioCallIconItem.setVisibility(View.VISIBLE);
                 } else {
@@ -4532,6 +4535,8 @@ public class ChatActivity extends BaseFragment implements
             updateTranslateItemVisibility();
             headerItem.lazilyAddSubItem(balgram_ai_summary, R.drawable.input_ai_star, "Пересказать последние сообщения");
             headerItem.setSubItemShown(balgram_ai_summary, com.balgram.pure.config.BalgramConfig.isAiEnabled());
+            headerItem.lazilyAddSubItem(balgram_scroll_to_first, R.drawable.msg_go_up, "К первому сообщению");
+            headerItem.setSubItemShown(balgram_scroll_to_first, com.balgram.pure.utils.BalgramTweaksHelper.shouldShowScrollToFirstButton());
             if (currentChat != null && !currentChat.creator && !ChatObject.hasAdminRights(currentChat)) {
                 headerItem.lazilyAddSubItem(report, R.drawable.msg_report, LocaleController.getString(R.string.ReportChat));
             }
@@ -5301,7 +5306,7 @@ public class ChatActivity extends BaseFragment implements
                             fragment.setDelegate(ChatActivity.this);
                             presentFragment(fragment);
                         } else {
-                            if (!com.balgram.pure.ui.chat.ChatGesturesHelper.handleSwipeAction(ChatActivity.this, getSlidingMessageObject(), slidingView)) {
+                            if (!com.balgram.pure.ui.chat.ChatGesturesHelper.handleSwipeAction(ChatActivity.this, getSlidingMessageObject(), slidingView, slidingViewGetOffsetX())) {
                                 showFieldPanelForReply(getSlidingMessageObject());
                             }
                         }
@@ -7020,6 +7025,9 @@ public class ChatActivity extends BaseFragment implements
                         groupEmojiPackHint.hide();
                     }
                     if (searchOtherButton != null && searchOtherButton.getVisibility() == View.VISIBLE && isKeyboardVisible()) {
+                        AndroidUtilities.hideKeyboard(getParentActivity().getCurrentFocus());
+                    }
+                    if (newState == RecyclerView.SCROLL_STATE_DRAGGING && com.balgram.pure.utils.BalgramTweaksHelper.shouldHideKeyboardOnScroll() && isKeyboardVisible()) {
                         AndroidUtilities.hideKeyboard(getParentActivity().getCurrentFocus());
                     }
                     releaseNewsAnchor();
@@ -11995,6 +12003,7 @@ public class ChatActivity extends BaseFragment implements
     private void updateTranslateItemVisibility() {
         if (headerItem != null) {
             headerItem.setSubItemShown(balgram_ai_summary, com.balgram.pure.config.BalgramConfig.isAiEnabled());
+            headerItem.setSubItemShown(balgram_scroll_to_first, com.balgram.pure.utils.BalgramTweaksHelper.shouldShowScrollToFirstButton());
         }
         if (translateItem == null) {
             return;
@@ -20214,6 +20223,14 @@ public class ChatActivity extends BaseFragment implements
                 avatarContainer.setTime(chatInfo.ttl_period, animated);
             }
         }
+        if (headerItem != null) {
+            headerItem.setSubItemShown(balgram_scroll_to_first, com.balgram.pure.utils.BalgramTweaksHelper.shouldShowScrollToFirstButton());
+            if (currentUser != null && audioCallIconItem != null) {
+                final boolean hideCall = com.balgram.pure.utils.BalgramTweaksHelper.shouldHideChatCallButton();
+                showAudioCallAsIcon = userInfo != null && userInfo.phone_calls_available && !inPreviewMode && !hideCall;
+                if (hideCall) audioCallIconItem.setVisibility(View.GONE);
+            }
+        }
         if (clearHistoryItem != null && chatInfo != null) {
             boolean visible = chatInfo.can_delete_channel || !ChatObject.isChannel(currentChat) || currentChat.megagroup && !ChatObject.isPublic(currentChat);
             clearHistoryItem.setVisibility(visible ? View.VISIBLE : View.GONE);
@@ -25365,7 +25382,7 @@ public class ChatActivity extends BaseFragment implements
                     }
                 }
                 if (headerItem != null) {
-                    showAudioCallAsIcon = userInfo.phone_calls_available && !inPreviewMode;
+                    showAudioCallAsIcon = userInfo.phone_calls_available && !inPreviewMode && !com.balgram.pure.utils.BalgramTweaksHelper.shouldHideChatCallButton();
                     if (userInfo.phone_calls_available) {
                         if (showAudioCallAsIcon) {
                             if (audioCallIconItem != null) {
@@ -31320,7 +31337,7 @@ public class ChatActivity extends BaseFragment implements
         super.setInPreviewMode(value);
         if (currentUser != null && audioCallIconItem != null) {
             TLRPC.UserFull userFull = getMessagesController().getUserFull(currentUser.id);
-            if (userFull != null && userFull.phone_calls_available) {
+            if (userFull != null && userFull.phone_calls_available && !com.balgram.pure.utils.BalgramTweaksHelper.shouldHideChatCallButton()) {
                 showAudioCallAsIcon = !inPreviewMode;
                 audioCallIconItem.setVisibility(View.VISIBLE);
             } else {
@@ -34176,6 +34193,11 @@ public class ChatActivity extends BaseFragment implements
                     popupY += AndroidUtilities.dp(240) - height;
                 }
                 popupY = Utilities.clamp(popupY, maxY, minY);
+                if (!isInsideContainer) {
+                    popupY = com.balgram.pure.ui.chat.MessageMenuHelper.computeLiftedPopupY(
+                        chatListView.getY(), v.getTop(), v.getMeasuredHeight(), height, minY, maxY, popupY
+                    );
+                }
             } else {
                 popupY = inBubbleMode ? 0 : AndroidUtilities.statusBarHeight;
             }
@@ -34207,7 +34229,11 @@ public class ChatActivity extends BaseFragment implements
             }
             chatListView.stopScroll();
             chatLayoutManager.setCanScrollVertically(false);
-            dimBehindView(com.balgram.pure.ui.chat.MessageMenuHelper.shouldLiftMessage() ? v : null, true);
+            dimBehindView(
+                com.balgram.pure.ui.chat.MessageMenuHelper.shouldLiftMessage() ? v : null,
+                com.balgram.pure.ui.chat.MessageMenuHelper.shouldBlurBehind(),
+                true
+            );
             hideHints(false);
             if (topUndoView != null) {
                 topUndoView.hide(true, 1);
@@ -34322,7 +34348,7 @@ public class ChatActivity extends BaseFragment implements
             businessLinksEmptyView = new BusinessLinksEmptyView(getContext(), this, businessLink, getResourceProvider());
             businessLinksEmptyView.setBackground(Theme.createServiceDrawable(AndroidUtilities.dp(24), businessLinksEmptyView, contentView, getThemedPaint(Theme.key_paint_chatActionBackground)));
             emptyViewContainer.addView(businessLinksEmptyView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
-        } else if (preloadedGreetingsSticker != null && currentUser != null && !userBlocked || userInfo != null && getDialogId() != getUserConfig().getClientUserId() && (userInfo.contact_require_premium && !getUserConfig().isPremium() || userInfo.send_paid_messages_stars > StarsController.getInstance(currentAccount).getBalance().amount)) {
+        } else if (!com.balgram.pure.utils.BalgramTweaksHelper.shouldHideGreetingSticker() && (preloadedGreetingsSticker != null && currentUser != null && !userBlocked || userInfo != null && getDialogId() != getUserConfig().getClientUserId() && (userInfo.contact_require_premium && !getUserConfig().isPremium() || userInfo.send_paid_messages_stars > StarsController.getInstance(currentAccount).getBalance().amount))) {
             greetingsViewContainer = new ChatGreetingsView(getContext(), currentUser, currentAccount, preloadedGreetingsSticker, themeDelegate) {
                 @Override
                 protected void onLayout(boolean changed, int l, int t, int r, int b) {
@@ -34371,7 +34397,7 @@ public class ChatActivity extends BaseFragment implements
                 } else if (chatMode != MODE_SUGGESTIONS && (currentUser == null || currentUser.self || currentUser.deleted || userBlocked)) {
                     emptyMessage = LocaleController.getString(R.string.NoMessages);
                 }
-                if (emptyMessage == null) {
+                if (emptyMessage == null && !com.balgram.pure.utils.BalgramTweaksHelper.shouldHideGreetingSticker()) {
                     greetingsViewContainer = new ChatGreetingsView(getContext(), currentUser, currentAccount, preloadedGreetingsSticker, themeDelegate) {
                         @Override
                         protected void onLayout(boolean changed, int l, int t, int r, int b) {
@@ -45151,6 +45177,9 @@ public class ChatActivity extends BaseFragment implements
             if (parentLayout == null || parentThemeDelegate != null) {
                 return;
             }
+            if (!com.balgram.pure.utils.BalgramTweaksHelper.shouldAllowPerChatThemes() && chatTheme != null) {
+                return;
+            }
             final EmojiThemes prevTheme = this.chatTheme;
             boolean newIsDark = forceDark != null ? forceDark : this.isDark;//Theme.getActiveTheme().isDark();
             ThemeKey newEmoticon = chatTheme != null ? chatTheme.getThemeKey() : null;
@@ -48059,17 +48088,17 @@ public class ChatActivity extends BaseFragment implements
                 icons.add(R.drawable.msg_info);
             }
         }
-        if (com.balgram.pure.config.BalgramConfig.isAiEnabled() && selectedObject != null && !com.balgram.pure.ai.BalgramAiSheetHelper.getMessageText(selectedObject, selectedObjectGroup).isEmpty()) {
+        if (com.balgram.pure.config.BalgramConfig.isAiEnabled() && com.balgram.pure.config.BalgramConfig.isMsgMenuAi() && selectedObject != null && !com.balgram.pure.ai.BalgramAiSheetHelper.getMessageText(selectedObject, selectedObjectGroup).isEmpty()) {
             items.add("Спросить AI");
             options.add(OPTION_BALGRAM_AI);
             icons.add(R.drawable.input_ai_star);
         }
-        if (com.balgram.pure.config.BalgramConfig.isSttEnabled() && com.balgram.pure.speech.BalgramSttSheetHelper.isTranscribableMessage(selectedObject)) {
+        if (com.balgram.pure.config.BalgramConfig.isSttEnabled() && com.balgram.pure.config.BalgramConfig.isMsgMenuStt() && com.balgram.pure.speech.BalgramSttSheetHelper.isTranscribableMessage(selectedObject)) {
             items.add("Расшифровать (STT)");
             options.add(OPTION_BALGRAM_STT);
             icons.add(R.drawable.msg_filled_data_voice);
         }
-        if (com.balgram.pure.config.BalgramConfig.isTtsEnabled() && selectedObject != null && !com.balgram.pure.ai.BalgramAiSheetHelper.getMessageText(selectedObject, selectedObjectGroup).isEmpty()) {
+        if (com.balgram.pure.config.BalgramConfig.isTtsEnabled() && com.balgram.pure.config.BalgramConfig.isMsgMenuTts() && selectedObject != null && !com.balgram.pure.ai.BalgramAiSheetHelper.getMessageText(selectedObject, selectedObjectGroup).isEmpty()) {
             boolean speakingThis = com.balgram.pure.speech.BalgramTtsManager.isSpeakingMessage(com.balgram.pure.speech.BalgramTtsSheetHelper.buildMessageKey(selectedObject));
             items.add(speakingThis ? "Остановить озвучку" : "Озвучить");
             options.add(OPTION_BALGRAM_TTS);

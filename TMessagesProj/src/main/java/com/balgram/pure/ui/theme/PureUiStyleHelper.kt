@@ -260,25 +260,45 @@ object PureUiStyleHelper {
     }
 
     @JvmStatic
-    fun adjustSectionPadding(defaultPadding: Int): Int = if (isOldClassic()) 0 else defaultPadding
+    fun adjustSectionPadding(defaultPadding: Int): Int {
+        if (PureSettingsStyleHelper.isUnifiedSettingsActive()) {
+            return PureSettingsStyleHelper.adjustSectionPaddingPx(defaultPadding)
+        }
+        return when (getDesignStyle()) {
+            DesignStyle.CLASSIC -> defaultPadding
+            DesignStyle.OLD_CLASSIC -> 0
+            DesignStyle.MINIMAL_PILL -> {
+                if (defaultPadding > 0) defaultPadding else AndroidUtilities.dp(12f)
+            }
+        }
+    }
 
     @JvmStatic
     fun adjustSectionRadius(defaultRadius: Float): Float {
-        if (isOldClassic()) return 0f
-        if (BalgramConfig.isInitialized()) {
-            val custom = BalgramConfig.getSectionCornerRadiusDp()
-            if (BalgramConfig.isUnifiedCornerRadius() || custom != BalgramConfig.DEFAULT_SECTION_CORNER_RADIUS_DP) {
-                return custom.toFloat()
+        if (PureSettingsStyleHelper.isUnifiedSettingsActive()) {
+            return PureSettingsStyleHelper.adjustSectionRadiusPx(defaultRadius)
+        }
+        return when (getDesignStyle()) {
+            DesignStyle.CLASSIC -> defaultRadius
+            DesignStyle.OLD_CLASSIC -> 0f
+            DesignStyle.MINIMAL_PILL -> {
+                if (BalgramConfig.isInitialized()) {
+                    val customDp = BalgramConfig.getSectionCornerRadiusDp()
+                    if (BalgramConfig.isUnifiedCornerRadius() || customDp != BalgramConfig.DEFAULT_SECTION_CORNER_RADIUS_DP) {
+                        return AndroidUtilities.dpf2(customDp.toFloat())
+                    }
+                }
+                if (defaultRadius > 0f) defaultRadius else AndroidUtilities.dpf2(18f)
             }
         }
-        return defaultRadius
     }
 
     @JvmStatic
     fun shouldDisableSimpleActionBarGlass(): Boolean = isOldClassic()
 
     @JvmStatic
-    fun shouldHideFloatingSearchField(): Boolean = isOldClassic()
+    fun shouldHideFloatingSearchField(): Boolean =
+        isOldClassic() || (BalgramConfig.isInitialized() && BalgramConfig.isHideSearchBar())
 
     @JvmStatic
     fun shouldDisableSettingCellIconBackground(): Boolean = isOldClassic()

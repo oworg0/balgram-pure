@@ -72,6 +72,10 @@ public class ShadowSectionCell extends View {
     }
 
     private void updateBackground() {
+        if (com.balgram.pure.ui.theme.PureSettingsStyleHelper.isUnifiedSettingsActive() && backgroundColor == 0) {
+            setBackground(null);
+            return;
+        }
         if (backgroundColor == 0) {
 //            if (!top && !bottom) {
                 setBackground(null);

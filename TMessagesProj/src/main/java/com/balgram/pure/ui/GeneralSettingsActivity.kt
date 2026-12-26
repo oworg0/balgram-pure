@@ -33,9 +33,7 @@ class GeneralSettingsActivity : BaseFragment() {
 
     private var rootScroll: ScrollView? = null
     private var contentLayout: LinearLayout? = null
-    private var translateExpanded = false
     private var confirmExpanded = false
-    private var savedTranslateMask: BooleanArray? = null
     private var savedConfirmMask: BooleanArray? = null
 
     private val languages = listOf(
@@ -96,18 +94,6 @@ class GeneralSettingsActivity : BaseFragment() {
         return "${set.size} яз."
     }
 
-    private fun currentTranslateMask(): BooleanArray = booleanArrayOf(
-        BalgramConfig.isShowTranslateButton(),
-        BalgramConfig.isTranslateEntireChats()
-    )
-
-    private fun applyTranslateMask(mask: BooleanArray) {
-        BalgramConfig.setShowTranslateButton(mask[0])
-        BalgramConfig.setTranslateEntireChats(mask[1])
-    }
-
-    private fun countTranslateActive(): Int = currentTranslateMask().count { it }
-
     private fun currentConfirmMask(): BooleanArray = booleanArrayOf(
         BalgramConfig.isConfirmCalls(),
         BalgramConfig.isConfirmSendStickers(),
@@ -133,88 +119,45 @@ class GeneralSettingsActivity : BaseFragment() {
 
         val accent = BalgramSettingsUi.accentColor()
 
-        // 1. Перевод сообщений (expandable switch row)
+        // 1. Расширенный перевод (кнопка и перевод чатов целиком — в системном разделе «Язык»)
         container.addView(BalgramSettingsUi.createSectionHeader(context, "Перевод", topDp = 10f))
         val translateCard = BalgramSettingsUi.createCard(context)
-        var translateRowRef: BalgramSettingsUi.ExpandableSwitchRow? = null
-        val translateRow = BalgramSettingsUi.createExpandableSwitchRow(
-            context = context,
-            title = "Перевод сообщений",
-            counterText = "${countTranslateActive()}/2",
-            checked = countTranslateActive() > 0,
-            expandedInitial = translateExpanded,
-            showDivider = false,
-            onExpandedChanged = { translateExpanded = it },
-            onCheckedChanged = { on ->
-                if (!on) {
-                    val prev = currentTranslateMask()
-                    if (prev.any { it }) savedTranslateMask = prev
-                    applyTranslateMask(booleanArrayOf(false, false))
-                } else {
-                    val restore = savedTranslateMask?.takeIf { it.any { b -> b } }
-                        ?: booleanArrayOf(true, false)
-                    applyTranslateMask(restore)
-                }
-                rebuildUi(context)
-            }
-        ) { body ->
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Кнопка «Перевести»",
-                    checked = BalgramConfig.isShowTranslateButton(),
-                    showDivider = true
-                ) {
-                    BalgramConfig.setShowTranslateButton(it)
-                    val c = countTranslateActive()
-                    translateRowRef?.updateCounter("$c/2")
-                    if (c == 0) translateRowRef?.setChecked(false, animate = true, notify = false)
-                }
-            )
-            body.addView(
-                BalgramSettingsUi.createSwitchRow(
-                    context = context,
-                    title = "Перевод чатов целиком",
-                    checked = BalgramConfig.isTranslateEntireChats(),
-                    showDivider = true
-                ) {
-                    BalgramConfig.setTranslateEntireChats(it)
-                    val c = countTranslateActive()
-                    translateRowRef?.updateCounter("$c/2")
-                    if (c == 0) translateRowRef?.setChecked(false, animate = true, notify = false)
-                }
-            )
-            body.addView(
-                BalgramSettingsUi.createNavRow(
-                    context = context,
-                    title = "Сервис перевода",
-                    value = BalgramConfig.getTranslateProvider().title,
-                    valueColor = accent,
-                    showDivider = true
-                ) { showTranslateProviderDialog(context) }
-            )
-            body.addView(
-                BalgramSettingsUi.createNavRow(
-                    context = context,
-                    title = "Целевой язык",
-                    value = langTitle(BalgramConfig.getTranslateTargetLang()),
-                    valueColor = accent,
-                    showDivider = true
-                ) { showTargetLanguageDialog(context) }
-            )
-            body.addView(
-                BalgramSettingsUi.createNavRow(
-                    context = context,
-                    title = "Не переводить",
-                    value = doNotTranslateSummary(),
-                    valueColor = accent,
-                    showDivider = false
-                ) { showDoNotTranslateDialog(context) }
-            )
-        }
-        translateRowRef = translateRow
-        translateCard.addView(translateRow.root)
+        translateCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = "Сервис перевода",
+                value = BalgramConfig.getTranslateProvider().title,
+                valueColor = accent,
+                showDivider = true
+            ) { showTranslateProviderDialog(context) }
+        )
+        translateCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = "Целевой язык",
+                value = langTitle(BalgramConfig.getTranslateTargetLang()),
+                valueColor = accent,
+                showDivider = true
+            ) { showTargetLanguageDialog(context) }
+        )
+        translateCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = "Не переводить",
+                value = doNotTranslateSummary(),
+                valueColor = accent,
+                showDivider = false
+            ) { showDoNotTranslateDialog(context) }
+        )
         BalgramSettingsUi.addCardWithEdges(container, translateCard)
+        container.addView(
+            BalgramSettingsUi.createHintText(
+                context,
+                "Включение кнопки «Перевести» и перевода чатов целиком — в системном разделе «Язык».",
+                topDp = 6f,
+                bottomDp = 2f
+            )
+        )
 
         // 2. Форматирование
         container.addView(BalgramSettingsUi.createSectionHeader(context, "Форматирование"))

@@ -5,8 +5,10 @@ import com.balgram.pure.config.BalgramConfig
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.MessagesController
 import org.telegram.messenger.support.LongSparseIntArray
+import org.telegram.tgnet.ConnectionsManager
 import org.telegram.tgnet.TLRPC
 import org.telegram.ui.ActionBar.AlertDialog
+import org.telegram.ui.ChatActivity
 
 /**
  * Core Stage 4 utility helpers for balGram Pure.
@@ -294,5 +296,40 @@ object BalgramChatUtils {
     fun filterZalgoCharSequence(cs: CharSequence?): CharSequence? {
         if (cs == null || !BalgramConfig.isZalgoFilterEnabled()) return cs
         return if (cs is String) filterZalgo(cs) else filterZalgo(cs.toString())
+    }
+
+    /**
+     * Scrolls ChatActivity to the earliest existing message in the dialog (or topic root).
+     */
+    @JvmStatic
+    fun scrollToFirstMessage(
+        activity: ChatActivity,
+        currentAccount: Int,
+        dialogId: Long,
+        threadMessageId: Long
+    ) {
+        if (threadMessageId > 0L) {
+            activity.scrollToMessageId(threadMessageId.toInt(), 0, true, 0, true, 0)
+            return
+        }
+        val req = TLRPC.TL_messages_getHistory().apply {
+            peer = MessagesController.getInstance(currentAccount).getInputPeer(dialogId)
+            offset_id = 1
+            offset_date = 0
+            add_offset = -2
+            limit = 2
+            max_id = 0
+            min_id = 0
+            hash = 0
+        }
+        ConnectionsManager.getInstance(currentAccount).sendRequest(req) { response, _ ->
+            val msgs = (response as? TLRPC.messages_Messages)?.messages
+            val firstId = msgs?.minByOrNull { it.id }?.id ?: 1
+            AndroidUtilities.runOnUIThread {
+                if (activity.parentActivity != null) {
+                    activity.scrollToMessageId(firstId, 0, true, 0, true, 0)
+                }
+            }
+        }
     }
 }

@@ -109,6 +109,7 @@ public class HeaderCell extends FrameLayout {
             addView(textView2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.TOP, padding, 21, padding, bottomMargin));
         }
 
+        com.balgram.pure.ui.theme.PureSettingsStyleHelper.styleHeaderCell(textView, animatedTextView);
         ViewCompat.setAccessibilityHeading(this, true);
     }
 

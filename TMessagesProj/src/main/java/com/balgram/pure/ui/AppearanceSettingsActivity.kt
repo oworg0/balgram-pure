@@ -18,8 +18,11 @@ import android.widget.Toast
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.config.BalgramConfig.DesignStyle
 import com.balgram.pure.config.BalgramConfig.PureThemeMode
+import com.balgram.pure.config.BalgramConfig.SettingsIconStyle
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.fonts.FontPreviewCardView
+import com.balgram.pure.ui.fonts.FontsSettingsActivity
+import com.balgram.pure.ui.fonts.PureFontManager
 import com.balgram.pure.ui.theme.PureDrawableFactory
 import com.balgram.pure.ui.theme.PureThemeManager
 import com.balgram.pure.ui.theme.PureThemePalette
@@ -34,14 +37,17 @@ import org.telegram.ui.Components.LayoutHelper
 import org.telegram.ui.Components.RadioButton
 
 /**
- * Appearance settings screen ("Оформление и темы"):
- * Focused strictly on Design Style, Theme Palette, Accent Color (+ HEX), and live preview.
- * Zero duplicate links (Fonts / Chat List / Animations live cleanly in the main hub).
+ * Merged Appearance & Fonts settings screen ("Оформление и шрифты"):
+ * - Live chat preview reflecting theme, accent, and active font simultaneously
+ * - Design Style, Theme Palette, Accent Color (+ HEX; locked on Emerald)
+ * - Quick font selector + navigation to "Google Fonts и импорт TTF/OTF"
+ * - Unified Telegram settings styling & icon style selector
  */
 class AppearanceSettingsActivity : BaseFragment() {
 
     private var rootScroll: ScrollView? = null
     private var contentLayout: LinearLayout? = null
+    private var previewCard: FontPreviewCardView? = null
 
     override fun onResume() {
         super.onResume()
@@ -51,7 +57,7 @@ class AppearanceSettingsActivity : BaseFragment() {
     override fun createView(context: Context): View {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back)
         actionBar.setAllowOverlayTitle(true)
-        actionBar.setTitle("Оформление и темы")
+        actionBar.setTitle("Оформление и шрифты")
         actionBar.setActionBarMenuOnItemClick(object : ActionBar.ActionBarMenuOnItemClick() {
             override fun onItemClick(id: Int) {
                 if (id == -1) finishFragment()
@@ -85,8 +91,9 @@ class AppearanceSettingsActivity : BaseFragment() {
         val currentTheme = BalgramConfig.getPureThemeMode()
         val currentAccent = BalgramConfig.getAccentColorOverride()
 
-        // 1. Live chat preview
-        val preview = FontPreviewCardView(context, compact = true, neutralMessages = true)
+        // 1. Live chat preview (shows theme, accent, and active font)
+        val preview = FontPreviewCardView(context, compact = true, neutralMessages = false)
+        previewCard = preview
         container.addView(preview, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
 
         // 2. Design Style
@@ -150,81 +157,225 @@ class AppearanceSettingsActivity : BaseFragment() {
         }
         BalgramSettingsUi.addCardWithEdges(container, themeCard)
 
-        // 4. Accent Color
+        // 4. Accent Color (locked on self-contained Emerald brand theme)
         container.addView(BalgramSettingsUi.createSectionHeader(context, "Акцентный цвет"))
         val accentCard = BalgramSettingsUi.createCard(context)
-        val swatchesScroll = HorizontalScrollView(context).apply {
-            isHorizontalScrollBarEnabled = false
-            setPadding(AndroidUtilities.dp(12f), AndroidUtilities.dp(14f), AndroidUtilities.dp(12f), AndroidUtilities.dp(12f))
-            clipToPadding = false
-        }
-        val swatchesRow = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        PureThemePalette.ACCENT_PRESETS.forEach { preset ->
-            val selected = preset.color == currentAccent
-            val itemWrap = LinearLayout(context).apply {
+        if (currentTheme == PureThemeMode.EMERALD) {
+            val lockedRow = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(
+                    AndroidUtilities.dp(16f),
+                    AndroidUtilities.dp(14f),
+                    AndroidUtilities.dp(16f),
+                    AndroidUtilities.dp(14f)
+                )
+            }
+            lockedRow.addView(View(context).apply {
+                background = PureDrawableFactory.createCircleWithStroke(
+                    0xFF10B981.toInt(),
+                    0x44FFFFFF,
+                    1f
+                )
+            }, LinearLayout.LayoutParams(AndroidUtilities.dp(28f), AndroidUtilities.dp(28f)).apply {
+                rightMargin = AndroidUtilities.dp(14f)
+            })
+            val col = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(AndroidUtilities.dp(4f), AndroidUtilities.dp(2f), AndroidUtilities.dp(4f), AndroidUtilities.dp(2f))
-                setOnClickListener {
-                    BalgramConfig.setAccentColorOverride(preset.color)
-                    applyAndRefresh(context)
-                }
             }
-            val dotBg = if (preset.color == 0) {
-                Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4)
-            } else preset.color
-            val circle = FrameLayout(context).apply {
-                background = if (selected) {
-                    PureDrawableFactory.createCircleWithStroke(dotBg, textPrimary, 2.5f)
-                } else {
-                    val stroke = if (dotBg == 0xFFFFFFFF.toInt()) 0x40000000 else Color.TRANSPARENT
-                    PureDrawableFactory.createCircleWithStroke(dotBg, stroke, 1f)
-                }
-            }
-            if (selected) {
-                val mark = TextView(context).apply {
-                    text = "✓"
-                    setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
-                    typeface = AndroidUtilities.bold()
-                    setTextColor(PureThemePalette.contrastOnColor(dotBg))
-                    gravity = Gravity.CENTER
-                }
-                circle.addView(mark, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT.toFloat()))
-            }
-            itemWrap.addView(circle, LinearLayout.LayoutParams(AndroidUtilities.dp(34f), AndroidUtilities.dp(34f)))
-
-            val label = TextView(context).apply {
-                text = if (preset.color == 0) "Авто" else preset.name
-                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f)
-                setTextColor(if (selected) accent else textSecondary)
-                maxLines = 1
-            }
-            itemWrap.addView(label, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
+            col.addView(TextView(context).apply {
+                text = "Фиксированный акцент темы"
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, BalgramSettingsUi.ROW_TITLE_SP)
+                setTextColor(textPrimary)
+            })
+            col.addView(TextView(context).apply {
+                text = "Emerald использует фирменный изумрудный #10B981"
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, BalgramSettingsUi.ROW_SUBTITLE_SP)
+                setTextColor(textSecondary)
+            }, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = AndroidUtilities.dp(5f) })
-            swatchesRow.addView(itemWrap, LinearLayout.LayoutParams(AndroidUtilities.dp(58f), ViewGroup.LayoutParams.WRAP_CONTENT))
-        }
-        swatchesScroll.addView(swatchesRow)
-        accentCard.addView(swatchesScroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
-        accentCard.addView(BalgramSettingsUi.createDivider(context, 16f))
+            ).apply { topMargin = AndroidUtilities.dp(2f) })
+            lockedRow.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            accentCard.addView(lockedRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
+        } else {
+            val swatchesScroll = HorizontalScrollView(context).apply {
+                isHorizontalScrollBarEnabled = false
+                setPadding(AndroidUtilities.dp(12f), AndroidUtilities.dp(14f), AndroidUtilities.dp(12f), AndroidUtilities.dp(12f))
+                clipToPadding = false
+            }
+            val swatchesRow = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            PureThemePalette.ACCENT_PRESETS.forEach { preset ->
+                val selected = preset.color == currentAccent
+                val itemWrap = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    setPadding(AndroidUtilities.dp(4f), AndroidUtilities.dp(2f), AndroidUtilities.dp(4f), AndroidUtilities.dp(2f))
+                    setOnClickListener {
+                        BalgramConfig.setAccentColorOverride(preset.color)
+                        applyAndRefresh(context)
+                    }
+                }
+                val dotBg = if (preset.color == 0) {
+                    Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4)
+                } else preset.color
+                val circle = FrameLayout(context).apply {
+                    background = if (selected) {
+                        PureDrawableFactory.createCircleWithStroke(dotBg, textPrimary, 2.5f)
+                    } else {
+                        val stroke = if (dotBg == 0xFFFFFFFF.toInt()) 0x40000000 else Color.TRANSPARENT
+                        PureDrawableFactory.createCircleWithStroke(dotBg, stroke, 1f)
+                    }
+                }
+                if (selected) {
+                    val mark = TextView(context).apply {
+                        text = "✓"
+                        setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
+                        typeface = AndroidUtilities.bold()
+                        setTextColor(PureThemePalette.contrastOnColor(dotBg))
+                        gravity = Gravity.CENTER
+                    }
+                    circle.addView(mark, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT.toFloat()))
+                }
+                itemWrap.addView(circle, LinearLayout.LayoutParams(AndroidUtilities.dp(34f), AndroidUtilities.dp(34f)))
 
-        val hexLabel = if (currentAccent == 0) "Авто" else PureThemePalette.formatHexColor(currentAccent)
-        accentCard.addView(
-            BalgramSettingsUi.createNavRow(
-                context = context,
-                title = "Свой HEX-код",
-                value = hexLabel,
-                valueColor = accent,
-                showDivider = false
-            ) { showHexColorDialog(context) }
-        )
+                val label = TextView(context).apply {
+                    text = if (preset.color == 0) "Авто" else preset.name
+                    setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f)
+                    setTextColor(if (selected) accent else textSecondary)
+                    maxLines = 1
+                }
+                itemWrap.addView(label, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = AndroidUtilities.dp(5f) })
+                swatchesRow.addView(itemWrap, LinearLayout.LayoutParams(AndroidUtilities.dp(58f), ViewGroup.LayoutParams.WRAP_CONTENT))
+            }
+            swatchesScroll.addView(swatchesRow)
+            accentCard.addView(swatchesScroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
+            accentCard.addView(BalgramSettingsUi.createDivider(context, 16f))
+
+            val hexLabel = if (currentAccent == 0) "Авто" else PureThemePalette.formatHexColor(currentAccent)
+            accentCard.addView(
+                BalgramSettingsUi.createNavRow(
+                    context = context,
+                    title = "Свой HEX-код",
+                    value = hexLabel,
+                    valueColor = accent,
+                    showDivider = false
+                ) { showHexColorDialog(context) }
+            )
+        }
         BalgramSettingsUi.addCardWithEdges(container, accentCard)
 
-        // 5. Rebuild button
+        // 5. Шрифт (quick selection + Google Fonts & TTF/OTF import)
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Шрифт"))
+        val fontCard = BalgramSettingsUi.createCard(context)
+        val activeFontMode = BalgramConfig.getFontMode()
+        val activeFamilyId = BalgramConfig.getCustomFontFamily()
+        val installedFonts = PureFontManager.listInstalledFamilies(parentActivity ?: context)
+
+        fontCard.addView(
+            BalgramSettingsUi.createRadioRow(
+                context = context,
+                title = "Встроенный",
+                subtitle = "Roboto",
+                selected = activeFontMode == BalgramConfig.FONT_MODE_BUILTIN,
+                accent = accent,
+                showDivider = true
+            ) {
+                PureFontManager.applyFontSelection(BalgramConfig.FONT_MODE_BUILTIN, "", parentActivity ?: context)
+                previewCard?.updateColorsAndFont(BalgramConfig.FONT_MODE_BUILTIN, "")
+                rebuildUi(context)
+            }
+        )
+        fontCard.addView(
+            BalgramSettingsUi.createRadioRow(
+                context = context,
+                title = "Системный",
+                subtitle = "Шрифт Android",
+                selected = activeFontMode == BalgramConfig.FONT_MODE_SYSTEM,
+                accent = accent,
+                showDivider = true
+            ) {
+                PureFontManager.applyFontSelection(BalgramConfig.FONT_MODE_SYSTEM, "", parentActivity ?: context)
+                previewCard?.updateColorsAndFont(BalgramConfig.FONT_MODE_SYSTEM, "")
+                rebuildUi(context)
+            }
+        )
+        installedFonts.forEach { family ->
+            fontCard.addView(
+                BalgramSettingsUi.createRadioRow(
+                    context = context,
+                    title = family.displayName,
+                    subtitle = family.variantSummary(),
+                    selected = activeFontMode == BalgramConfig.FONT_MODE_CUSTOM && activeFamilyId == family.id,
+                    accent = accent,
+                    showDivider = true
+                ) {
+                    PureFontManager.applyFontSelection(BalgramConfig.FONT_MODE_CUSTOM, family.id, parentActivity ?: context)
+                    previewCard?.updateColorsAndFont(BalgramConfig.FONT_MODE_CUSTOM, family.id)
+                    rebuildUi(context)
+                }
+            )
+        }
+        fontCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = "Google Fonts и импорт TTF/OTF",
+                subtitle = "Каталог, загрузка и свои начертания",
+                showDivider = false
+            ) { presentFragment(FontsSettingsActivity()) }
+        )
+        BalgramSettingsUi.addCardWithEdges(container, fontCard)
+
+        // 6. Настройки Telegram (unified styling + icon style)
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Настройки Telegram"))
+        val tgSettingsCard = BalgramSettingsUi.createCard(context)
+        val unifiedOn = BalgramConfig.isUnifiedTelegramSettingsStyle()
+        lateinit var iconStyleWrap: LinearLayout
+
+        tgSettingsCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Единый стиль настроек Telegram",
+                subtitle = "Карточки, скругления и палитра balGram Pure",
+                checked = unifiedOn,
+                showDivider = true
+            ) { on ->
+                BalgramConfig.setUnifiedTelegramSettingsStyle(on)
+                BalgramSettingsUi.setSectionEnabled(iconStyleWrap, on)
+                com.balgram.pure.ui.theme.PureGraphicsHelper.notifyUiReload(false)
+            }
+        )
+
+        iconStyleWrap = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val curIconStyle = BalgramConfig.getSettingsIconStyle()
+        SettingsIconStyle.values().forEachIndexed { idx, iconStyle ->
+            iconStyleWrap.addView(
+                BalgramSettingsUi.createRadioRow(
+                    context = context,
+                    title = iconStyle.title,
+                    selected = iconStyle == curIconStyle,
+                    accent = accent,
+                    showDivider = idx < SettingsIconStyle.values().lastIndex
+                ) {
+                    if (BalgramConfig.getSettingsIconStyle() != iconStyle) {
+                        BalgramConfig.setSettingsIconStyle(iconStyle)
+                        com.balgram.pure.ui.theme.PureGraphicsHelper.notifyUiReload(false)
+                        rebuildUi(context)
+                    }
+                }
+            )
+        }
+        BalgramSettingsUi.setSectionEnabled(iconStyleWrap, unifiedOn)
+        tgSettingsCard.addView(iconStyleWrap)
+        BalgramSettingsUi.addCardWithEdges(container, tgSettingsCard)
+
+        // 7. Rebuild button
         val m = BalgramSettingsUi.sideMarginPx()
         val rebuildBtn = BalgramSettingsUi.createPrimaryButton(
             context = context,

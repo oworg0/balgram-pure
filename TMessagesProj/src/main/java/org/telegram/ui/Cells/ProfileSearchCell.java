@@ -812,6 +812,10 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
         if (isSpamMarked(user)) {
             statusDrawable.set((Drawable) null, animated);
             statusDrawable.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
+        } else if (!savedMessages && com.balgram.pure.badges.BalgramBadgeManager.applySearchCellBadge(statusDrawable, user, chat, animated)) {
+            // balGram Pure brand badge applied.
+        } else if (!savedMessages && com.balgram.pure.ui.theme.PureNicknameBadgeDrawable.applySearchCellBadge(statusDrawable, user, chat, allowEmojiStatus && verified, animated)) {
+            // Unified minimalist badge applied.
         } else if (allowEmojiStatus && verified) {
             statusDrawable.set(new CombinedDrawable(Theme.dialogs_verifiedDrawable, Theme.dialogs_verifiedCheckDrawable, 0, 0), animated);
             statusDrawable.setColor(null);
@@ -839,7 +843,7 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
         } else {
             botVerificationDrawable.set(botVerificationIcon, animated);
         }
-        botVerificationDrawable.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
+        botVerificationDrawable.setColor(com.balgram.pure.ui.theme.PureNicknameBadgeDrawable.resolveBotVerificationColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider)));
     }
 
     private boolean rectangularAvatar;

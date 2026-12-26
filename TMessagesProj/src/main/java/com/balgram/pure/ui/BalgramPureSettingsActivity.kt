@@ -11,12 +11,12 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.balgram.pure.badges.BalgramBadgeManager
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.data.gid.GidScamBaseManager
 import com.balgram.pure.network.TgWsProxyEngine
 import com.balgram.pure.network.TgWsProxyManager
 import com.balgram.pure.ui.common.BalgramSettingsUi
-import com.balgram.pure.ui.fonts.FontsSettingsActivity
 import com.balgram.pure.ui.fonts.PureFontManager
 import com.balgram.pure.ui.theme.PureDrawableFactory
 import com.balgram.pure.ui.theme.PureGraphicsHelper
@@ -30,13 +30,12 @@ import org.telegram.ui.Components.LayoutHelper
 
 /**
  * Clean native-Telegram navigator hub for balGram Pure.
- * Organized into 6 distinct sections:
+ * Organized into 5 distinct categories:
  * 1. Внешний вид
- * 2. Чаты
+ * 2. Чаты и медиа
  * 3. Приватность и защита
- * 4. Основные
- * 5. AI и речь
- * 6. Сеть
+ * 4. Основные и возможности
+ * 5. Сеть и система
  */
 class BalgramPureSettingsActivity : BaseFragment(),
     TgWsProxyManager.StatusListener,
@@ -274,9 +273,9 @@ class BalgramPureSettingsActivity : BaseFragment(),
         appearanceCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Оформление и темы",
-                subtitle = "Стиль, тема, акцент",
-                value = BalgramConfig.getDesignStyle().title,
+                title = "Оформление и шрифты",
+                subtitle = "Стиль, тема, акцент, шрифты, настройки TG",
+                value = "${BalgramConfig.getDesignStyle().title} · ${PureFontManager.getActiveFontDisplayName(context)}",
                 valueColor = accent,
                 iconRes = R.drawable.msg_palette,
                 iconTint = accent,
@@ -286,20 +285,8 @@ class BalgramPureSettingsActivity : BaseFragment(),
         appearanceCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Шрифты",
-                subtitle = "Встроенный, системный, Google Fonts",
-                value = PureFontManager.getActiveFontDisplayName(context),
-                valueColor = accent,
-                iconRes = R.drawable.msg_photo_text_regular,
-                iconTint = 0xFF8B5CF6.toInt(),
-                showDivider = true
-            ) { presentFragment(FontsSettingsActivity()) }
-        )
-        appearanceCard.addView(
-            BalgramSettingsUi.createNavRow(
-                context = context,
-                title = "Список чатов и папки",
-                subtitle = "Бейджи, разделители, аватарки, папки",
+                title = "Интерфейс и элементы",
+                subtitle = "Скрытие и добавление элементов, чаты, папки",
                 iconRes = R.drawable.msg_discussion,
                 iconTint = 0xFF0EA5E9.toInt(),
                 showDivider = true
@@ -308,8 +295,8 @@ class BalgramPureSettingsActivity : BaseFragment(),
         appearanceCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
-                title = "Графика",
-                subtitle = "Анимации, скорость, класс устройства",
+                title = "Анимации и производительность",
+                subtitle = "Переходы, скорость, скругления, класс устройства",
                 value = PureGraphicsHelper.perfClassShortCode(SharedConfig.getDevicePerformanceClass()),
                 valueColor = accent,
                 iconRes = R.drawable.msg_speed,
@@ -319,14 +306,14 @@ class BalgramPureSettingsActivity : BaseFragment(),
         )
         BalgramSettingsUi.addCardWithEdges(container, appearanceCard)
 
-        // 2. Чаты
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Чаты"))
+        // 2. Чаты и медиа
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Чаты и медиа"))
         val chatsCard = BalgramSettingsUi.createCard(context)
         chatsCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
                 title = "Сообщения и ввод",
-                subtitle = "Фон ввода, пузыри, жесты, стикеры",
+                subtitle = "Фон ввода, меню, жесты, выделение >100, стикеры",
                 iconRes = R.drawable.msg_message,
                 iconTint = 0xFF0EA5E9.toInt(),
                 showDivider = true
@@ -336,7 +323,7 @@ class BalgramPureSettingsActivity : BaseFragment(),
             BalgramSettingsUi.createNavRow(
                 context = context,
                 title = "Медиа и камера",
-                subtitle = "Фото HD, видео, CameraX, кружки",
+                subtitle = "Фото HD, видео, кружки",
                 iconRes = R.drawable.msg_camera,
                 iconTint = 0xFFEC4899.toInt(),
                 showDivider = true
@@ -346,7 +333,7 @@ class BalgramPureSettingsActivity : BaseFragment(),
             BalgramSettingsUi.createNavRow(
                 context = context,
                 title = "Управление чатами",
-                subtitle = "Закрепы, фильтры, архив",
+                subtitle = "Локальные закрепы, фильтры, архив",
                 iconRes = R.drawable.msg_folders,
                 iconTint = 0xFF14B8A6.toInt(),
                 showDivider = false
@@ -394,8 +381,8 @@ class BalgramPureSettingsActivity : BaseFragment(),
         )
         BalgramSettingsUi.addCardWithEdges(container, privacyCard)
 
-        // 4. Основные
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Основные"))
+        // 4. Основные и возможности
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Основные и возможности"))
         val generalCard = BalgramSettingsUi.createCard(context)
         generalCard.addView(
             BalgramSettingsUi.createNavRow(
@@ -404,16 +391,24 @@ class BalgramPureSettingsActivity : BaseFragment(),
                 subtitle = "Перевод, формат, загрузка, профиль, подтверждения",
                 iconRes = R.drawable.msg_settings,
                 iconTint = accent,
-                showDivider = false
+                showDivider = true
             ) { presentFragment(GeneralSettingsActivity()) }
         )
-        BalgramSettingsUi.addCardWithEdges(container, generalCard)
-
-        // 5. AI и речь
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "AI и речь"))
-        val aiCard = BalgramSettingsUi.createCard(context)
+        val badgeCount = BalgramBadgeManager.getTotalBadgeCount()
+        generalCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = "Значки balGram Pure",
+                subtitle = "Галерея и статус реестра",
+                value = if (badgeCount > 0) "$badgeCount зап." else "6 типов",
+                valueColor = accent,
+                iconRes = R.drawable.ic_badge_gold,
+                iconTint = 0xFFE5B84B.toInt(),
+                showDivider = true
+            ) { presentFragment(BadgesSettingsActivity()) }
+        )
         val aiEnabled = BalgramConfig.isAiEnabled()
-        aiCard.addView(
+        generalCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
                 title = "AI-ассистент",
@@ -437,11 +432,11 @@ class BalgramPureSettingsActivity : BaseFragment(),
             ttsOn -> "TTS"
             else -> "Выкл."
         }
-        aiCard.addView(
+        generalCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
                 title = "Речь (STT и TTS)",
-                subtitle = "Распознавание голосовых и озвучка",
+                subtitle = "Расшифровка голосовых/кружков и озвучка текста",
                 value = speechStatus,
                 valueColor = if (sttOn || ttsOn) accent else textSecondary,
                 iconRes = R.drawable.msg_voice_speaker,
@@ -449,10 +444,10 @@ class BalgramPureSettingsActivity : BaseFragment(),
                 showDivider = false
             ) { presentFragment(SpeechSettingsActivity()) }
         )
-        BalgramSettingsUi.addCardWithEdges(container, aiCard)
+        BalgramSettingsUi.addCardWithEdges(container, generalCard)
 
-        // 6. Сеть
-        container.addView(BalgramSettingsUi.createSectionHeader(context, "Сеть"))
+        // 5. Сеть и система
+        container.addView(BalgramSettingsUi.createSectionHeader(context, "Сеть и система"))
         val networkCard = BalgramSettingsUi.createCard(context)
         networkCard.addView(
             BalgramSettingsUi.createNavRow(
