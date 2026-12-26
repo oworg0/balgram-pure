@@ -343,6 +343,9 @@ public class ApplicationLoader extends Application {
         if (applicationContext != null) {
             BalgramConfig.init(applicationContext);
             com.balgram.pure.config.BalgramConfig.init(applicationContext);
+            com.balgram.pure.crash.BalgramCrashHandler.install(applicationContext);
+            com.balgram.pure.crash.BalgramCrashHandler.sendPendingCrashLogAsync(applicationContext);
+            com.balgram.pure.analytics.BalgramAnalyticsManager.trackAppStartIfAllowed(applicationContext);
             TgWsProxyManager.init(applicationContext);
             com.balgram.pure.data.ayu.AyuMessageManager.init(applicationContext);
             com.balgram.pure.data.pins.LocalPinsManager.init(applicationContext);

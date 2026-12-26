@@ -445,6 +445,18 @@ class BalgramPureSettingsActivity : BaseFragment(),
         generalCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
+                title = "Локальный Premium",
+                subtitle = "Без рекламы, иконки, статусы и UI без ограничений",
+                value = com.balgram.pure.premium.BalgramLocalPremium.getStatusSummary(),
+                valueColor = if (BalgramConfig.isLocalPremiumEnabled()) accent else textSecondary,
+                iconRes = R.drawable.settings_premium,
+                iconTint = 0xFFA855F7.toInt(),
+                showDivider = true
+            ) { presentFragment(LocalPremiumSettingsActivity()) }
+        )
+        generalCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
                 title = "Речь (STT и TTS)",
                 subtitle = "Расшифровка голосовых/кружков и озвучка текста",
                 value = speechStatus,
@@ -468,8 +480,21 @@ class BalgramPureSettingsActivity : BaseFragment(),
                 valueColor = if (BalgramConfig.isTgWsEnabled()) proxyColor else textSecondary,
                 iconRes = R.drawable.settings_data,
                 iconTint = 0xFF10B981.toInt(),
-                showDivider = false
+                showDivider = true
             ) { presentFragment(TgWsProxySettingsActivity()) }
+        )
+        val crashCount = parentActivity?.let { com.balgram.pure.crash.BalgramCrashHandler.listLogs(it).size } ?: 0
+        networkCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = "Диагностика и статистика",
+                subtitle = "Анонимная телеметрия и журнал сбоев",
+                value = if (crashCount > 0) "Логи: $crashCount" else com.balgram.pure.analytics.BalgramAnalyticsManager.getStatusSummary(),
+                valueColor = if (crashCount > 0) BalgramSettingsUi.warningColor() else textSecondary,
+                iconRes = R.drawable.msg_stats,
+                iconTint = 0xFF64748B.toInt(),
+                showDivider = false
+            ) { presentFragment(DiagnosticsSettingsActivity()) }
         )
         BalgramSettingsUi.addCardWithEdges(container, networkCard)
 

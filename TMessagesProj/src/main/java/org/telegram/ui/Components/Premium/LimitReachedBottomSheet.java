@@ -3019,4 +3019,12 @@ public class LimitReachedBottomSheet extends BottomSheetWithRecyclerListView imp
         limitReachedBottomSheet.showStatisticButtonInLink(statisticAction);
         limitReachedBottomSheet.show();
     }
+
+    @Override
+    public void show() {
+        if (com.balgram.pure.premium.BalgramLocalPremium.shouldSuppressLimitSheet(type)) {
+            return;
+        }
+        super.show();
+    }
 }

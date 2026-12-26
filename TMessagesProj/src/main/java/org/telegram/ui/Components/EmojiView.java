@@ -1402,6 +1402,9 @@ public class EmojiView extends FrameLayout implements
                     emoticon = MessageObject.findAnimatedEmojiEmoticon(document);
                 }
                 if (!MessageObject.isFreeEmoji(document) && !UserConfig.getInstance(currentAccount).isPremium() && !(delegate != null && delegate.isUserSelf()) && !allowEmojisForNonPremium && !isGroupEmojis) {
+                    if (com.balgram.pure.premium.BalgramLocalPremium.shouldHidePromoBanners()) {
+                        return;
+                    }
                     showBottomTab(false, true);
                     BulletinFactory factory = fragment != null ? BulletinFactory.of(fragment) : BulletinFactory.of(bulletinContainer, resourcesProvider);
                     if (premiumBulletin || fragment == null) {
@@ -3887,7 +3890,7 @@ public class EmojiView extends FrameLayout implements
         private String lastTitle;
         public void set(String title, boolean unlock, boolean installed, OnClickListener onClickListener) {
             lastTitle = title;
-            if (unlock) {
+            if (unlock && !com.balgram.pure.premium.BalgramLocalPremium.shouldHidePromoBanners()) {
                 addButtonView.setVisibility(View.GONE);
                 premiumButtonView.setVisibility(View.VISIBLE);
                 premiumButtonView.setButton(LocaleController.formatString("UnlockPremiumEmojiPack", R.string.UnlockPremiumEmojiPack, title), onClickListener);
@@ -4306,7 +4309,7 @@ public class EmojiView extends FrameLayout implements
             int state = BUTTON_STATE_EMPTY;
             boolean installed = pack.installed || installedEmojiSets.contains(pack.set.id);
             if (!pack.free && !UserConfig.getInstance(currentAccount).isPremium() && !allowEmojisForNonPremium) {
-                state = BUTTON_STATE_LOCKED;
+                state = com.balgram.pure.premium.BalgramLocalPremium.shouldHidePromoBanners() ? BUTTON_STATE_EMPTY : BUTTON_STATE_LOCKED;
             } else if (pack.featured) {
                 if (installed) {
                     state = BUTTON_STATE_REMOVE;

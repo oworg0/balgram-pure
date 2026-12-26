@@ -7498,6 +7498,27 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                     emojiStatus = status;
                 }
+                if (!getUserConfig().isPremium() && currentChat == null && com.balgram.pure.premium.BalgramLocalPremium.canUseLocalEmojiStatusAndPreview()) {
+                    com.balgram.pure.premium.BalgramLocalPremium.setLocalEmojiStatusDocId(documentId != null ? documentId : 0L);
+                    if (emojiStatusDrawable != null) {
+                        if (documentId == null) {
+                            emojiStatusDrawable.set(com.balgram.pure.premium.BalgramLocalPremium.shouldShowLocalBadge() ? getPremiumCrossfadeDrawable() : null, true);
+                        } else {
+                            emojiStatusDrawable.set(documentId, true);
+                        }
+                        emojiStatusDrawable.setParticles(gift != null, true);
+                    }
+                    if (documentId != null) {
+                        animatedStatusView.animateChange(ReactionsLayoutInBubble.VisibleReaction.fromCustomEmoji(documentId));
+                    }
+                    updateEmojiStatusDrawableColor();
+                    updateEmojiStatusEffectPosition();
+                    if (popup[0] != null) {
+                        selectAnimatedEmojiDialog = null;
+                        popup[0].dismiss();
+                    }
+                    return;
+                }
                 emojiStatusGiftId = gift != null ? gift.id : null;
                 getMessagesController().updateEmojiStatus(currentChat == null ? 0 : -currentChat.id, emojiStatus, gift);
                 if (emojiStatusDrawable != null) {
@@ -12534,6 +12555,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     rightIconIsPremium = true;
                     nameTextView.setRightDrawable(getEmojiStatusDrawable(null, true, true));
                     nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.AccDescrPremium);
+                } else if (com.balgram.pure.premium.BalgramLocalPremium.shouldShowLocalStatusOrBadge(user)) {
+                    rightIconIsPremium = true;
+                    nameTextView.setRightDrawable(getEmojiStatusDrawable(com.balgram.pure.premium.BalgramLocalPremium.buildLocalEmojiStatus(user), true, true));
+                    nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.AccDescrPremium);
                 } else {
                     nameTextView.setRightDrawable(null);
                     nameTextViewRightDrawableContentDescription = null;
@@ -12550,7 +12575,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (rightIconIsStatus || rightIconIsPremium || balgramBadgeApplied) {
                     nameTextView.setRightDrawableOutside(true);
                 }
-                if (!balgramBadgeApplied && user.self && getMessagesController().isPremiumUser(user)) {
+                if (!balgramBadgeApplied && user.self && (getMessagesController().isPremiumUser(user) || com.balgram.pure.premium.BalgramLocalPremium.canUseLocalEmojiStatusAndPreview())) {
                     nameTextView.setRightDrawableOnClick(v -> {
                         showStatusSelect();
                     });

@@ -530,6 +530,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         avatarDrawable.setInfo(user);
         avatarView.setForUserOrChat(user, avatarDrawable);
         titleView.setText(UserObject.getUserName(user));
+        com.balgram.pure.premium.BalgramLocalPremium.applySettingsBadge(titleView, user);
         final StringBuilder sb = new StringBuilder();
         if (user != null) {
             sb.append(com.balgram.pure.data.ayu.AyuMessageManager.maskPhoneNumber(PhoneFormat.getInstance().format("+" + user.phone)));
@@ -848,7 +849,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
-        if (!com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSettingsPremium() && !getMessagesController().premiumFeaturesBlocked()) {
+        if (!com.balgram.pure.utils.BalgramTweaksHelper.shouldHideSettingsPremium() && !com.balgram.pure.premium.BalgramLocalPremium.shouldHidePromoBanners() && !getMessagesController().premiumFeaturesBlocked()) {
             items.add(SettingCell.Factory.of(11, 0xFFB659FF, 0xFF617CFF, R.drawable.settings_premium, getString(R.string.TelegramPremium)));
         }
         if (!pureHideStarsWallet && getMessagesController().starsPurchaseAvailable()) {

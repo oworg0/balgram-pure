@@ -527,6 +527,19 @@ class ChatsSettingsActivity : BaseFragment() {
             ) { BalgramConfig.setUnlimitedSelectionEnabled(it) }
         )
 
+        msgCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Разные темы в чатах",
+                subtitle = "Индивидуальное оформление и обои в диалогах",
+                checked = BalgramConfig.isPerChatThemes(),
+                showDivider = true
+            ) { on ->
+                BalgramConfig.setPerChatThemes(on)
+                PureGraphicsHelper.notifyUiReload(false)
+            }
+        )
+
         var bubbleCounterRef: TextView? = null
         val (bubbleGroup, bubbleCounterTv) = BalgramSettingsUi.createCollapsibleRow(
             context = context,

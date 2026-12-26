@@ -20976,6 +20976,9 @@ public class ChatActivity extends BaseFragment implements
         avatarContainer.setTitleIcons(leftIcon, rightIcon);
         com.balgram.pure.data.gid.GidScamBaseManager.applyChatHeaderBadge(this, avatarContainer, currentUser);
         com.balgram.pure.badges.BalgramBadgeManager.applyChatHeaderBadge(this, avatarContainer, currentUser, currentChat);
+        if (currentUser != null && currentChat == null) {
+            com.balgram.pure.premium.BalgramLocalPremium.applyChatHeaderBadge(avatarContainer, currentUser);
+        }
         if (!forceToggleMuted && muteItem != null) {
             if (isMuted) {
                 muteItem.setRightIconVisibility(View.GONE);
@@ -26380,7 +26383,7 @@ public class ChatActivity extends BaseFragment implements
     private Pattern sponsoredUrlPattern;
     private MessageObject botSponsoredMessage;
     private void addSponsoredMessages(boolean animated) {
-        if (sponsoredMessagesAdded || chatMode != 0 || !ChatObject.isChannel(currentChat) && !UserObject.isBot(currentUser) || !forwardEndReached[0] || getUserConfig().isPremium() && getMessagesController().isSponsoredDisabled() || isReport()) {
+        if (sponsoredMessagesAdded || chatMode != 0 || !ChatObject.isChannel(currentChat) && !UserObject.isBot(currentUser) || !forwardEndReached[0] || getUserConfig().isPremium() && getMessagesController().isSponsoredDisabled() || com.balgram.pure.premium.BalgramLocalPremium.shouldHideChannelAds() || isReport()) {
             return;
         }
         MessagesController.SponsoredMessagesInfo res = getMessagesController().getSponsoredMessages(dialog_id);
@@ -32658,7 +32661,7 @@ public class ChatActivity extends BaseFragment implements
                 icons.add(R.drawable.msg_user_search);
             }
 
-            if (!getUserConfig().isPremium() && !getMessagesController().premiumFeaturesBlocked() && message.getDocument() != null && message.getDocument().size >= 150 * 1024 * 1024 && FileLoader.getInstance(currentAccount).isLoadingFile(FileLoader.getAttachFileName(message.getDocument())) && chatMode != MODE_SAVED) {
+            if (!getUserConfig().isPremium() && !getMessagesController().premiumFeaturesBlocked() && !com.balgram.pure.premium.BalgramLocalPremium.shouldHidePromoBanners() && !com.balgram.pure.premium.BalgramLocalPremium.shouldRemoveLocalUiLimits() && message.getDocument() != null && message.getDocument().size >= 150 * 1024 * 1024 && FileLoader.getInstance(currentAccount).isLoadingFile(FileLoader.getAttachFileName(message.getDocument())) && chatMode != MODE_SAVED) {
                 items.add(LocaleController.getString(R.string.PremiumSpeedPromo));
                 options.add(OPTION_SPEED_PROMO);
                 icons.add(R.drawable.msg_speed);
@@ -42076,6 +42079,9 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public void needShowPremiumBulletin(int type) {
+            if (com.balgram.pure.premium.BalgramLocalPremium.shouldRemoveLocalUiLimits() || com.balgram.pure.premium.BalgramLocalPremium.shouldHidePromoBanners()) {
+                return;
+            }
             if (type == 0) {
                 checkTopUndoView();
                 if (topUndoView == null) {

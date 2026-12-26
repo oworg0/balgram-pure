@@ -327,8 +327,22 @@ class AppearanceSettingsActivity : BaseFragment() {
                 context = context,
                 title = "Google Fonts и импорт TTF/OTF",
                 subtitle = "Каталог, загрузка и свои начертания",
-                showDivider = false
+                showDivider = true
             ) { presentFragment(FontsSettingsActivity()) }
+        )
+        fontCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
+                title = "Системные эмодзи",
+                subtitle = "Использовать эмодзи Android вместо Telegram",
+                checked = BalgramConfig.isSystemEmoji(),
+                showDivider = false
+            ) { on ->
+                BalgramConfig.setSystemEmoji(on)
+                org.telegram.messenger.NotificationCenter.getGlobalInstance()
+                    .postNotificationName(org.telegram.messenger.NotificationCenter.emojiLoaded)
+                com.balgram.pure.ui.theme.PureGraphicsHelper.notifyUiReload(false)
+            }
         )
         BalgramSettingsUi.addCardWithEdges(container, fontCard)
 

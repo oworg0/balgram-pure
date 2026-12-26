@@ -1578,9 +1578,13 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                             drawVerified = !forbidVerified && user.verified;
                             drawBotVerified = !forbidVerified && !UserObject.isUserSelf(user) && user.bot_verification_icon != 0;
                         }
-                        drawPremium = !com.balgram.pure.utils.BalgramTweaksHelper.shouldHideEmojiStatus() && drawScam != DRAW_SCAM_SPAM && MessagesController.getInstance(currentAccount).isPremiumUser(user) && UserConfig.getInstance(currentAccount).clientUserId != user.id && user.id != 0;
+                        final boolean pureLocalBadge = com.balgram.pure.premium.BalgramLocalPremium.shouldShowLocalStatusOrBadge(user);
+                        drawPremium = !com.balgram.pure.utils.BalgramTweaksHelper.shouldHideEmojiStatus() && drawScam != DRAW_SCAM_SPAM && ((MessagesController.getInstance(currentAccount).isPremiumUser(user) && UserConfig.getInstance(currentAccount).clientUserId != user.id) || pureLocalBadge) && user.id != 0;
                         if (drawPremium) {
                             Long emojiStatusId = UserObject.getEmojiStatusDocumentId(user);
+                            if (emojiStatusId == null && com.balgram.pure.premium.BalgramLocalPremium.hasLocalEmojiStatusForUser(user)) {
+                                emojiStatusId = com.balgram.pure.premium.BalgramLocalPremium.getLocalEmojiStatusDocId();
+                            }
                             emojiStatus.center = LocaleController.isRTL;
                             if (emojiStatusId != null) {
                                 nameLayoutEllipsizeByGradient = true;

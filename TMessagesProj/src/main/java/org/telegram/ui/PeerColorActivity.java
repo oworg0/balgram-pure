@@ -1252,7 +1252,7 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                     buttonState.subText = null;
                 }
             } else {
-                buttonState.text = !getUserConfig().isPremium() && !isChannel ? buttonLocked : (selectedEmojiCollectible != null ? buttonCollectible : buttonUnlocked);
+                buttonState.text = !getUserConfig().isPremium() && !isChannel && !com.balgram.pure.premium.BalgramLocalPremium.canUseLocalEmojiStatusAndPreview() ? buttonLocked : (selectedEmojiCollectible != null ? buttonCollectible : buttonUnlocked);
                 buttonState.subText = null;
             }
             if (getButtonPage() == this) {
@@ -1883,6 +1883,10 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
             finishFragment();
         } else {
             if (!getUserConfig().isPremium()) {
+                if (com.balgram.pure.premium.BalgramLocalPremium.canUseLocalEmojiStatusAndPreview()) {
+                    android.widget.Toast.makeText(getContext(), "Локальный предпросмотр оформления (без отправки на сервер)", android.widget.Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 showDialog(new PremiumFeatureBottomSheet(PeerColorActivity.this, PremiumPreviewFragment.PREMIUM_FEATURE_NAME_COLOR, true));
                 return;
             }

@@ -394,6 +394,24 @@ object BalgramConfig {
     // --- Stage 4: Extra Privacy key ---
     const val KEY_HIDE_BOTS_IN_BLOCKED = "pure_hide_bots_in_blocked"
 
+    // --- Stage 6: Local Premium keys ---
+    const val KEY_LOCAL_PREMIUM_ENABLED = "pure_local_premium_enabled"
+    const val KEY_LOCAL_PREMIUM_HIDE_ADS = "pure_local_premium_hide_ads"
+    const val KEY_LOCAL_PREMIUM_UNLOCK_ICONS = "pure_local_premium_unlock_icons"
+    const val KEY_LOCAL_PREMIUM_EMOJI_STATUS = "pure_local_premium_emoji_status"
+    const val KEY_LOCAL_PREMIUM_HIDE_PROMO = "pure_local_premium_hide_promo"
+    const val KEY_LOCAL_PREMIUM_REMOVE_UI_LIMITS = "pure_local_premium_remove_ui_limits"
+    const val KEY_LOCAL_PREMIUM_BADGE = "pure_local_premium_badge"
+    const val KEY_LOCAL_PREMIUM_STATUS_DOC_ID = "pure_local_premium_status_doc_id"
+
+    // --- Stage 6: Analytics & Crashlogs keys ---
+    const val KEY_ANALYTICS_ENABLED = "pure_analytics_enabled"
+    const val KEY_ANALYTICS_INSTALL_ID = "pure_analytics_install_id"
+    const val KEY_ANALYTICS_LAST_APP_START = "pure_analytics_last_app_start"
+    const val KEY_ANALYTICS_LAST_STATUS = "pure_analytics_last_status"
+    const val KEY_CRASH_UPLOAD_ENABLED = "pure_crash_upload_enabled"
+    const val KEY_CRASH_LAST_SENT_FILE = "pure_crash_last_sent_file"
+
     // --- Stage 5.2: Speech (STT & TTS) keys ---
     const val KEY_STT_ENABLED = "stt_enabled"
     const val KEY_STT_ENGINE = "stt_engine"
@@ -3029,4 +3047,104 @@ object BalgramConfig {
 
     @JvmStatic
     fun getTtsPitch(): Float = getTtsPitchPercent() / 100f
+
+    // --- Typed Stage 6: Local Premium ---
+    @JvmStatic
+    fun isLocalPremiumEnabled(): Boolean =
+        if (isInitialized()) getBoolean(KEY_LOCAL_PREMIUM_ENABLED, false) else false
+
+    @JvmStatic
+    fun setLocalPremiumEnabled(value: Boolean) = setBoolean(KEY_LOCAL_PREMIUM_ENABLED, value)
+
+    @JvmStatic
+    fun isLocalPremiumHideAds(): Boolean =
+        if (isInitialized()) getBoolean(KEY_LOCAL_PREMIUM_HIDE_ADS, true) else true
+
+    @JvmStatic
+    fun setLocalPremiumHideAds(value: Boolean) = setBoolean(KEY_LOCAL_PREMIUM_HIDE_ADS, value)
+
+    @JvmStatic
+    fun isLocalPremiumUnlockIcons(): Boolean =
+        if (isInitialized()) getBoolean(KEY_LOCAL_PREMIUM_UNLOCK_ICONS, true) else true
+
+    @JvmStatic
+    fun setLocalPremiumUnlockIcons(value: Boolean) = setBoolean(KEY_LOCAL_PREMIUM_UNLOCK_ICONS, value)
+
+    @JvmStatic
+    fun isLocalPremiumEmojiStatus(): Boolean =
+        if (isInitialized()) getBoolean(KEY_LOCAL_PREMIUM_EMOJI_STATUS, true) else true
+
+    @JvmStatic
+    fun setLocalPremiumEmojiStatus(value: Boolean) = setBoolean(KEY_LOCAL_PREMIUM_EMOJI_STATUS, value)
+
+    @JvmStatic
+    fun isLocalPremiumHidePromo(): Boolean =
+        if (isInitialized()) getBoolean(KEY_LOCAL_PREMIUM_HIDE_PROMO, true) else true
+
+    @JvmStatic
+    fun setLocalPremiumHidePromo(value: Boolean) = setBoolean(KEY_LOCAL_PREMIUM_HIDE_PROMO, value)
+
+    @JvmStatic
+    fun isLocalPremiumRemoveUiLimits(): Boolean =
+        if (isInitialized()) getBoolean(KEY_LOCAL_PREMIUM_REMOVE_UI_LIMITS, true) else true
+
+    @JvmStatic
+    fun setLocalPremiumRemoveUiLimits(value: Boolean) = setBoolean(KEY_LOCAL_PREMIUM_REMOVE_UI_LIMITS, value)
+
+    @JvmStatic
+    fun isLocalPremiumBadge(): Boolean =
+        if (isInitialized()) getBoolean(KEY_LOCAL_PREMIUM_BADGE, false) else false
+
+    @JvmStatic
+    fun setLocalPremiumBadge(value: Boolean) = setBoolean(KEY_LOCAL_PREMIUM_BADGE, value)
+
+    @JvmStatic
+    fun getLocalPremiumStatusDocId(): Long =
+        if (isInitialized()) getLong(KEY_LOCAL_PREMIUM_STATUS_DOC_ID, 0L) else 0L
+
+    @JvmStatic
+    fun setLocalPremiumStatusDocId(docId: Long) = setLong(KEY_LOCAL_PREMIUM_STATUS_DOC_ID, docId)
+
+    // --- Typed Stage 6: Analytics & Crashlogs ---
+    @JvmStatic
+    fun isAnalyticsEnabled(): Boolean =
+        if (isInitialized()) getBoolean(KEY_ANALYTICS_ENABLED, false) else false
+
+    @JvmStatic
+    fun setAnalyticsEnabled(value: Boolean) = setBoolean(KEY_ANALYTICS_ENABLED, value)
+
+    @JvmStatic
+    fun getAnalyticsInstallId(): String =
+        if (isInitialized()) getString(KEY_ANALYTICS_INSTALL_ID, "") else ""
+
+    @JvmStatic
+    fun setAnalyticsInstallId(value: String) = setString(KEY_ANALYTICS_INSTALL_ID, value.trim())
+
+    @JvmStatic
+    fun getAnalyticsLastAppStart(): Long =
+        if (isInitialized()) getLong(KEY_ANALYTICS_LAST_APP_START, 0L) else 0L
+
+    @JvmStatic
+    fun setAnalyticsLastAppStart(timestampMs: Long) = setLong(KEY_ANALYTICS_LAST_APP_START, timestampMs)
+
+    @JvmStatic
+    fun getAnalyticsLastStatus(): String =
+        if (isInitialized()) getString(KEY_ANALYTICS_LAST_STATUS, "") else ""
+
+    @JvmStatic
+    fun setAnalyticsLastStatus(status: String) = setString(KEY_ANALYTICS_LAST_STATUS, status)
+
+    @JvmStatic
+    fun isCrashUploadEnabled(): Boolean =
+        if (isInitialized()) getBoolean(KEY_CRASH_UPLOAD_ENABLED, false) else false
+
+    @JvmStatic
+    fun setCrashUploadEnabled(value: Boolean) = setBoolean(KEY_CRASH_UPLOAD_ENABLED, value)
+
+    @JvmStatic
+    fun getCrashLastSentFile(): String =
+        if (isInitialized()) getString(KEY_CRASH_LAST_SENT_FILE, "") else ""
+
+    @JvmStatic
+    fun setCrashLastSentFile(fileName: String) = setString(KEY_CRASH_LAST_SENT_FILE, fileName.trim())
 }
