@@ -396,6 +396,34 @@ class AppearanceSettingsActivity : BaseFragment() {
         val iconsCard = buildIconsPickerCard(context, accent, textPrimary, textSecondary)
         BalgramSettingsUi.addCardWithEdges(container, iconsCard)
 
+        // 6.6. Оформление карты кошелька
+        container.addView(
+            BalgramSettingsUi.createSectionHeader(
+                context,
+                com.balgram.pure.i18n.BalgramLocale.tr("Карта кошелька", "Wallet card")
+            )
+        )
+        val walletCardSection = BalgramSettingsUi.createCard(context)
+        val customWalletOn = com.balgram.pure.wallet.BalgramWalletCardConfig.getStyle().enabled
+        walletCardSection.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = com.balgram.pure.i18n.BalgramLocale.tr("Оформление карты кошелька", "Wallet card design"),
+                subtitle = com.balgram.pure.i18n.BalgramLocale.tr(
+                    "Градиенты, свои HEX-цвета, блик и стикеры",
+                    "Gradients, custom HEX colors, sheen, and stickers"
+                ),
+                value = if (customWalletOn) {
+                    com.balgram.pure.i18n.BalgramLocale.tr("Настроена", "Custom")
+                } else {
+                    com.balgram.pure.i18n.BalgramLocale.tr("Сток", "Default")
+                },
+                valueColor = accent,
+                showDivider = false
+            ) { presentFragment(com.balgram.pure.wallet.WalletCardCustomizerActivity()) }
+        )
+        BalgramSettingsUi.addCardWithEdges(container, walletCardSection)
+
         // 7. Rebuild button
         val m = BalgramSettingsUi.sideMarginPx()
         val rebuildBtn = BalgramSettingsUi.createPrimaryButton(

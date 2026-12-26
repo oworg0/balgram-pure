@@ -205,6 +205,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
     private ArrayList<MessageObject> playlist;
     private MessageObject lastMessageObject;
     private boolean noforwards;
+    private com.balgram.pure.player.BalgramAudioPlayerHelper.PlayerControlsAttachment balgramControls;
 
     private int scrollOffsetY = Integer.MAX_VALUE;
     private int topBeforeSwitch;
@@ -579,6 +580,9 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                 setCustomPaddingRight(padding, true);
                 if (blurredView.getTag() != null) {
                     bigAlbumConver.setImageBitmap(b);
+                }
+                if (balgramControls != null) {
+                    balgramControls.updateBackground(b);
                 }
             }
         };
@@ -1444,12 +1448,19 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             itemTouchHelper.attachToRecyclerView(listView);
         }
 
-        containerView.addView(playerLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 179 + (!isMyList() && !noforwards ? 52 : 0), Gravity.LEFT | Gravity.BOTTOM));
+        final int balgramExtraH = com.balgram.pure.player.BalgramAudioPlayerHelper.getExtraHeightDp();
+        balgramControls = new com.balgram.pure.player.BalgramAudioPlayerHelper.PlayerControlsAttachment(
+                context,
+                playerLayout,
+                () -> onSubItemClick(4),
+                this::dismiss
+        );
+        containerView.addView(playerLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 179 + balgramExtraH + (!isMyList() && !noforwards ? 52 : 0), Gravity.LEFT | Gravity.BOTTOM));
         containerView.addView(playerShadow, new FrameLayout.LayoutParams(LayoutHelper.MATCH_PARENT, AndroidUtilities.getShadowHeight(), Gravity.LEFT | Gravity.BOTTOM));
         FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) playerLayout.getLayoutParams();
-        layoutParams.height = dp(179 + (!isMyList() && !noforwards ? 52 : 0));
+        layoutParams.height = dp(179 + balgramExtraH + (!isMyList() && !noforwards ? 52 : 0));
         layoutParams = (FrameLayout.LayoutParams) playerShadow.getLayoutParams();
-        layoutParams.bottomMargin = dp(179 + (!isMyList() && !noforwards ? 52 : 0));
+        layoutParams.bottomMargin = dp(179 + balgramExtraH + (!isMyList() && !noforwards ? 52 : 0));
         containerView.addView(actionBarShadow, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 3));
         containerView.addView(actionBar);
 
@@ -1664,6 +1675,9 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             } else {
                 speedItems[a].setColors(getThemedColor(Theme.key_actionBarDefaultSubmenuItem), getThemedColor(Theme.key_actionBarDefaultSubmenuItem));
             }
+        }
+        if (balgramControls != null) {
+            balgramControls.refreshSpeedChip();
         }
     }
 
@@ -2073,6 +2087,10 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.musicIdsLoaded);
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.messagePlayingSpeedChanged);
         DownloadController.getInstance(currentAccount).removeLoadingFileObserver(this);
+        if (balgramControls != null) {
+            balgramControls.detach();
+            balgramControls = null;
+        }
         if (instance == this) {
             instance = null;
         }
@@ -2265,11 +2283,12 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                 this.noforwards = noforwards;
 
                 FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) playerLayout.getLayoutParams();
-                layoutParams.height = dp(179 + (!noforwards && !isMyList() ? 52 : 0));
+                int extraH = com.balgram.pure.player.BalgramAudioPlayerHelper.getExtraHeightDp();
+                layoutParams.height = dp(179 + extraH + (!noforwards && !isMyList() ? 52 : 0));
                 playerLayout.setLayoutParams(layoutParams);
 
                 layoutParams = (FrameLayout.LayoutParams) playerShadow.getLayoutParams();
-                layoutParams.bottomMargin = dp(179 + (!isMyList() && !noforwards ? 52 : 0));
+                layoutParams.bottomMargin = dp(179 + extraH + (!isMyList() && !noforwards ? 52 : 0));
                 playerShadow.setLayoutParams(layoutParams);
             }
             if (noforwards) {
@@ -2319,6 +2338,10 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
 
             if (!sameMessageObject) {
                 preloadNeighboringThumbs();
+            }
+            if (balgramControls != null) {
+                balgramControls.syncVisibility();
+                balgramControls.updateBackground(null);
             }
         }
     }
@@ -2456,14 +2479,18 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                         .start();
                 }
             }
+            int extraH = com.balgram.pure.player.BalgramAudioPlayerHelper.getExtraHeightDp();
             if (playlist.size() > 1) {
                 ThemeBind.backgroundColor(playerLayout, Theme.key_player_background, AudioPlayerAlert.this.resourcesProvider);
                 playerShadow.setVisibility(View.VISIBLE);
-                listView.setPadding(0, listView.getPaddingTop(), 0, dp(179 + 52));
+                listView.setPadding(0, listView.getPaddingTop(), 0, dp(179 + extraH + 52));
             } else {
                 ThemeBind.backgroundColor(playerLayout, Theme.key_player_background, AudioPlayerAlert.this.resourcesProvider);
                 playerShadow.setVisibility(View.VISIBLE);
                 listView.setPadding(0, listView.getPaddingTop(), 0, 0);
+            }
+            if (balgramControls != null) {
+                balgramControls.updateBackground(null);
             }
             updateEmptyView();
         }
@@ -2866,6 +2893,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             o.dismiss();
             onSubItemClick(7);
         });
+        com.balgram.pure.player.BalgramAudioPlayerHelper.appendPlayerMenuOptions(getContext(), o, messageObject);
         o.setTranslationY(dp(64));
         o.show();
     }
@@ -2970,6 +2998,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                 dismiss();
             });
         }
+        com.balgram.pure.player.BalgramAudioPlayerHelper.appendPlayerMenuOptions(getContext(), o, messageObject);
 
         o.setGravity(LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT);
         o.show();

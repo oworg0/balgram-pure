@@ -144,8 +144,36 @@ object BalgramSettingsSearchIndex {
                 "media_camera", "Медиа и камера",
                 "Фото HD, видеоплеер, кружки, громкость",
                 "Чаты и медиа", R.drawable.msg_camera,
-                listOf("медиа", "камера", "фото", "hd", "видео", "плеер", "player", "кружки", "pip", "зум"),
+                listOf("медиа", "камера", "фото", "hd", "видео", "кружки", "pip", "зум"),
                 fragmentFactory = { MediaCameraSettingsActivity() }
+            ),
+            SearchItem(
+                "player_music", "Плеер и музыка",
+                "Адаптивный фон, очередь, плейлисты, таймер сна, рекап, скорость",
+                "Чаты и медиа", R.drawable.msg_filled_data_music,
+                listOf("плеер", "музыка", "player", "music", "очередь", "queue", "плейлист", "плейлисты", "playlist", "сон", "таймер", "sleep", "рекап", "recap", "скорость"),
+                fragmentFactory = { com.balgram.pure.player.PlayerSettingsActivity() }
+            ),
+            SearchItem(
+                "playlists", "Мои плейлисты",
+                "Плейлисты из музыки Telegram без копирования файлов",
+                "Плеер и музыка", R.drawable.msg_filled_data_music,
+                listOf("плейлисты", "плейлист", "playlist", "музыка"),
+                fragmentFactory = { com.balgram.pure.player.PlaylistsActivity() }
+            ),
+            SearchItem(
+                "music_recap", "Музыкальный Рекап",
+                "Статистика прослушиваний, топ треков и карточка",
+                "Плеер и музыка", R.drawable.msg_stats,
+                listOf("рекап", "recap", "статистика", "музыка", "топ"),
+                fragmentFactory = { com.balgram.pure.player.MusicRecapActivity() }
+            ),
+            SearchItem(
+                "wallet_card_custom", "Оформление карты кошелька",
+                "10 градиентов, HEX-цвета, металлический блик и стикеры",
+                "Внешний вид", R.drawable.msg_palette,
+                listOf("карта", "кошелек", "кошелёк", "wallet", "ton", "gram", "стикеры", "градиент", "card"),
+                fragmentFactory = { com.balgram.pure.wallet.WalletCardCustomizerActivity() }
             ),
             SearchItem(
                 "chat_mgmt", "Управление чатами",

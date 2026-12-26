@@ -73,6 +73,7 @@ public class ProfileWalletCardDialog extends Dialog {
     private final WalletCardComponent card;
     private final WalletGiftStickers stickers;
     private final ProfileActivity.Button2 sendPill;
+    private final TextView customizeCardPill;
     private final TextView publicNote;
     private final Paint blurPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF blurBounds = new RectF();
@@ -113,10 +114,12 @@ public class ProfileWalletCardDialog extends Dialog {
                 final int safeWidth = Math.max(1, width - insets.left - insets.right);
                 sendPill.measure(MeasureSpec.makeMeasureSpec(Math.max(1, safeWidth - dp(24)), MeasureSpec.AT_MOST),
                         MeasureSpec.makeMeasureSpec(dp(60), MeasureSpec.EXACTLY));
+                customizeCardPill.measure(MeasureSpec.makeMeasureSpec(Math.max(1, safeWidth - dp(48)), MeasureSpec.AT_MOST),
+                        MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
                 publicNote.measure(MeasureSpec.makeMeasureSpec(Math.max(1, safeWidth - dp(48)), MeasureSpec.AT_MOST),
                         MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
                 int cardWidth = Math.min(dp(420), Math.max(1, safeWidth - dp(24)));
-                final int maxHeight = Math.max(1, height - safeTop() - insets.bottom - dp(showButton() ? 120 : 48) - noteHeight());
+                final int maxHeight = Math.max(1, height - safeTop() - insets.bottom - dp(isSelf ? 168 : (showButton() ? 120 : 48)) - noteHeight());
                 card.measure(MeasureSpec.makeMeasureSpec(cardWidth, MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
                 if (card.getMeasuredHeight() > maxHeight) {
@@ -146,11 +149,19 @@ public class ProfileWalletCardDialog extends Dialog {
                         centerX + (publicNote.getMeasuredWidth() + 1) / 2, noteTop + publicNote.getMeasuredHeight());
                 updateNoteColor();
                 final int minTop = safeTop() + dp(24) + noteHeight();
-                final int maxTop = Math.max(minTop, buttonTop - dp(24) - card.getMeasuredHeight());
+                final int maxTop = Math.max(minTop, buttonTop - dp(isSelf ? 60 : 24) - card.getMeasuredHeight());
                 final int cardTop = Math.max(minTop, Math.min(maxTop,
                         (getHeight() - card.getMeasuredHeight()) / 2));
                 final int cardLeft = centerX - card.getMeasuredWidth() / 2;
                 card.layout(cardLeft, cardTop, cardLeft + card.getMeasuredWidth(), cardTop + card.getMeasuredHeight());
+                final int custTop = Math.min(buttonTop - dp(10) - customizeCardPill.getMeasuredHeight(),
+                        cardTop + card.getMeasuredHeight() + dp(12));
+                customizeCardPill.layout(
+                        centerX - customizeCardPill.getMeasuredWidth() / 2,
+                        custTop,
+                        centerX + (customizeCardPill.getMeasuredWidth() + 1) / 2,
+                        custTop + customizeCardPill.getMeasuredHeight()
+                );
                 stickers.layout(0, 0, getWidth(), getHeight());
                 blurView.layout(0, 0, getWidth(), getHeight());
                 Blur3Utils.checkBitmapSourceMatrixScale(buttonBlur, this);
@@ -272,6 +283,22 @@ public class ProfileWalletCardDialog extends Dialog {
         sendPill.setVisibility(showButton() ? View.VISIBLE : View.GONE);
         root.addView(sendPill, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 60, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
 
+        customizeCardPill = new TextView(getContext());
+        customizeCardPill.setText(com.balgram.pure.i18n.BalgramLocale.tr("Оформить карту", "Customize card"));
+        customizeCardPill.setTextSize(13.5f);
+        customizeCardPill.setTypeface(AndroidUtilities.bold());
+        customizeCardPill.setTextColor(Color.WHITE);
+        customizeCardPill.setBackground(com.balgram.pure.ui.theme.PureDrawableFactory.createStrokeRoundedRect(0x66111827, 0x44FFFFFF, 1f, 18f));
+        customizeCardPill.setPadding(dp(16), dp(8), dp(16), dp(8));
+        customizeCardPill.setAlpha(0);
+        customizeCardPill.setVisibility(isSelf ? View.VISIBLE : View.GONE);
+        customizeCardPill.setOnClickListener(v -> {
+            if (dismissing) return;
+            afterDismiss = () -> fragment.presentFragment(new com.balgram.pure.wallet.WalletCardCustomizerActivity());
+            dismiss();
+        });
+        root.addView(customizeCardPill, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
+
         publicNote = new TextView(getContext());
         publicNote.setTextSize(14);
         publicNote.setTypeface(AndroidUtilities.bold());
@@ -362,6 +389,7 @@ public class ProfileWalletCardDialog extends Dialog {
         blurView.setAlpha(progress);
         stickers.setAlpha(settle);
         sendPill.setAlpha(settle);
+        customizeCardPill.setAlpha(settle);
         publicNote.setAlpha(settle);
         publicNote.setTranslationY(-dp(8) * (1 - settle));
         sendPill.setTranslationY(dp(16) * (1 - settle));

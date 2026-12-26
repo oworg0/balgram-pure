@@ -412,6 +412,16 @@ object BalgramConfig {
     const val KEY_CRASH_UPLOAD_ENABLED = "pure_crash_upload_enabled"
     const val KEY_CRASH_LAST_SENT_FILE = "pure_crash_last_sent_file"
 
+    // --- Run B: Advanced Music Player keys ---
+    const val KEY_PLAYER_ADAPTIVE_BG = "pure_player_adaptive_bg"
+    const val KEY_PLAYER_QUICK_BAR = "pure_player_quick_bar"
+    const val KEY_PLAYER_SAVE_LONG_POS = "pure_player_save_long_pos"
+    const val KEY_PLAYER_LONG_POS_THRESHOLD_MIN = "pure_player_long_pos_threshold_min"
+    const val KEY_PLAYER_RECAP_TRACKING = "pure_player_recap_tracking"
+
+    // --- Run B: Wallet Card Customization keys ---
+    const val KEY_WALLET_CARD_CUSTOM_JSON = "pure_wallet_card_custom_json"
+
     // --- Stage 5.2: Speech (STT & TTS) keys ---
     const val KEY_STT_ENABLED = "stt_enabled"
     const val KEY_STT_ENGINE = "stt_engine"
@@ -3147,4 +3157,49 @@ object BalgramConfig {
 
     @JvmStatic
     fun setCrashLastSentFile(fileName: String) = setString(KEY_CRASH_LAST_SENT_FILE, fileName.trim())
+
+    // --- Typed Run B: Advanced Music Player ---
+    @JvmStatic
+    fun isPlayerAdaptiveBg(): Boolean =
+        if (isInitialized()) getBoolean(KEY_PLAYER_ADAPTIVE_BG, true) else true
+
+    @JvmStatic
+    fun setPlayerAdaptiveBg(value: Boolean) = setBoolean(KEY_PLAYER_ADAPTIVE_BG, value)
+
+    @JvmStatic
+    fun isPlayerQuickBar(): Boolean =
+        if (isInitialized()) getBoolean(KEY_PLAYER_QUICK_BAR, true) else true
+
+    @JvmStatic
+    fun setPlayerQuickBar(value: Boolean) = setBoolean(KEY_PLAYER_QUICK_BAR, value)
+
+    @JvmStatic
+    fun isPlayerSaveLongPos(): Boolean =
+        if (isInitialized()) getBoolean(KEY_PLAYER_SAVE_LONG_POS, true) else true
+
+    @JvmStatic
+    fun setPlayerSaveLongPos(value: Boolean) = setBoolean(KEY_PLAYER_SAVE_LONG_POS, value)
+
+    @JvmStatic
+    fun getPlayerLongPosThresholdMin(): Int =
+        if (isInitialized()) getInt(KEY_PLAYER_LONG_POS_THRESHOLD_MIN, 10).coerceIn(1, 30) else 10
+
+    @JvmStatic
+    fun setPlayerLongPosThresholdMin(minutes: Int) =
+        setInt(KEY_PLAYER_LONG_POS_THRESHOLD_MIN, minutes.coerceIn(1, 30))
+
+    @JvmStatic
+    fun isPlayerRecapTracking(): Boolean =
+        if (isInitialized()) getBoolean(KEY_PLAYER_RECAP_TRACKING, true) else true
+
+    @JvmStatic
+    fun setPlayerRecapTracking(value: Boolean) = setBoolean(KEY_PLAYER_RECAP_TRACKING, value)
+
+    // --- Typed Run B: Wallet Card Customization ---
+    @JvmStatic
+    fun getWalletCardCustomJson(): String =
+        if (isInitialized()) getString(KEY_WALLET_CARD_CUSTOM_JSON, "") else ""
+
+    @JvmStatic
+    fun setWalletCardCustomJson(json: String) = setString(KEY_WALLET_CARD_CUSTOM_JSON, json)
 }

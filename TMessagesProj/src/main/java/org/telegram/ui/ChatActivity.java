@@ -1307,6 +1307,9 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_BALGRAM_CLEAR = 9006;
     public final static int OPTION_BALGRAM_STT = 9007;
     public final static int OPTION_BALGRAM_TTS = 9008;
+    public final static int OPTION_BALGRAM_PLAY_NEXT = 9009;
+    public final static int OPTION_BALGRAM_ADD_QUEUE = 9010;
+    public final static int OPTION_BALGRAM_ADD_PLAYLIST = 9011;
     public final static int OPTION_SEND_MONEY = 117;
     public final static int OPTION_STOP_LIVE_LOCATION = 118;
     public final static int OPTION_GIFT_ONCHAIN_OFFER_DECLINE = 119;
@@ -36154,6 +36157,9 @@ public class ChatActivity extends BaseFragment implements
             case OPTION_BALGRAM_REPEAT:
             case OPTION_BALGRAM_COPY_PHOTO:
             case OPTION_BALGRAM_CLEAR:
+            case OPTION_BALGRAM_PLAY_NEXT:
+            case OPTION_BALGRAM_ADD_QUEUE:
+            case OPTION_BALGRAM_ADD_PLAYLIST:
                 com.balgram.pure.ui.chat.MessageMenuHelper.handleCustomOption(this, option, selectedObject, selectedObjectGroup);
                 break;
             case OPTION_SUGGESTION_ADD_OFFER:

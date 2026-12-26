@@ -1357,6 +1357,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
     };
 
     private float audioVolume;
+    private float balgramSleepFade = 1.0f;
     private ValueAnimator audioVolumeAnimator;
 
     private final ValueAnimator.AnimatorUpdateListener audioVolumeUpdateListener = new ValueAnimator.AnimatorUpdateListener() {
@@ -1609,7 +1610,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                 volume = VOLUME_DUCK;
             }
             if (audioPlayer != null) {
-                audioPlayer.setVolume(CastSync.isActive() ? 0.0f : volume * audioVolume);
+                audioPlayer.setVolume(CastSync.isActive() ? 0.0f : volume * audioVolume * balgramSleepFade);
             } else if (videoPlayer != null) {
                 videoPlayer.setVolume(CastSync.isActive() ? 0.0f : volume);
             }
@@ -1620,6 +1621,23 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
 
     public VideoPlayer getVideoPlayer() {
         return videoPlayer;
+    }
+
+    public void setBalgramSleepFade(float fade) {
+        balgramSleepFade = Math.max(0f, Math.min(1f, fade));
+        setPlayerVolume();
+    }
+
+    public ArrayList<MessageObject> getBalgramShuffledPlaylist() {
+        return shuffledPlaylist;
+    }
+
+    public boolean isBalgramPlaylistReversed() {
+        return isPlaylistOrderReversed();
+    }
+
+    public void setBalgramCurrentPlaylistNum(int num) {
+        currentPlaylistNum = num;
     }
 
     private void startProgressTimer(final MessageObject currentPlayingMessageObject) {
@@ -1680,6 +1698,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                                             editor.putFloat(saveFor, value).commit();
                                         });
                                     }
+                                    com.balgram.pure.player.BalgramMusicRecapManager.onPlaybackProgress(currentPlayingMessageObject, lastProgress, duration, true);
                                     NotificationCenter.getInstance(currentPlayingMessageObject.currentAccount).postNotificationName(NotificationCenter.messagePlayingProgressDidChanged, currentPlayingMessageObject.getId(), value);
                                 } catch (Exception e) {
                                     FileLog.e(e);
@@ -2542,6 +2561,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             }
             audioPlayer = null;
             Theme.unrefAudioVisualizeDrawable(playingMessageObject);
+            com.balgram.pure.player.BalgramMusicRecapManager.onTrackPausedOrStopped();
         } else if (videoPlayer != null) {
             hideRoundFrame();
             currentAspectRatioFrameLayout = null;
@@ -3917,6 +3937,10 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                         if (playbackState == ExoPlayer.STATE_ENDED || (playbackState == ExoPlayer.STATE_IDLE || playbackState == ExoPlayer.STATE_BUFFERING) && playWhenReady && messageObject.audioProgress >= 0.999f) {
                             messageObject.audioProgress = 1f;
                             NotificationCenter.getInstance(messageObject.currentAccount).postNotificationName(NotificationCenter.messagePlayingProgressDidChanged, messageObject.getId(), 0);
+                            if (com.balgram.pure.player.BalgramSleepTimer.onTrackEnded(messageObject)) {
+                                cleanupPlayer(true, true, messageObject.isVoice(), false);
+                                return;
+                            }
                             final boolean restored = restoreMusicPlaylistState();
                             if (!restored) {
                                 if (!playlist.isEmpty() && (playlist.size() > 1 || !messageObject.isVoice())) {
@@ -4007,7 +4031,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                         FileLog.e(e);
                     }
                     String name = messageObject.getFileName();
-                    if (!TextUtils.isEmpty(name) && messageObject.getDuration() >= 10 * 60) {
+                    if (!TextUtils.isEmpty(name) && com.balgram.pure.player.BalgramAudioPlayerHelper.shouldRememberPosition(messageObject.getDuration())) {
                         SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("media_saved_pos", Activity.MODE_PRIVATE);
                         float pos = preferences.getFloat(name, -1);
                         if (pos > 0 && pos < 0.999f) {
@@ -4048,6 +4072,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                 }
                 audioPlayer.setStreamType(useFrontSpeaker ? AudioManager.STREAM_VOICE_CALL : AudioManager.STREAM_MUSIC);
                 audioPlayer.play();
+                com.balgram.pure.player.BalgramMusicRecapManager.onTrackStarted(messageObject);
                 if (!messageObject.isVoice()) {
                     if (audioVolumeAnimator != null) {
                         audioVolumeAnimator.removeAllListeners();
@@ -4319,6 +4344,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                 videoPlayer.pause();
             }
             isPaused = true;
+            com.balgram.pure.player.BalgramMusicRecapManager.onTrackPausedOrStopped();
             NotificationCenter.getInstance(playingMessageObject.currentAccount).postNotificationName(NotificationCenter.messagePlayingPlayStateChanged, playingMessageObject.getId());
         } catch (Exception e) {
             FileLog.e(e);

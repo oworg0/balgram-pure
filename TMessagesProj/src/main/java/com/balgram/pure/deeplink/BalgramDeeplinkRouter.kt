@@ -111,7 +111,11 @@ object BalgramDeeplinkRouter {
             "about", "update", "support" -> AboutBalgramActivity()
             "elements", "dock", "drawer" -> InterfaceElementsSettingsActivity()
             "pillstack", "tweaks", "chatlist" -> InterfaceTweaksActivity()
-            "player", "media", "camera" -> MediaCameraSettingsActivity()
+            "player" -> com.balgram.pure.player.PlayerSettingsActivity()
+            "playlists" -> com.balgram.pure.player.PlaylistsActivity()
+            "recap" -> com.balgram.pure.player.MusicRecapActivity()
+            "wallet_card", "walletcard" -> com.balgram.pure.wallet.WalletCardCustomizerActivity()
+            "media", "camera" -> MediaCameraSettingsActivity()
             "diagnostics", "stats", "logs" -> DiagnosticsSettingsActivity()
             else -> BalgramPureSettingsActivity()
         }

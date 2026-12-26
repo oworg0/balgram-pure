@@ -229,6 +229,12 @@ final class WalletCard2DMaterial {
     }
 
     void drawSurface(Canvas canvas, float[] style) {
+        if (com.balgram.pure.wallet.BalgramWalletCardRenderer.isCustomEnabled()) {
+            com.balgram.pure.wallet.BalgramWalletCardRenderer.drawCustomSurface(canvas, W, H, shine, lz);
+            rimDark = com.balgram.pure.wallet.BalgramWalletCardRenderer.getRimDarkColor(0xff2368d5);
+            rimLight = com.balgram.pure.wallet.BalgramWalletCardRenderer.getRimLightColor(0xff278ff7);
+            return;
+        }
         for (int pass = 0; pass < (style == null ? 1 : 2); pass++) {
             int d = 0xff2368d5, l = 0xff278ff7;
             if (style != null) {
@@ -380,6 +386,7 @@ final class WalletCard2DMaterial {
     }
 
     void drawStars(Canvas canvas, boolean hasCardNumber) {
+        if (!com.balgram.pure.wallet.BalgramWalletCardRenderer.shouldDrawStars()) return;
         paint.setShader(null); paint.setColor(Color.WHITE);
         for (float[] s : stars) {
             if (qr.contains(s[0], s[1])) continue;

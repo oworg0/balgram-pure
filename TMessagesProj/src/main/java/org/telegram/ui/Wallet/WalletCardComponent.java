@@ -362,8 +362,9 @@ public class WalletCardComponent extends FrameLayout implements NotificationCent
         cardNumberPaint.setTextSize(9.7f * scale * px);
         cardNumberPaint.setTextAlign(Paint.Align.CENTER);
         // Same ink as the 2D and 3D engraving.
-        cardNumberPaint.setColor(isUse2D() ? WalletGiftPalette.cardNumber2DColor(stickerStyle)
-                : WalletGiftPalette.cardNumberColor(stickerStyle));
+        int baseNumColor = isUse2D() ? WalletGiftPalette.cardNumber2DColor(stickerStyle)
+                : WalletGiftPalette.cardNumberColor(stickerStyle);
+        cardNumberPaint.setColor(com.balgram.pure.wallet.BalgramWalletCardRenderer.getCardNumberColor(baseNumColor));
         final Paint.FontMetrics metrics = cardNumberPaint.getFontMetrics();
         final float baseline = -(metrics.ascent + metrics.descent) * .5f, gap = 5.6f * scale * px;
         final String[] lines = formatCardAddress(cardNumber).split("\\n");
@@ -598,6 +599,9 @@ public class WalletCardComponent extends FrameLayout implements NotificationCent
             return ((WalletCard2DView) cardView).getCardRotationY();
     }
 
+    private final com.balgram.pure.wallet.BalgramWalletCardConfig.Listener balgramWalletStyleListener = () ->
+            AndroidUtilities.runOnUIThread(this::refreshBalgramCustomStyle);
+
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
@@ -612,6 +616,20 @@ public class WalletCardComponent extends FrameLayout implements NotificationCent
         if (wallet != null) {
             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.walletUpdate);
         }
+        com.balgram.pure.wallet.BalgramWalletCardConfig.addListener(balgramWalletStyleListener);
+        refreshBalgramCustomStyle();
+    }
+
+    public void refreshBalgramCustomStyle() {
+        com.balgram.pure.wallet.BalgramWalletCardRenderer.syncComponent(
+                frontFace, cardHolderView, balanceView, usdBalanceView, getStickerLayerIndex()
+        );
+        if (cardView instanceof WalletCard2DView) {
+            ((WalletCard2DView) cardView).invalidateBalgramStyle();
+        } else if (cardView != null) {
+            cardView.invalidate();
+        }
+        invalidate();
     }
 
     @Override
@@ -624,6 +642,7 @@ public class WalletCardComponent extends FrameLayout implements NotificationCent
         if (wallet != null) {
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.walletUpdate);
         }
+        com.balgram.pure.wallet.BalgramWalletCardConfig.removeListener(balgramWalletStyleListener);
     }
 
     public void update(GramWallet currentWallet) {
@@ -734,7 +753,8 @@ public class WalletCardComponent extends FrameLayout implements NotificationCent
         text.append(LocaleController.getString(R.string.GramCurrency));
         text.setSpan(new android.text.style.CharacterStyle() {
             @Override public void updateDrawState(android.text.TextPaint paint) {
-                paint.setColor(stickerStyle == null ? 0xFF6DDCFF : WalletGiftPalette.tint(0xFF6DDCFF, stickerStyle));
+                int baseUnit = stickerStyle == null ? 0xFF6DDCFF : WalletGiftPalette.tint(0xFF6DDCFF, stickerStyle);
+                paint.setColor(com.balgram.pure.wallet.BalgramWalletCardRenderer.getUnitTextColor(baseUnit));
             }
         }, labelStart, text.length(),
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);

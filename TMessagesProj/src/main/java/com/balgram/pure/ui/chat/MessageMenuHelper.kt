@@ -184,6 +184,20 @@ object MessageMenuHelper {
             options.add(ChatActivity.OPTION_AYU_INFO)
             icons.add(R.drawable.msg_info)
         }
+
+        if (selectedObject.isMusic && !selectedObject.isVoiceOnce && !selectedObject.isRoundOnce) {
+            items.add(com.balgram.pure.i18n.BalgramLocale.tr("Воспроизвести следующим", "Play next"))
+            options.add(ChatActivity.OPTION_BALGRAM_PLAY_NEXT)
+            icons.add(R.drawable.msg_round_play_m)
+
+            items.add(com.balgram.pure.i18n.BalgramLocale.tr("Добавить в очередь", "Add to queue"))
+            options.add(ChatActivity.OPTION_BALGRAM_ADD_QUEUE)
+            icons.add(R.drawable.msg_list)
+
+            items.add(com.balgram.pure.i18n.BalgramLocale.tr("Добавить в плейлист", "Add to playlist"))
+            options.add(ChatActivity.OPTION_BALGRAM_ADD_PLAYLIST)
+            icons.add(R.drawable.msg_filled_data_music)
+        }
     }
 
     private fun removeOption(
@@ -405,6 +419,18 @@ object MessageMenuHelper {
                     }
                     .setNegativeButton("Отмена", null)
                     .show()
+                true
+            }
+            ChatActivity.OPTION_BALGRAM_PLAY_NEXT -> {
+                com.balgram.pure.player.BalgramQueueManager.playNext(context, selectedObject)
+                true
+            }
+            ChatActivity.OPTION_BALGRAM_ADD_QUEUE -> {
+                com.balgram.pure.player.BalgramQueueManager.addToQueue(context, selectedObject)
+                true
+            }
+            ChatActivity.OPTION_BALGRAM_ADD_PLAYLIST -> {
+                com.balgram.pure.player.BalgramPlaylistManager.showAddToPlaylistDialog(context, selectedObject)
                 true
             }
             else -> false

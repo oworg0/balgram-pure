@@ -4771,7 +4771,7 @@ public class WalletActivity extends UniversalFragment implements NotificationCen
                     bounds.top,
                     0,
                     bounds.bottom,
-                    new int[]{WALLET_SHEET_BLUE, WALLET_BLUE_LIGHT},
+                    com.balgram.pure.wallet.BalgramWalletCardRenderer.getSheetGradientColors(WALLET_SHEET_BLUE, WALLET_BLUE_LIGHT),
                     new float[]{0.15f, 0.53f},
                     Shader.TileMode.CLAMP
             ));

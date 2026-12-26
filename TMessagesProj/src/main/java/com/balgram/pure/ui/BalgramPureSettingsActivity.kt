@@ -476,6 +476,19 @@ class BalgramPureSettingsActivity : BaseFragment(),
         chatsCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,
+                title = com.balgram.pure.i18n.BalgramLocale.tr("Плеер и музыка", "Player & Music"),
+                subtitle = com.balgram.pure.i18n.BalgramLocale.tr(
+                    "Очередь, плейлисты, таймер сна, рекап",
+                    "Queue, playlists, sleep timer, recap"
+                ),
+                iconRes = R.drawable.msg_filled_data_music,
+                iconTint = 0xFF8B5CF6.toInt(),
+                showDivider = true
+            ) { presentFragment(com.balgram.pure.player.PlayerSettingsActivity()) }
+        )
+        chatsCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
                 title = "Управление чатами",
                 subtitle = "Локальные закрепы, фильтры, архив",
                 iconRes = R.drawable.msg_folders,
