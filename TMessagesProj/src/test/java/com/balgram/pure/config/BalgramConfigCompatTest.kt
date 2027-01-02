@@ -127,4 +127,48 @@ class BalgramConfigCompatTest {
         assertSame(NoOpSeasonalParticlesFeatureModule, BalgramFeatureRegistry.seasonalParticles())
         assertFalse(BalgramFeatureRegistry.seasonalParticles().isAvailable)
     }
+
+    @Test
+    fun wave1aKeysMatchOwningModulesAndDefaults() {
+        assertEquals("default_folder_id", BalgramConfig.KEY_DEFAULT_FOLDER_ID)
+        assertEquals(BalgramChatsConfig.KEY_DEFAULT_FOLDER_ID, BalgramConfig.KEY_DEFAULT_FOLDER_ID)
+        assertEquals(-1, BalgramConfig.DEFAULT_FOLDER_ID_ALL)
+        assertEquals(BalgramConfig.DEFAULT_FOLDER_ID_ALL, BalgramConfig.getDefaultFolderId())
+
+        assertEquals("round_video_rear_default", BalgramConfig.KEY_ROUND_VIDEO_REAR_DEFAULT)
+        assertEquals(BalgramMediaConfig.KEY_ROUND_VIDEO_REAR_DEFAULT, BalgramConfig.KEY_ROUND_VIDEO_REAR_DEFAULT)
+        assertFalse(BalgramConfig.isRoundVideoRearDefault())
+
+        assertEquals("message_menu_style", BalgramConfig.KEY_MESSAGE_MENU_STYLE)
+        assertEquals(BalgramChatsConfig.KEY_MESSAGE_MENU_STYLE, BalgramConfig.KEY_MESSAGE_MENU_STYLE)
+        assertEquals(0, BalgramConfig.MESSAGE_MENU_STYLE_LIST)
+        assertEquals(1, BalgramConfig.MESSAGE_MENU_STYLE_TILES)
+        assertEquals(2, BalgramConfig.MESSAGE_MENU_STYLE_CAPSULE)
+        assertEquals(BalgramConfig.MESSAGE_MENU_STYLE_LIST, BalgramConfig.getMessageMenuStyleMode())
+
+        assertEquals("message_menu_focus", BalgramConfig.KEY_MESSAGE_MENU_FOCUS)
+        assertEquals(BalgramChatsConfig.KEY_MESSAGE_MENU_FOCUS, BalgramConfig.KEY_MESSAGE_MENU_FOCUS)
+        assertFalse(BalgramConfig.isMessageMenuFocus())
+
+        assertEquals("message_menu_blur", BalgramConfig.KEY_MESSAGE_MENU_BLUR)
+        assertEquals(BalgramChatsConfig.KEY_MESSAGE_MENU_BLUR, BalgramConfig.KEY_MESSAGE_MENU_BLUR)
+
+        assertEquals("message_menu_top_layout", BalgramConfig.KEY_MESSAGE_MENU_TOP_LAYOUT)
+        assertEquals(BalgramChatsConfig.KEY_MESSAGE_MENU_TOP_LAYOUT, BalgramConfig.KEY_MESSAGE_MENU_TOP_LAYOUT)
+        assertEquals(0, BalgramConfig.MESSAGE_MENU_TOP_LAYOUT_DEFAULT)
+        assertEquals(1, BalgramConfig.MESSAGE_MENU_TOP_LAYOUT_COMPACT)
+        assertEquals(2, BalgramConfig.MESSAGE_MENU_TOP_LAYOUT_EXPANDED)
+        assertEquals(BalgramConfig.MESSAGE_MENU_TOP_LAYOUT_DEFAULT, BalgramConfig.getMessageMenuTopLayout())
+    }
+
+    @Test
+    fun messageMenuBlurRespectsTierCapabilities() {
+        BalgramCapabilitiesProvider.set(FullBalgramCapabilities)
+        assertTrue(BalgramConfig.isMessageMenuBlurRaw())
+        assertTrue(BalgramConfig.isMessageMenuBlur())
+
+        BalgramCapabilitiesProvider.set(LiteBalgramCapabilities)
+        assertTrue(BalgramConfig.isMessageMenuBlurRaw())
+        assertFalse(BalgramConfig.isMessageMenuBlur())
+    }
 }
