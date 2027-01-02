@@ -224,4 +224,57 @@ class BalgramConfigCompatTest {
         assertEquals(1.15f, BalgramConfig.MAX_BUBBLE_SIZE_SCALE, 0.0001f)
         assertEquals(1.0f, BalgramConfig.getBubbleSizeScale(), 0.0001f)
     }
+
+    @Test
+    fun wave2bKeysMatchOwningModulesDefaultsAndCapabilities() {
+        // Feature 1: Compact camera (BalgramMediaConfig)
+        assertEquals("compact_camera_button", BalgramConfig.KEY_COMPACT_CAMERA_BUTTON)
+        assertEquals(BalgramMediaConfig.KEY_COMPACT_CAMERA_BUTTON, BalgramConfig.KEY_COMPACT_CAMERA_BUTTON)
+        BalgramCapabilitiesProvider.set(FullBalgramCapabilities)
+        assertFalse(BalgramConfig.isCompactCameraButton())
+        assertEquals(9, BalgramCapabilitiesProvider.get().maxStickerGifColumns)
+        BalgramCapabilitiesProvider.set(LiteBalgramCapabilities)
+        assertTrue(BalgramConfig.isCompactCameraButton())
+        assertEquals(5, BalgramCapabilitiesProvider.get().maxStickerGifColumns)
+        BalgramCapabilitiesProvider.resetToDefault()
+
+        // Feature 2: GIF scrubbing (BalgramMediaConfig)
+        assertEquals("gif_seekbar_enabled", BalgramConfig.KEY_GIF_SEEKBAR_ENABLED)
+        assertEquals(BalgramMediaConfig.KEY_GIF_SEEKBAR_ENABLED, BalgramConfig.KEY_GIF_SEEKBAR_ENABLED)
+        assertTrue(BalgramConfig.isGifSeekbarEnabled())
+
+        // Feature 4: Emoji panel pinch zoom & grid column overrides (BalgramMediaConfig)
+        assertEquals("emoji_panel_pinch_zoom", BalgramConfig.KEY_EMOJI_PANEL_PINCH_ZOOM)
+        assertEquals(BalgramMediaConfig.KEY_EMOJI_PANEL_PINCH_ZOOM, BalgramConfig.KEY_EMOJI_PANEL_PINCH_ZOOM)
+        assertFalse(BalgramConfig.isEmojiPanelPinchZoomEnabled())
+
+        assertEquals("stickers_grid_columns", BalgramConfig.KEY_STICKERS_GRID_COLUMNS)
+        assertEquals(BalgramMediaConfig.KEY_STICKERS_GRID_COLUMNS, BalgramConfig.KEY_STICKERS_GRID_COLUMNS)
+        assertEquals(BalgramConfig.AUTO_GRID_COLUMNS, BalgramConfig.getStickersGridColumns())
+
+        assertEquals("emoji_grid_columns", BalgramConfig.KEY_EMOJI_GRID_COLUMNS)
+        assertEquals(BalgramMediaConfig.KEY_EMOJI_GRID_COLUMNS, BalgramConfig.KEY_EMOJI_GRID_COLUMNS)
+        assertEquals(BalgramConfig.AUTO_GRID_COLUMNS, BalgramConfig.getEmojiGridColumns())
+
+        assertEquals("gifs_grid_columns", BalgramConfig.KEY_GIFS_GRID_COLUMNS)
+        assertEquals(BalgramMediaConfig.KEY_GIFS_GRID_COLUMNS, BalgramConfig.KEY_GIFS_GRID_COLUMNS)
+        assertEquals(BalgramConfig.AUTO_GRID_COLUMNS, BalgramConfig.getGifsGridColumns())
+
+        // Feature 5: Music Wave 2 (BalgramPlayerConfig)
+        assertEquals("music_fullscreen_mode", BalgramConfig.KEY_MUSIC_FULLSCREEN_MODE)
+        assertEquals(BalgramPlayerConfig.KEY_MUSIC_FULLSCREEN_MODE, BalgramConfig.KEY_MUSIC_FULLSCREEN_MODE)
+        assertFalse(BalgramConfig.isMusicFullscreenMode())
+
+        assertEquals("music_hide_status_bar", BalgramConfig.KEY_MUSIC_HIDE_STATUS_BAR)
+        assertEquals(BalgramPlayerConfig.KEY_MUSIC_HIDE_STATUS_BAR, BalgramConfig.KEY_MUSIC_HIDE_STATUS_BAR)
+        assertFalse(BalgramConfig.isMusicHideStatusBar())
+
+        assertEquals("music_word_by_word_lyrics", BalgramConfig.KEY_MUSIC_WORD_BY_WORD_LYRICS)
+        assertEquals(BalgramPlayerConfig.KEY_MUSIC_WORD_BY_WORD_LYRICS, BalgramConfig.KEY_MUSIC_WORD_BY_WORD_LYRICS)
+        assertTrue(BalgramConfig.isMusicWordByWordLyrics())
+
+        assertEquals("music_hq_covers", BalgramConfig.KEY_MUSIC_HQ_COVERS)
+        assertEquals(BalgramPlayerConfig.KEY_MUSIC_HQ_COVERS, BalgramConfig.KEY_MUSIC_HQ_COVERS)
+        assertTrue(BalgramConfig.isMusicHqCovers())
+    }
 }
