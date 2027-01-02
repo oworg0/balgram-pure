@@ -334,6 +334,35 @@ object BalgramMusicRecapManager {
     }
 
     @JvmStatic
+    fun recordTrackPlay(trackId: String, artist: String, title: String, durationMs: Long) {
+        if (!BalgramConfig.isInitialized() || !BalgramConfig.isPlayerRecapTracking()) return
+        val cleanTrackId = trackId.trim()
+        val safeDurationMs = durationMs.coerceAtLeast(0L)
+        if (cleanTrackId.isEmpty() || safeDurationMs <= 0L) return
+        val now = System.currentTimeMillis()
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val entry = ListenEntry(
+            id = UUID.randomUUID().toString(),
+            trackKey = cleanTrackId,
+            title = title.trim().ifEmpty { BalgramLocale.tr("Без названия", "Untitled") },
+            artist = artist.trim().ifEmpty { BalgramLocale.tr("Неизвестный исполнитель", "Unknown Artist") },
+            documentId = 0L,
+            durationSec = (safeDurationMs / 1000L).toInt().coerceAtLeast(0),
+            listenedMs = safeDurationMs,
+            timestampMs = now,
+            timeBucket = TimeBucket.fromHour(hour)
+        )
+        synchronized(lock) {
+            ensureLoadedLocked()
+            entries.add(entry)
+            if (entries.size > MAX_ENTRIES) {
+                entries.removeAt(0)
+            }
+        }
+        saveAsync()
+    }
+
+    @JvmStatic
     fun onTrackPausedOrStopped() {
         var shouldSave = false
         synchronized(lock) {

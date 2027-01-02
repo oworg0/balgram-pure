@@ -15,6 +15,7 @@ import com.balgram.pure.icons.BalgramIconPackManager
 import com.balgram.pure.network.TgWsProxyManager
 import com.balgram.pure.relay.BalgramBanManager
 import com.balgram.pure.seasonal.SeasonalThemeManager
+import com.balgram.pure.tier.BalgramTierBootstrap
 import com.balgram.pure.ui.BalgramBanOverlayController
 import com.balgram.pure.ui.fonts.PureFontManager
 import com.balgram.pure.ui.theme.PureThemeManager
@@ -66,6 +67,7 @@ object BalgramLifecycleHooks {
         val appCtx = context.applicationContext ?: context
         maybeEnableStrictMode()
         BalgramConfig.init(appCtx)
+        BalgramTierBootstrap.registerModules()
         BalgramCrashHandler.install(appCtx)
         TgWsProxyManager.init(appCtx)
         Utilities.globalQueue.postRunnable {
