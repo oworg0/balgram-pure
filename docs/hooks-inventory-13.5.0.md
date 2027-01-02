@@ -1,6 +1,6 @@
 # Hooks Inventory (`org.telegram.*` → `com.balgram.pure.*`) — Target `13.5.0`
 
-> **Updates on `merge-13.5.0`:** See [`docs/merge-13.5.0-audit.md`](./merge-13.5.0-audit.md) (Stage 1 audit) and [`docs/balgram-config-keys.md`](./balgram-config-keys.md) (Stage 4 `BalgramConfig` split + Stage 5 Wave 1A keys). After Stage 1 removed the unused `TLRPC` import in `BalgramTweaksHelper.kt`, `merge-13.5.0` dropped to **23** `TLRPC`-importing files; Stage 4 reduced multi-line `org.telegram.*` hooks to one-line delegations (`3c746fe`) and added `com.balgram.pure.ui.chat.ChatHeaderMenuHook` (which imports `TLRPC`), bringing the baseline to **24** `TLRPC` files and **130** hooked files (adds `ProxyRotationController.java`). **Stage 5 Wave 1A** adds `StickerSetSyncHelper.kt` (imports `TLRPC`) plus minimal one-line hooks in `StickersAlert.java` and `EditTextCaption.java` (and extends existing hooks in `MediaDataController.java`, `SettingsActivity.java`, `DialogsActivity.java`, and `InstantCameraView2.java`), bringing the live counts to **25** `TLRPC`-importing files in `com.balgram.pure/` and **132** hooked `org.telegram.*` files.
+> **Updates on `merge-13.5.0`:** See [`docs/merge-13.5.0-audit.md`](./merge-13.5.0-audit.md) (Stage 1 audit) and [`docs/balgram-config-keys.md`](./balgram-config-keys.md) (Stage 4 `BalgramConfig` split + Stage 5 Wave 1A/2A/2B keys). After Stage 1 removed the unused `TLRPC` import in `BalgramTweaksHelper.kt`, `merge-13.5.0` dropped to **23** `TLRPC`-importing files; Stage 4 reduced multi-line `org.telegram.*` hooks to one-line delegations (`3c746fe`) and added `com.balgram.pure.ui.chat.ChatHeaderMenuHook` (which imports `TLRPC`), bringing the baseline to **24** `TLRPC` files and **130** hooked files (adds `ProxyRotationController.java`). **Stage 5 Wave 1A** adds `StickerSetSyncHelper.kt` (imports `TLRPC`) plus minimal one-line hooks in `StickersAlert.java` and `EditTextCaption.java` (and extends existing hooks in `MediaDataController.java`, `SettingsActivity.java`, `DialogsActivity.java`, and `InstantCameraView2.java`), bringing the counts to **25** `TLRPC`-importing files and **132** hooked `org.telegram.*` files. **Stage 5 Wave 2B** adds `CompactCameraHelper` hook in `ChatAttachAlertPhotoLayout.java`, `EmojiPanelPinchZoomHelper` hooks in `EmojiView.java`, and `GalleryQrScanner` delegation in `CameraScanActivity.java`, bringing the live counts to **25** `TLRPC`-importing files in `com.balgram.pure/` and **133** hooked `org.telegram.*` files.
 >
 > **Baseline note:** The table below reflects the Stage 0 pre-rebase inventory snapshot (`13.4.6`, `APP_VERSION_CODE=7423`, `BalgramBuildInfo.VERSION_NAME=1.0.0-beta.1`) ahead of syncing upstream Telegram **`13.5.0`**.
 >
@@ -8,7 +8,7 @@
 
 ## Summary
 
-- **Hooked files (`TMessagesProj/src/main/java/org/telegram/**`):** `129` (Stage 0 snapshot; live `merge-13.5.0`: `132`)
+- **Hooked files (`TMessagesProj/src/main/java/org/telegram/**`):** `129` (Stage 0 snapshot; live `merge-13.5.0`: `133`)
 - **Total `com.balgram.pure` references:** `1105` across `1067` source lines
 - **Priority breakdown:** `P0-Core` = `8`, `P0-High` (>=15 refs) = `11`, `P1` (5–14 refs) = `28`, `P2` (1–4 refs) = `82`
 - **`com.balgram.pure` files importing `org.telegram.tgnet.TLRPC`:** `25` (tracked in PR CI step summary)
