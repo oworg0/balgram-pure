@@ -19,6 +19,14 @@ object BalgramMediaConfig {
 
     const val KEY_UNLIMITED_RECENT_STICKERS = "pure_unlimited_recent_stickers"
 
+    const val KEY_EMOJI_PANEL_PINCH_ZOOM = "emoji_panel_pinch_zoom"
+
+    const val KEY_STICKERS_GRID_COLUMNS = "stickers_grid_columns"
+
+    const val KEY_EMOJI_GRID_COLUMNS = "emoji_grid_columns"
+
+    const val KEY_GIFS_GRID_COLUMNS = "gifs_grid_columns"
+
     const val KEY_MSG_MENU_COPY_PHOTO = "pure_msg_menu_copy_photo"
 
     // Messages
@@ -104,6 +112,16 @@ object BalgramMediaConfig {
 
     const val DEFAULT_STICKER_SIZE_DP = 160
 
+    const val AUTO_GRID_COLUMNS = -1
+
+    const val MIN_EMOJI_GRID_COLUMNS = 3
+
+    const val MAX_EMOJI_GRID_COLUMNS = 10
+
+    const val MIN_GIFS_GRID_COLUMNS = 2
+
+    const val MAX_GIFS_GRID_COLUMNS_FULL = 7
+
     const val DEFAULT_DOUBLE_TAP_SEEK_SECONDS = 10
 
     const val SPEED_BOOST_OFF = 0
@@ -147,6 +165,56 @@ object BalgramMediaConfig {
 
     @JvmStatic
     fun setUnlimitedRecentStickers(value: Boolean) = BalgramConfigStore.setBoolean(KEY_UNLIMITED_RECENT_STICKERS, value)
+
+    @JvmStatic
+    fun isEmojiPanelPinchZoomEnabled(): Boolean =
+        if (BalgramConfigStore.isInitialized()) BalgramConfigStore.getBoolean(KEY_EMOJI_PANEL_PINCH_ZOOM, false) else false
+
+    @JvmStatic
+    fun setEmojiPanelPinchZoomEnabled(value: Boolean) = BalgramConfigStore.setBoolean(KEY_EMOJI_PANEL_PINCH_ZOOM, value)
+
+    @JvmStatic
+    fun getStickersGridColumns(): Int {
+        if (!BalgramConfigStore.isInitialized()) return AUTO_GRID_COLUMNS
+        val raw = BalgramConfigStore.getInt(KEY_STICKERS_GRID_COLUMNS, AUTO_GRID_COLUMNS)
+        val maxCols = BalgramCapabilitiesProvider.get().maxStickerGifColumns.coerceAtLeast(1)
+        return if (raw <= 0) AUTO_GRID_COLUMNS else raw.coerceIn(1, maxCols)
+    }
+
+    @JvmStatic
+    fun setStickersGridColumns(columns: Int) {
+        val maxCols = BalgramCapabilitiesProvider.get().maxStickerGifColumns.coerceAtLeast(1)
+        val value = if (columns <= 0) AUTO_GRID_COLUMNS else columns.coerceIn(1, maxCols)
+        BalgramConfigStore.setInt(KEY_STICKERS_GRID_COLUMNS, value)
+    }
+
+    @JvmStatic
+    fun getEmojiGridColumns(): Int {
+        if (!BalgramConfigStore.isInitialized()) return AUTO_GRID_COLUMNS
+        val raw = BalgramConfigStore.getInt(KEY_EMOJI_GRID_COLUMNS, AUTO_GRID_COLUMNS)
+        return if (raw <= 0) AUTO_GRID_COLUMNS else raw.coerceIn(MIN_EMOJI_GRID_COLUMNS, MAX_EMOJI_GRID_COLUMNS)
+    }
+
+    @JvmStatic
+    fun setEmojiGridColumns(columns: Int) {
+        val value = if (columns <= 0) AUTO_GRID_COLUMNS else columns.coerceIn(MIN_EMOJI_GRID_COLUMNS, MAX_EMOJI_GRID_COLUMNS)
+        BalgramConfigStore.setInt(KEY_EMOJI_GRID_COLUMNS, value)
+    }
+
+    @JvmStatic
+    fun getGifsGridColumns(): Int {
+        if (!BalgramConfigStore.isInitialized()) return AUTO_GRID_COLUMNS
+        val raw = BalgramConfigStore.getInt(KEY_GIFS_GRID_COLUMNS, AUTO_GRID_COLUMNS)
+        val maxCols = minOf(MAX_GIFS_GRID_COLUMNS_FULL, BalgramCapabilitiesProvider.get().maxStickerGifColumns).coerceAtLeast(MIN_GIFS_GRID_COLUMNS)
+        return if (raw <= 0) AUTO_GRID_COLUMNS else raw.coerceIn(MIN_GIFS_GRID_COLUMNS, maxCols)
+    }
+
+    @JvmStatic
+    fun setGifsGridColumns(columns: Int) {
+        val maxCols = minOf(MAX_GIFS_GRID_COLUMNS_FULL, BalgramCapabilitiesProvider.get().maxStickerGifColumns).coerceAtLeast(MIN_GIFS_GRID_COLUMNS)
+        val value = if (columns <= 0) AUTO_GRID_COLUMNS else columns.coerceIn(MIN_GIFS_GRID_COLUMNS, maxCols)
+        BalgramConfigStore.setInt(KEY_GIFS_GRID_COLUMNS, value)
+    }
 
 
     // --- Message menu settings ---

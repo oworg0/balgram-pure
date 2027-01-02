@@ -386,6 +386,15 @@ object BalgramConfig {
     const val KEY_STICKER_SHAPE = BalgramMediaConfig.KEY_STICKER_SHAPE
     const val KEY_STICKER_SHOW_TIME = BalgramMediaConfig.KEY_STICKER_SHOW_TIME
     const val KEY_UNLIMITED_RECENT_STICKERS = BalgramMediaConfig.KEY_UNLIMITED_RECENT_STICKERS
+    const val KEY_EMOJI_PANEL_PINCH_ZOOM = BalgramMediaConfig.KEY_EMOJI_PANEL_PINCH_ZOOM
+    const val KEY_STICKERS_GRID_COLUMNS = BalgramMediaConfig.KEY_STICKERS_GRID_COLUMNS
+    const val KEY_EMOJI_GRID_COLUMNS = BalgramMediaConfig.KEY_EMOJI_GRID_COLUMNS
+    const val KEY_GIFS_GRID_COLUMNS = BalgramMediaConfig.KEY_GIFS_GRID_COLUMNS
+    const val AUTO_GRID_COLUMNS = BalgramMediaConfig.AUTO_GRID_COLUMNS
+    const val MIN_EMOJI_GRID_COLUMNS = BalgramMediaConfig.MIN_EMOJI_GRID_COLUMNS
+    const val MAX_EMOJI_GRID_COLUMNS = BalgramMediaConfig.MAX_EMOJI_GRID_COLUMNS
+    const val MIN_GIFS_GRID_COLUMNS = BalgramMediaConfig.MIN_GIFS_GRID_COLUMNS
+    const val MAX_GIFS_GRID_COLUMNS_FULL = BalgramMediaConfig.MAX_GIFS_GRID_COLUMNS_FULL
     const val KEY_HIDE_REACTIONS = BalgramChatsConfig.KEY_HIDE_REACTIONS
     const val KEY_DOUBLE_TAP_INCOMING = BalgramChatsConfig.KEY_DOUBLE_TAP_INCOMING
     const val KEY_DOUBLE_TAP_OUTGOING = BalgramChatsConfig.KEY_DOUBLE_TAP_OUTGOING
@@ -2048,6 +2057,22 @@ object BalgramConfig {
     fun isUnlimitedRecentStickers(): Boolean = BalgramMediaConfig.isUnlimitedRecentStickers()
     @JvmStatic
     fun setUnlimitedRecentStickers(value: Boolean) = BalgramMediaConfig.setUnlimitedRecentStickers(value)
+    @JvmStatic
+    fun isEmojiPanelPinchZoomEnabled(): Boolean = BalgramMediaConfig.isEmojiPanelPinchZoomEnabled()
+    @JvmStatic
+    fun setEmojiPanelPinchZoomEnabled(value: Boolean) = BalgramMediaConfig.setEmojiPanelPinchZoomEnabled(value)
+    @JvmStatic
+    fun getStickersGridColumns(): Int = BalgramMediaConfig.getStickersGridColumns()
+    @JvmStatic
+    fun setStickersGridColumns(columns: Int) = BalgramMediaConfig.setStickersGridColumns(columns)
+    @JvmStatic
+    fun getEmojiGridColumns(): Int = BalgramMediaConfig.getEmojiGridColumns()
+    @JvmStatic
+    fun setEmojiGridColumns(columns: Int) = BalgramMediaConfig.setEmojiGridColumns(columns)
+    @JvmStatic
+    fun getGifsGridColumns(): Int = BalgramMediaConfig.getGifsGridColumns()
+    @JvmStatic
+    fun setGifsGridColumns(columns: Int) = BalgramMediaConfig.setGifsGridColumns(columns)
     @JvmStatic
     fun isHideReactions(): Boolean = BalgramChatsConfig.isHideReactions()
     @JvmStatic

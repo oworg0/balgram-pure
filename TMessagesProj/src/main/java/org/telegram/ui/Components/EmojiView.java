@@ -227,6 +227,9 @@ public class EmojiView extends FrameLayout implements
     private com.balgram.pure.ui.EmojiGridPinchHelper emojiPinchHelper;
     private com.balgram.pure.ui.EmojiGridPinchHelper stickersPinchHelper;
     private com.balgram.pure.ui.EmojiGridPinchHelper gifPinchHelper;
+    private com.balgram.pure.ui.EmojiPanelPinchZoomHelper emojiPanelPinchHelper; // TODO(13.5.0, needs-device-verify)
+    private com.balgram.pure.ui.EmojiPanelPinchZoomHelper stickersPanelPinchHelper; // TODO(13.5.0, needs-device-verify)
+    private com.balgram.pure.ui.EmojiPanelPinchZoomHelper gifPanelPinchHelper; // TODO(13.5.0, needs-device-verify)
     private EmojiGridAdapter emojiAdapter;
     private EmojiSearchAdapter emojiSearchAdapter;
     private TrendingAdapter trendingEmojiAdapter;
@@ -1811,6 +1814,7 @@ public class EmojiView extends FrameLayout implements
                     }
                 }
         );
+        emojiPanelPinchHelper = com.balgram.pure.ui.EmojiPanelPinchZoomHelper.createForEmoji(emojiGridView, () -> emojiLayoutManager != null ? emojiLayoutManager.getSpanCount() : 8, cols -> { com.balgram.pure.config.BalgramConfig.setEmojiGridColumns(cols); if (emojiLayoutManager != null) emojiLayoutManager.setSpanCount(cols); if (emojiGridView.getAdapter() != null) emojiGridView.getAdapter().notifyDataSetChanged(); }); // TODO(13.5.0, needs-device-verify)
         emojiGridView.addItemDecoration(new EmojiGridSpacing());
         emojiSearchAdapter = new EmojiSearchAdapter(context);
         emojiContainer.addView(emojiGridView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
@@ -2025,6 +2029,7 @@ public class EmojiView extends FrameLayout implements
 
                     @Override
                     public boolean onInterceptTouchEvent(MotionEvent event) {
+                        if (gifPanelPinchHelper != null && gifPanelPinchHelper.onInterceptTouchEvent(event)) return true; // TODO(13.5.0, needs-device-verify)
                         if (gifPinchHelper != null && gifPinchHelper.onInterceptTouchEvent(event)) {
                             return true;
                         }
@@ -2034,6 +2039,7 @@ public class EmojiView extends FrameLayout implements
 
                     @Override
                     public boolean onTouchEvent(MotionEvent event) {
+                        if (gifPanelPinchHelper != null && gifPanelPinchHelper.onTouchEvent(event)) return true; // TODO(13.5.0, needs-device-verify)
                         if (gifPinchHelper != null && gifPinchHelper.onTouchEvent(event)) {
                             return true;
                         }
@@ -2087,6 +2093,7 @@ public class EmojiView extends FrameLayout implements
                             }
                         }
                 );
+                gifPanelPinchHelper = com.balgram.pure.ui.EmojiPanelPinchZoomHelper.createForGifs(gifGridView, () -> com.balgram.pure.ui.EmojiGridPinchHelper.currentGifColsFallback(gifGridView.getMeasuredWidth() > 0 ? gifGridView.getMeasuredWidth() : AndroidUtilities.displaySize.x), cols -> { com.balgram.pure.config.BalgramConfig.setGifsGridColumns(cols); if (gifLayoutManager != null) gifLayoutManager.invalidateLayoutMetrics(); if (gifGridView.getAdapter() != null) gifGridView.getAdapter().notifyDataSetChanged(); }); // TODO(13.5.0, needs-device-verify)
                 gifGridView.addItemDecoration(new RecyclerView.ItemDecoration() {
                     @Override
                     public void getItemOffsets(@NonNull android.graphics.Rect outRect, @NonNull View view, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
@@ -2255,6 +2262,7 @@ public class EmojiView extends FrameLayout implements
                     if (ignorePagerScroll) {
                         return false;
                     }
+                    if (stickersPanelPinchHelper != null && stickersPanelPinchHelper.onInterceptTouchEvent(event)) return true; // TODO(13.5.0, needs-device-verify)
                     if (stickersPinchHelper != null && stickersPinchHelper.onInterceptTouchEvent(event)) {
                         return true;
                     }
@@ -2265,6 +2273,7 @@ public class EmojiView extends FrameLayout implements
 
                 @Override
                 public boolean onTouchEvent(MotionEvent event) {
+                    if (stickersPanelPinchHelper != null && stickersPanelPinchHelper.onTouchEvent(event)) return true; // TODO(13.5.0, needs-device-verify)
                     if (stickersPinchHelper != null && stickersPinchHelper.onTouchEvent(event)) {
                         return true;
                     }
@@ -2397,6 +2406,7 @@ public class EmojiView extends FrameLayout implements
                         }
                     }
             );
+            stickersPanelPinchHelper = com.balgram.pure.ui.EmojiPanelPinchZoomHelper.createForStickers(stickersGridView, () -> stickersLayoutManager != null ? stickersLayoutManager.getSpanCount() : 5, cols -> { com.balgram.pure.config.BalgramConfig.setStickersGridColumns(cols); if (stickersLayoutManager != null) stickersLayoutManager.setSpanCount(cols); if (stickersGridAdapter != null) stickersGridAdapter.notifyDataSetChanged(); if (stickersSearchGridAdapter != null && stickersGridView.getAdapter() == stickersSearchGridAdapter) stickersSearchGridAdapter.notifyDataSetChanged(); }); // TODO(13.5.0, needs-device-verify)
             stickersGridView.setOnTouchListener((v, event) -> ContentPreviewViewer.getInstance().onTouch(event, stickersGridView, EmojiView.this.getMeasuredHeight(), stickersOnItemClickListener, contentPreviewViewerDelegate, resourcesProvider));
             stickersOnItemClickListener = (view, position) -> {
                 String query = null;
@@ -3084,6 +3094,7 @@ public class EmojiView extends FrameLayout implements
             if (ignorePagerScroll) {
                 return false;
             }
+            if (emojiPanelPinchHelper != null && emojiPanelPinchHelper.onInterceptTouchEvent(event)) return true; // TODO(13.5.0, needs-device-verify)
             if (emojiPinchHelper != null && emojiPinchHelper.onInterceptTouchEvent(event)) {
                 return true;
             }
@@ -3116,7 +3127,7 @@ public class EmojiView extends FrameLayout implements
             ignoreLayout = true;
             int width = MeasureSpec.getSize(widthSpec);
             int wasSpanCount = emojiLayoutManager.getSpanCount();
-            emojiLayoutManager.setSpanCount(com.balgram.pure.ui.EmojiGridPinchHelper.resolveEmojiSpanCount(width));
+            emojiLayoutManager.setSpanCount(com.balgram.pure.ui.EmojiPanelPinchZoomHelper.resolveEmojiSpanCount(com.balgram.pure.ui.EmojiGridPinchHelper.resolveEmojiSpanCount(width))); // TODO(13.5.0, needs-device-verify)
             ignoreLayout = false;
             super.onMeasure(widthSpec, heightSpec);
             if (wasSpanCount != emojiLayoutManager.getSpanCount()) {
@@ -3147,6 +3158,7 @@ public class EmojiView extends FrameLayout implements
 
         @Override
         public boolean onTouchEvent(MotionEvent event) {
+            if (emojiPanelPinchHelper != null && emojiPanelPinchHelper.onTouchEvent(event)) return true; // TODO(13.5.0, needs-device-verify)
             if (emojiPinchHelper != null && emojiPinchHelper.onTouchEvent(event)) {
                 return true;
             }
@@ -7058,7 +7070,7 @@ public class EmojiView extends FrameLayout implements
                 if (width == 0) {
                     width = AndroidUtilities.displaySize.x;
                 }
-                stickersPerRow = com.balgram.pure.ui.EmojiGridPinchHelper.resolveStickersSpanCount(width);
+                stickersPerRow = com.balgram.pure.ui.EmojiPanelPinchZoomHelper.resolveStickersSpanCount(com.balgram.pure.ui.EmojiGridPinchHelper.resolveStickersSpanCount(width)); // TODO(13.5.0, needs-device-verify)
             }
             int row = positionToRow.get(position, Integer.MIN_VALUE);
             if (row == Integer.MIN_VALUE) {
@@ -7317,7 +7329,7 @@ public class EmojiView extends FrameLayout implements
                 width = AndroidUtilities.displaySize.x;
             }
 
-            stickersPerRow = com.balgram.pure.ui.EmojiGridPinchHelper.resolveStickersSpanCount(width);
+            stickersPerRow = com.balgram.pure.ui.EmojiPanelPinchZoomHelper.resolveStickersSpanCount(com.balgram.pure.ui.EmojiGridPinchHelper.resolveStickersSpanCount(width)); // TODO(13.5.0, needs-device-verify)
             stickersLayoutManager.setSpanCount(stickersPerRow);
             rowStartPack.clear();
             packStartPosition.clear();
@@ -9361,10 +9373,7 @@ public class EmojiView extends FrameLayout implements
 
         @Override
         protected int getPreferredRowSize(float viewPortAvailableSize) {
-            return com.balgram.pure.ui.EmojiGridPinchHelper.resolveGifPreferredRowSize(
-                    viewPortAvailableSize,
-                    super.getPreferredRowSize(viewPortAvailableSize)
-            );
+            return com.balgram.pure.ui.EmojiPanelPinchZoomHelper.resolveGifPreferredRowSize(viewPortAvailableSize, com.balgram.pure.ui.EmojiGridPinchHelper.resolveGifPreferredRowSize(viewPortAvailableSize, super.getPreferredRowSize(viewPortAvailableSize))); // TODO(13.5.0, needs-device-verify)
         }
 
         @Override

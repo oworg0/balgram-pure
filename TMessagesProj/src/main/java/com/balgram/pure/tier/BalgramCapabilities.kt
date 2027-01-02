@@ -25,6 +25,9 @@ interface BalgramCapabilities {
 
     /** Whether high-resolution music/album covers should be downsampled to save RAM. */
     val hqCoversDownsample: Boolean
+
+    /** Maximum sticker/GIF grid columns allowed to cap concurrent animated decoding. */
+    val maxStickerGifColumns: Int
 }
 
 /**
@@ -37,6 +40,7 @@ object FullBalgramCapabilities : BalgramCapabilities {
     override val compactCameraDefault: Boolean = false
     override val allowHighFpsRoundVideo: Boolean = true
     override val hqCoversDownsample: Boolean = false
+    override val maxStickerGifColumns: Int = 9
 }
 
 /**
@@ -49,6 +53,7 @@ object LiteBalgramCapabilities : BalgramCapabilities {
     override val compactCameraDefault: Boolean = true
     override val allowHighFpsRoundVideo: Boolean = false
     override val hqCoversDownsample: Boolean = true
+    override val maxStickerGifColumns: Int = 5
 }
 
 /**

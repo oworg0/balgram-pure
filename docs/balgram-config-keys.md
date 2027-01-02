@@ -16,9 +16,9 @@ for 100% backward compatibility.
 | `BalgramThemeConfig` | 138 | Theme, appearance, fonts, UI tweaks, dock/drawer, icons & seasonal |
 | `BalgramPlayerConfig` | 6 | Advanced music player |
 | `BalgramAiSecurityConfig` | 42 | AI services, Speech (STT/TTS), analytics, crashlogs & extra privacy |
-| `BalgramMediaConfig` | 41 | Camera, media, downloads, stickers, noise suppression & round flash |
+| `BalgramMediaConfig` | 45 | Camera, media, downloads, stickers, noise suppression & round flash |
 | `BalgramGeneralConfig` | 53 | General settings, smart input/calc, ad hiding & legacy no-ops |
-| **Total** | **410** | **All `KEY_*` constants preserved 1:1** |
+| **Total** | **414** | **All `KEY_*` constants preserved 1:1** |
 
 ## Full Key Mapping
 
@@ -283,6 +283,10 @@ for 100% backward compatibility.
 | `KEY_STICKER_SHAPE` | `pure_sticker_shape` | `BalgramMediaConfig` | `STICKER_SHAPE_DEFAULT` / `STICKER_SHAPE_DEFAULT` |  |
 | `KEY_STICKER_SHOW_TIME` | `pure_sticker_show_time` | `BalgramMediaConfig` | `true` / `true` |  |
 | `KEY_UNLIMITED_RECENT_STICKERS` | `pure_unlimited_recent_stickers` | `BalgramMediaConfig` | `false` / `false` |  |
+| `KEY_EMOJI_PANEL_PINCH_ZOOM` | `emoji_panel_pinch_zoom` | `BalgramMediaConfig` | `false` / `false` | Stage 5 Wave 2B pinch-to-zoom toggle for `EmojiPanelPinchZoomHelper` |
+| `KEY_STICKERS_GRID_COLUMNS` | `stickers_grid_columns` | `BalgramMediaConfig` | `-1` / `-1` | `-1`=auto; clamped `1..maxStickerGifColumns` (`9` full, `5` lite) |
+| `KEY_EMOJI_GRID_COLUMNS` | `emoji_grid_columns` | `BalgramMediaConfig` | `-1` / `-1` | `-1`=auto; clamped `3..10` |
+| `KEY_GIFS_GRID_COLUMNS` | `gifs_grid_columns` | `BalgramMediaConfig` | `-1` / `-1` | `-1`=auto; clamped `2..min(7, maxStickerGifColumns)` (`7` full, `5` lite) |
 | `KEY_HIDE_REACTIONS` | `pure_hide_reactions` | `BalgramChatsConfig` | `false` / `false` |  |
 | `KEY_DOUBLE_TAP_INCOMING` | `pure_double_tap_incoming` | `BalgramChatsConfig` | `DoubleTapAction.REACTION.key` / `DoubleTapAction.REACTION.key` |  |
 | `KEY_DOUBLE_TAP_OUTGOING` | `pure_double_tap_outgoing` | `BalgramChatsConfig` | `DoubleTapAction.REACTION.key` / `DoubleTapAction.REACTION.key` |  |
