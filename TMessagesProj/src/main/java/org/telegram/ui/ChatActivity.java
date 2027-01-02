@@ -20604,7 +20604,7 @@ public class ChatActivity extends BaseFragment implements
                     }
                 }
             } else {
-                if (selectedMessagesIds[0].size() + selectedMessagesIds[1].size() >= com.balgram.pure.utils.BalgramChatUtils.getMaxSelectedMessages()) {
+                if (selectedMessagesIds[0].size() + selectedMessagesIds[1].size() >= com.balgram.pure.chats.EdgeScrollSpeedHelper.getMaxSelectedMessages(currentEncryptedChat != null)) { // TODO(13.5.0, needs-device-verify)
                     AndroidUtilities.shakeView(selectedMessagesCountTextView);
                     Vibrator vibrator = (Vibrator) ApplicationLoader.applicationContext.getSystemService(Context.VIBRATOR_SERVICE);
                     if (vibrator != null) {
