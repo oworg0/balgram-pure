@@ -7400,6 +7400,7 @@ public class MediaDataController extends BaseController {
         final String mono = "`";
         final String pre = "```";
         while (parseMarkdown && (index = TextUtils.indexOf(message[0], !isPre ? mono : pre, lastIndex)) != -1) {
+            if (com.balgram.pure.chats.MarkdownBypassHelper.isBypassed(message[0], index, index + (isPre ? 3 : 1))) { lastIndex = index + (isPre ? 3 : 1); continue; }
             if (start == -1) {
                 isPre = message[0].length() - index > 2 && message[0].charAt(index + 1) == '`' && message[0].charAt(index + 2) == '`';
                 start = index;
@@ -7780,6 +7781,7 @@ public class MediaDataController extends BaseController {
                     allowEntity = false;
                 }
             }
+            if (allowEntity && com.balgram.pure.chats.MarkdownBypassHelper.isBypassed(cs, m.start() - offset, m.end() - offset)) allowEntity = false;
             if (allowEntity) {
                 // check if it is inside a code block, link or ton address: do not convert __ ** || to styles inside them
                 for (int i = 0; i < entities.size(); ++i) {

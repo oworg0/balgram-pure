@@ -719,6 +719,7 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
             public boolean onCreateActionMode(ActionMode mode, Menu menu) {
                 copyPasteShowed = true;
                 onContextMenuOpen();
+                com.balgram.pure.chats.MarkdownBypassHelper.addActionModeItem(menu);
                 return callback.onCreateActionMode(mode, menu);
             }
 
@@ -729,6 +730,7 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
 
             @Override
             public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
+                if (com.balgram.pure.chats.MarkdownBypassHelper.handleActionModeItem(item, getText(), getSelectionStart(), getSelectionEnd())) { mode.finish(); return true; }
                 if (performMenuAction(item.getItemId())) {
                     mode.finish();
                     return true;
