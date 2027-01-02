@@ -14,6 +14,14 @@ on:
         options:
           - debug
           - release
+      tier:
+        description: 'Build tier (full or lite)'
+        required: true
+        default: 'full'
+        type: choice
+        options:
+          - full
+          - lite
 
 permissions:
   contents: read
@@ -85,17 +93,29 @@ jobs:
         run: |
           if [[ "${{ github.event_name }}" == "push" ]]; then
             BUILD_TYPE="release"
+            TIER="full"
           else
             BUILD_TYPE="${{ inputs.build_type }}"
+            TIER="${{ inputs.tier }}"
+          fi
+          if [[ "$TIER" == "lite" ]]; then
+            TIER_CAP="Lite"
+            APK_NAME="balGram-Pure-lite-arm64.apk"
+          else
+            TIER="full"
+            TIER_CAP="Full"
+            APK_NAME="balGram-Pure-arm64.apk"
           fi
           if [[ "$BUILD_TYPE" == "release" ]]; then
-            echo "task=:TMessagesProj_App:assembleAfatRelease" >> "$GITHUB_OUTPUT"
-            echo "dir=TMessagesProj_App/build/outputs/apk/afat/release" >> "$GITHUB_OUTPUT"
+            echo "task=:TMessagesProj_App:assemble${TIER_CAP}AfatRelease" >> "$GITHUB_OUTPUT"
+            echo "dir=TMessagesProj_App/build/outputs/apk/${TIER}Afat/release" >> "$GITHUB_OUTPUT"
           else
-            echo "task=:TMessagesProj_App:assembleAfatDebug" >> "$GITHUB_OUTPUT"
-            echo "dir=TMessagesProj_App/build/outputs/apk/afat/debug" >> "$GITHUB_OUTPUT"
+            echo "task=:TMessagesProj_App:assemble${TIER_CAP}AfatDebug" >> "$GITHUB_OUTPUT"
+            echo "dir=TMessagesProj_App/build/outputs/apk/${TIER}Afat/debug" >> "$GITHUB_OUTPUT"
           fi
           echo "build_type=$BUILD_TYPE" >> "$GITHUB_OUTPUT"
+          echo "tier=$TIER" >> "$GITHUB_OUTPUT"
+          echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Build arm64-v8a APK
         env:
@@ -117,12 +137,12 @@ jobs:
             echo "No APK found in ${{ steps.meta.outputs.dir }}"
             exit 1
           fi
-          cp "$APK_FILE" balGram-Pure-arm64.apk
-          ls -lh balGram-Pure-arm64.apk
+          cp "$APK_FILE" "${{ steps.meta.outputs.apk_name }}"
+          ls -lh "${{ steps.meta.outputs.apk_name }}"
 
-      - name: Upload balGram-Pure-arm64.apk
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: balGram-Pure-arm64.apk
-          path: balGram-Pure-arm64.apk
+          name: ${{ steps.meta.outputs.apk_name }}
+          path: ${{ steps.meta.outputs.apk_name }}
           if-no-files-found: error
