@@ -5,6 +5,7 @@ import android.view.ViewGroup
 import com.balgram.pure.tier.AiFeatureModule
 import com.balgram.pure.tier.BalgramCapabilitiesProvider
 import com.balgram.pure.tier.BalgramFeatureRegistry
+import com.balgram.pure.tier.BalgramTierBootstrap
 import com.balgram.pure.tier.FullBalgramCapabilities
 import com.balgram.pure.tier.LiteBalgramCapabilities
 import com.balgram.pure.tier.MusicRecapFeatureModule
@@ -86,5 +87,37 @@ class BalgramSettingsSearchTierFilterTest {
         assertFalse(BalgramSettingsSearchTierFilter.isEntryAllowedByTier("message_menu_blur", LiteBalgramCapabilities))
         assertTrue(BalgramSettingsSearchTierFilter.isEntryAllowedByTier("chats_menu", LiteBalgramCapabilities))
         assertFalse(BalgramSettingsSearchTierFilter.isEntryAllowedByTier("   ", FullBalgramCapabilities))
+    }
+
+    @Test
+    fun tierBootstrapTogglesSearchVisibilityToMatchBuildTier() {
+        val defaultCaps = BalgramCapabilitiesProvider.defaultCapabilities()
+        val expectFull = !defaultCaps.forceLowPerformanceClass
+        val optionalIds = listOf(
+            "ai",
+            "ai_services",
+            "ai_roles",
+            "speech",
+            "music_recap",
+            "appearance_seasonal"
+        )
+        val allIds = listOf("appearance_style", "chats_messages") + optionalIds + listOf("message_menu_blur")
+
+        BalgramTierBootstrap.registerModules()
+        val expectedAfterBootstrap = if (expectFull) {
+            allIds
+        } else {
+            listOf("appearance_style", "chats_messages")
+        }
+        assertEquals(
+            expectedAfterBootstrap,
+            BalgramSettingsSearchTierFilter.filterEntryIds(allIds, defaultCaps)
+        )
+
+        BalgramFeatureRegistry.resetToNoOps()
+        for (id in optionalIds) {
+            assertFalse("Expected $id to be hidden when registry is reset to no-ops",
+                BalgramSettingsSearchTierFilter.isEntryAllowedByTier(id, FullBalgramCapabilities))
+        }
     }
 }

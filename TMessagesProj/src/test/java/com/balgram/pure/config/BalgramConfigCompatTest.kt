@@ -2,6 +2,7 @@ package com.balgram.pure.config
 
 import com.balgram.pure.tier.BalgramCapabilitiesProvider
 import com.balgram.pure.tier.BalgramFeatureRegistry
+import com.balgram.pure.tier.BalgramTierBootstrap
 import com.balgram.pure.tier.FullBalgramCapabilities
 import com.balgram.pure.tier.LiteBalgramCapabilities
 import com.balgram.pure.tier.NoOpAiFeatureModule
@@ -149,6 +150,30 @@ class BalgramConfigCompatTest {
 
         BalgramCapabilitiesProvider.reset()
         assertSame(buildDefault, BalgramCapabilitiesProvider.get())
+    }
+
+    @Test
+    fun tierBootstrapMatchesActiveBuildTierAndResetsCleanly() {
+        val expectFull = !BalgramCapabilitiesProvider.defaultCapabilities().forceLowPerformanceClass
+        BalgramTierBootstrap.registerModules()
+        assertEquals(expectFull, BalgramFeatureRegistry.ai().isAvailable)
+        assertEquals(expectFull, BalgramFeatureRegistry.speech().isSttAvailable)
+        assertEquals(expectFull, BalgramFeatureRegistry.speech().isTtsAvailable)
+        assertEquals(expectFull, BalgramFeatureRegistry.documentViewers().isPdfViewerAvailable)
+        assertEquals(expectFull, BalgramFeatureRegistry.documentViewers().isHtmlViewerAvailable)
+        assertEquals(expectFull, BalgramFeatureRegistry.musicRecap().isAvailable)
+        assertEquals(expectFull, BalgramFeatureRegistry.seasonalParticles().isAvailable)
+
+        // Calling registerModules() repeatedly must stay idempotent.
+        BalgramTierBootstrap.registerModules()
+        assertEquals(expectFull, BalgramFeatureRegistry.ai().isAvailable)
+
+        BalgramFeatureRegistry.resetToNoOps()
+        assertSame(NoOpAiFeatureModule, BalgramFeatureRegistry.ai())
+        assertSame(NoOpSpeechFeatureModule, BalgramFeatureRegistry.speech())
+        assertSame(NoOpDocumentViewerFeatureModule, BalgramFeatureRegistry.documentViewers())
+        assertSame(NoOpMusicRecapFeatureModule, BalgramFeatureRegistry.musicRecap())
+        assertSame(NoOpSeasonalParticlesFeatureModule, BalgramFeatureRegistry.seasonalParticles())
     }
 
     @Test

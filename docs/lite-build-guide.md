@@ -1,6 +1,6 @@
-# balGram Pure — Lite Build Guide (Stage 6A)
+# balGram Pure — Lite Build Guide (Stage 6A / 6B)
 
-> **Status:** Configuration scaffolded on `merge-13.5.0` (cloud / no local Gradle/NDK build). All Gradle flavor evaluation, NDK ABI split compilation, APK naming, and runtime behavior are marked **`needs-device-verify`**.
+> **Status:** Stage 6A Gradle flavors and Stage 6B `src/full/` + `src/lite/` source-set split are in place on `merge-13.5.0` (cloud / no local Gradle/NDK build). All Gradle flavor evaluation, NDK ABI split compilation, APK naming, and runtime behavior are marked **`needs-device-verify`**.
 
 ## Module Flavor Setup
 
@@ -11,7 +11,7 @@
 | `:TMessagesProj_AppStandalone` | `com.android.application` | `["tier", "minApi"]` | `full`, `lite` × `afat` | `.lite` (`com.balgram.pure.lite.web`) | Standalone/web APK module. |
 | `:TMessagesProj_AppTests` | `com.android.application` | `["minApi"]` | *(none)* | *(none)* | Uses `missingDimensionStrategy "tier", "full"` to target `:TMessagesProj:full` without duplicating scheme tests. |
 
-> **Stage 6B note:** Heavy feature source files (AI, STT/TTS, PDF/HTML viewers, Music Recap, Seasonal particles) are **not** yet moved into `src/full/` and `src/lite/` source sets; Stage 6A sets up the Gradle flavors, `BuildConfig.IS_LITE` tier bridge, and CI guardrails only.
+> **Stage 6B split:** `BalgramTierBootstrap.registerModules()` (in `src/full/` and `src/lite/`) is called from `BalgramLifecycleHooks.initEarly(...)`. The 5 optional heavy modules (**AI Chat**, **Speech STT/TTS**, **PDF/HTML Viewers**, **Music Recap**, **Seasonal Particles**) now live in `TMessagesProj/src/full/java/com/balgram/pure/...` with lightweight no-op stubs in `src/lite/` where `src/main/` or `org.telegram.*` references them directly (PDF/HTML goes purely through `BalgramFeatureRegistry.documentViewers()`).
 
 ## Exact Gradle Variant Matrix (`:TMessagesProj_App`)
 
@@ -52,7 +52,7 @@ AGP forbids setting `ndk.abiFilters` and `splits.abi.enable = true` simultaneous
 
 ## Caveats (`needs-device-verify`)
 
-1. **Legacy single-dimension variant names:** Adding `"tier"` to `flavorDimensions` in `:TMessagesProj_App` and `:TMessagesProj_AppStandalone` replaces old single-dimension task names (`assembleAfatDebug`, `assembleAfatRelease`, `assembleAfatStandalone`) with `assembleFullAfat*` / `assembleLiteAfat*`. Follow up on `.github/workflows/build.yml`, `Dockerfile`, and `README.md` once Gradle sync is verified on a PC with Android SDK/NDK.
+1. **Legacy single-dimension variant names:** Adding `"tier"` to `flavorDimensions` in `:TMessagesProj_App` and `:TMessagesProj_AppStandalone` replaces old single-dimension task names (`assembleAfatDebug`, `assembleAfatRelease`, `assembleAfatStandalone`) with `assembleFullAfat*` / `assembleLiteAfat*`. `.github/workflows/build.yml` and `Dockerfile` are updated in Stage 6B; follow up on `README.md` once Gradle sync is verified on a PC with Android SDK/NDK.
 2. **ABI split `versionCode`:** `TelegramBuildAppPlugin` currently assigns `baseVersionCode * 10 + abiVersionCode` (`74239` for `afat`, `74231` for `bundleAfat`) and appends `-$abi` (and `-lite` for `lite`) to `outputFileName` so outputs never collide. Store/update channels requiring distinct `versionCode` per ABI split should apply an ABI multiplier/offset in a later stage (`needs-device-verify`).
-3. **Architecture guardrail:** `org.telegram.messenger.BuildConfig.IS_LITE` is restricted strictly to `TMessagesProj/src/main/java/com/balgram/pure/tier/*`. All feature code must read `BalgramCapabilitiesProvider.get()` and `BalgramFeatureRegistry`.
+3. **Architecture guardrail:** `org.telegram.messenger.BuildConfig.IS_LITE` is restricted strictly to `TMessagesProj/src/{main,full,lite}/java/com/balgram/pure/tier/*`. All feature code must read `BalgramCapabilitiesProvider.get()` and `BalgramFeatureRegistry`.
 4. **Forced `PERFORMANCE_CLASS_LOW` in Lite:** `SharedConfig.getDevicePerformanceClass()` checks `BalgramCapabilitiesProvider.get().getForceLowPerformanceClass()` before `PureGraphicsHelper.getPerfClassOverrideOrMinusOne()`, ensuring Lite builds always run in low-performance mode even after importing a backup.

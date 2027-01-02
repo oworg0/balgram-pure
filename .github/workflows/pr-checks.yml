@@ -148,7 +148,7 @@ jobs:
           {
             echo "### \`com.balgram.pure\` files importing \`org.telegram.tgnet.TLRPC\`"
             echo ""
-            FILES=$(git grep -l 'import org\.telegram\.tgnet\.TLRPC' TMessagesProj/src/main/java/com/balgram/pure/ || true)
+            FILES=$(git grep -l 'import org\.telegram\.tgnet\.TLRPC' TMessagesProj/src/main/java/com/balgram/pure/ TMessagesProj/src/full/java/com/balgram/pure/ TMessagesProj/src/lite/java/com/balgram/pure/ || true)
             COUNT=$(printf '%s\n' "$FILES" | sed '/^$/d' | wc -l | tr -d ' ')
             echo "Total files: \`$COUNT\`"
             echo ""
@@ -192,13 +192,26 @@ jobs:
               )
 
           files = subprocess.check_output(
-              ["git", "ls-files", "--", "TMessagesProj/src/main/java/com/balgram/pure"],
+              [
+                  "git",
+                  "ls-files",
+                  "--",
+                  "TMessagesProj/src/main/java/com/balgram/pure",
+                  "TMessagesProj/src/full/java/com/balgram/pure",
+                  "TMessagesProj/src/lite/java/com/balgram/pure",
+              ],
               text=True,
           ).splitlines()
 
+          allowed_prefixes = (
+              "TMessagesProj/src/main/java/com/balgram/pure/tier/",
+              "TMessagesProj/src/full/java/com/balgram/pure/tier/",
+              "TMessagesProj/src/lite/java/com/balgram/pure/tier/",
+          )
+
           violations = []
           for rel in files:
-              if rel.startswith("TMessagesProj/src/main/java/com/balgram/pure/tier/"):
+              if rel.startswith(allowed_prefixes):
                   continue
               p = pathlib.Path(rel)
               if not p.is_file() or p.suffix not in {".kt", ".java"}:
@@ -242,7 +255,18 @@ jobs:
               ("println", re.compile(r"\b(?:println|System\.out\.print)")),
           ]
 
-          scan_roots = ["TMessagesProj/src/main/java/com/balgram/pure", "Tools", ".github"]
+          scan_roots = [
+              "TMessagesProj/src/main/java/com/balgram/pure",
+              "TMessagesProj/src/full/java/com/balgram/pure",
+              "TMessagesProj/src/lite/java/com/balgram/pure",
+              "Tools",
+              ".github",
+          ]
+          balgram_prefixes = (
+              "TMessagesProj/src/main/java/com/balgram/pure/",
+              "TMessagesProj/src/full/java/com/balgram/pure/",
+              "TMessagesProj/src/lite/java/com/balgram/pure/",
+          )
           files = subprocess.check_output(["git", "ls-files", "--", *scan_roots], text=True).splitlines()
 
           high_hits = []
@@ -264,7 +288,7 @@ jobs:
                       for name, pat in warn_secret_rules:
                           if pat.search(line):
                               warn_hits.append((rel, lineno, name))
-                  if rel.startswith("TMessagesProj/src/main/java/com/balgram/pure/"):
+                  if rel.startswith(balgram_prefixes):
                       for name, pat in logging_rules:
                           if pat.search(line):
                               log_hits.append((rel, lineno, name))
