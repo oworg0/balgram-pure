@@ -297,7 +297,9 @@ class BalgramPureSettingsActivity : BaseFragment(),
                 iconRes = R.drawable.msg_palette,
                 iconTint = accent,
                 showDivider = true
-            ) { presentFragment(AppearanceSettingsActivity()) }
+            ) { presentFragment(AppearanceSettingsActivity()) }.also {
+                com.balgram.pure.deeplink.BalgramDeeplinkCopyHelper.attachCopyLinkOnLongClick(it, "appearance")
+            }
         )
         mainCard.addView(
             BalgramSettingsUi.createNavRow(
@@ -310,7 +312,9 @@ class BalgramPureSettingsActivity : BaseFragment(),
                 iconRes = R.drawable.msg_customize,
                 iconTint = accent,
                 showDivider = true
-            ) { presentFragment(InterfaceHubSettingsActivity()) }
+            ) { presentFragment(InterfaceHubSettingsActivity()) }.also {
+                com.balgram.pure.deeplink.BalgramDeeplinkCopyHelper.attachCopyLinkOnLongClick(it, "interface")
+            }
         )
         mainCard.addView(
             BalgramSettingsUi.createNavRow(
@@ -323,7 +327,9 @@ class BalgramPureSettingsActivity : BaseFragment(),
                 iconRes = R.drawable.msg_message,
                 iconTint = accent,
                 showDivider = true
-            ) { presentFragment(ChatsMediaSettingsActivity()) }
+            ) { presentFragment(ChatsMediaSettingsActivity()) }.also {
+                com.balgram.pure.deeplink.BalgramDeeplinkCopyHelper.attachCopyLinkOnLongClick(it, "chats")
+            }
         )
         if (!privacyDisabled) {
             mainCard.addView(
@@ -337,7 +343,9 @@ class BalgramPureSettingsActivity : BaseFragment(),
                     iconRes = R.drawable.msg_stories_stealth2,
                     iconTint = accent,
                     showDivider = true
-                ) { presentFragment(AyuGramSettingsActivity()) }
+                ) { presentFragment(AyuGramSettingsActivity()) }.also {
+                    com.balgram.pure.deeplink.BalgramDeeplinkCopyHelper.attachCopyLinkOnLongClick(it, "privacy")
+                }
             )
         }
         mainCard.addView(
@@ -351,7 +359,9 @@ class BalgramPureSettingsActivity : BaseFragment(),
                 iconRes = R.drawable.input_ai_star,
                 iconTint = accent,
                 showDivider = true
-            ) { presentFragment(AiSettingsActivity()) }
+            ) { presentFragment(AiSettingsActivity()) }.also {
+                com.balgram.pure.deeplink.BalgramDeeplinkCopyHelper.attachCopyLinkOnLongClick(it, "ai")
+            }
         )
         mainCard.addView(
             BalgramSettingsUi.createNavRow(
@@ -364,7 +374,9 @@ class BalgramPureSettingsActivity : BaseFragment(),
                 iconRes = R.drawable.settings_data,
                 iconTint = accent,
                 showDivider = true
-            ) { presentFragment(TgWsProxySettingsActivity()) }
+            ) { presentFragment(TgWsProxySettingsActivity()) }.also {
+                com.balgram.pure.deeplink.BalgramDeeplinkCopyHelper.attachCopyLinkOnLongClick(it, "proxy")
+            }
         )
         mainCard.addView(
             BalgramSettingsUi.createNavRow(
@@ -377,7 +389,9 @@ class BalgramPureSettingsActivity : BaseFragment(),
                 iconRes = R.drawable.msg_settings,
                 iconTint = accent,
                 showDivider = false
-            ) { presentFragment(MoreFeaturesSettingsActivity()) }
+            ) { presentFragment(MoreFeaturesSettingsActivity()) }.also {
+                com.balgram.pure.deeplink.BalgramDeeplinkCopyHelper.attachCopyLinkOnLongClick(it, "general")
+            }
         )
         BalgramSettingsUi.addCardWithEdges(container, mainCard)
 
@@ -392,7 +406,9 @@ class BalgramPureSettingsActivity : BaseFragment(),
                 iconRes = R.drawable.balgram_logo_mark,
                 iconTint = accent,
                 showDivider = false
-            ) { presentFragment(AboutBalgramActivity()) }
+            ) { presentFragment(AboutBalgramActivity()) }.also {
+                com.balgram.pure.deeplink.BalgramDeeplinkCopyHelper.attachCopyLinkOnLongClick(it, "about")
+            }
         )
         BalgramSettingsUi.addCardWithEdges(container, aboutCard, topDp = 10f)
 

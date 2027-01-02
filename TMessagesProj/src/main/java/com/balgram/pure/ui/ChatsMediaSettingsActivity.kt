@@ -78,7 +78,9 @@ class ChatsMediaSettingsActivity : BaseFragment() {
                 iconRes = R.drawable.msg_message,
                 iconTint = accent,
                 showDivider = true
-            ) { presentFragment(ChatsSettingsActivity()) }
+            ) { presentFragment(ChatsSettingsActivity()) }.also {
+                com.balgram.pure.deeplink.BalgramDeeplinkCopyHelper.attachCopyLinkOnLongClick(it, "messages")
+            }
         )
         msgCard.addView(
             BalgramSettingsUi.createNavRow(
@@ -93,11 +95,8 @@ class ChatsMediaSettingsActivity : BaseFragment() {
                 iconRes = R.drawable.msg_stats,
                 iconTint = accent,
                 showDivider = true
-            ) { presentFragment(CalcResultsSettingsActivity()) }.apply {
-                setOnLongClickListener {
-                    BalgramSettingsSearchIndex.copySettingLink(context, "calc_results")
-                    true
-                }
+            ) { presentFragment(CalcResultsSettingsActivity()) }.also {
+                com.balgram.pure.deeplink.BalgramDeeplinkCopyHelper.attachCopyLinkOnLongClick(it, "calc_results")
             }
         )
         msgCard.addView(
@@ -113,7 +112,9 @@ class ChatsMediaSettingsActivity : BaseFragment() {
                 iconRes = R.drawable.msg_list,
                 iconTint = accent,
                 showDivider = true
-            ) { presentFragment(MessageMenuSettingsActivity()) }
+            ) { presentFragment(MessageMenuSettingsActivity()) }.also {
+                com.balgram.pure.deeplink.BalgramDeeplinkCopyHelper.attachCopyLinkOnLongClick(it, "message_menu")
+            }
         )
         msgCard.addView(
             BalgramSettingsUi.createNavRow(

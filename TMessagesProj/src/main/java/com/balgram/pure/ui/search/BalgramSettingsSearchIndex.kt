@@ -922,18 +922,12 @@ object BalgramSettingsSearchIndex {
     }
 
     @JvmStatic
-    fun buildSettingLink(key: String): String = "balgram://settings/${key.trim().lowercase(Locale.ROOT)}"
+    fun buildSettingLink(key: String): String =
+        com.balgram.pure.deeplink.BalgramDeeplinkCopyHelper.buildSettingsLinkOrDefault(key)
 
     @JvmStatic
     fun copySettingLink(context: Context?, key: String) {
-        if (context == null || key.isBlank()) return
-        val link = buildSettingLink(key)
-        AndroidUtilities.addToClipboard(link)
-        Toast.makeText(
-            context,
-            BalgramLocale.tr("Ссылка на настройку скопирована", "Setting link copied"),
-            Toast.LENGTH_SHORT
-        ).show()
+        com.balgram.pure.deeplink.BalgramDeeplinkCopyHelper.copySettingsLink(context, key)
     }
 
     @Volatile

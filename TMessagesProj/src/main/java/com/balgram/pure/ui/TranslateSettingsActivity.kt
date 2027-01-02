@@ -126,11 +126,8 @@ class TranslateSettingsActivity : BaseFragment() {
                 ),
                 checked = BalgramConfig.isTranslateKeepFormatting(),
                 showDivider = false
-            ) { BalgramConfig.setTranslateKeepFormatting(it) }.apply {
-                setOnLongClickListener {
-                    BalgramSettingsSearchIndex.copySettingLink(context, "translate_formatting")
-                    true
-                }
+            ) { BalgramConfig.setTranslateKeepFormatting(it) }.also {
+                com.balgram.pure.deeplink.BalgramDeeplinkCopyHelper.attachCopyLinkOnLongClick(it, "translate_formatting")
             }
         )
         BalgramSettingsUi.addCardWithEdges(container, card)
