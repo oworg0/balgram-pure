@@ -1123,6 +1123,7 @@ public class StickersAlert extends BottomSheet implements NotificationCenter.Not
         containerView.addView(optionsButton, LayoutHelper.createFrame(40, 40, Gravity.TOP | Gravity.RIGHT, 0, 5, 5, 0));
         optionsButton.addSubItem(1, R.drawable.msg_share, LocaleController.getString(R.string.StickersShare));
         optionsButton.addSubItem(2, R.drawable.msg_link, LocaleController.getString(R.string.CopyLink));
+        com.balgram.pure.chats.StickerSetSyncHelper.addRefreshOption(optionsButton, com.balgram.pure.chats.StickerSetSyncHelper.SUB_ITEM_REFRESH);
 
         optionsButton.setOnClickListener(v -> {
             checkOptions();
@@ -1424,6 +1425,8 @@ public class StickersAlert extends BottomSheet implements NotificationCenter.Not
                 dismiss();
                 MediaDataController.getInstance(currentAccount).toggleStickerSet(getContext(), stickerSet, 1, parentFragment, false, false);
             });
+        } else if (id == com.balgram.pure.chats.StickerSetSyncHelper.SUB_ITEM_REFRESH) {
+            com.balgram.pure.chats.StickerSetSyncHelper.refreshStickerSet(this, currentAccount, inputStickerSet, stickerSet);
         }
     }
 

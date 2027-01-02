@@ -1511,6 +1511,18 @@ public class MediaDataController extends BaseController {
         }
     }
 
+    public boolean syncInstalledStickerSet(TLRPC.TL_messages_stickerSet set) { // TODO(13.5.0, needs-device-verify)
+        return com.balgram.pure.chats.StickerSetSyncHelper.syncInstalledPack(this, currentAccount, set, stickerSets, stickerSetsById, installedStickerSetsById, stickerSetsByName, groupStickerSets, () -> persistSyncedStickerSet(set));
+    }
+
+    private void persistSyncedStickerSet(TLRPC.TL_messages_stickerSet set) { // TODO(13.5.0, needs-device-verify)
+        int type = com.balgram.pure.chats.StickerSetSyncHelper.resolveSetType(set.set.masks, set.set.emojis);
+        loadHash[type] = calcStickersHash(stickerSets[type]);
+        putStickersToCache(type, stickerSets[type], loadDate[type], loadHash[type]);
+        saveStickerSetIntoCache(set);
+        if (groupStickerSets.containsKey(set.set.id)) putSetToCache(set);
+    }
+
     private boolean cleanedupStickerSetCache;
     private void cleanupStickerSetCache() {
         if (cleanedupStickerSetCache) {
