@@ -12,13 +12,13 @@ for 100% backward compatibility.
 | --- | ---: | --- |
 | `BalgramProxyConfig` | 23 | TgWsProxy & autonomous WebSocket proxy |
 | `BalgramGhostConfig` | 50 | Ghost mode, Ayu history saving, DB encryption & retention TTL |
-| `BalgramChatsConfig` | 54 | Local pins, message filters, GiD ScamBase, No Referral & message menu |
+| `BalgramChatsConfig` | 57 | Local pins, message filters, GiD ScamBase, No Referral & message menu |
 | `BalgramThemeConfig` | 135 | Theme, appearance, fonts, UI tweaks, dock/drawer, icons & seasonal |
 | `BalgramPlayerConfig` | 6 | Advanced music player |
 | `BalgramAiSecurityConfig` | 42 | AI services, Speech (STT/TTS), analytics, crashlogs & extra privacy |
 | `BalgramMediaConfig` | 39 | Camera, media, downloads, stickers, noise suppression & round flash |
 | `BalgramGeneralConfig` | 53 | General settings, smart input/calc, ad hiding & legacy no-ops |
-| **Total** | **402** | **All `KEY_*` constants preserved 1:1** |
+| **Total** | **405** | **All `KEY_*` constants preserved 1:1** |
 
 ## Full Key Mapping
 
@@ -426,3 +426,6 @@ for 100% backward compatibility.
 | `KEY_AI_REPLY_AS_QUOTE` | `ai_reply_as_quote` | `BalgramAiSecurityConfig` | `true` / `true` |  |
 | `KEY_MIN_FONT_SIZE_OVERRIDE` | `min_font_size_override` | `BalgramThemeConfig` | `false` / `false` | Stage 5 Wave 2A (allows chat font size down to 8dp vs stock 12dp) |
 | `KEY_APP_UI_FONT_SCALE` | `app_ui_font_scale` | `BalgramThemeConfig` | `1.0f` / `1.0f` | Stage 5 Wave 2A (clamped `0.75f..1.35f`) |
+| `KEY_CHAT_UNLIMITED_SELECTION` | `unlimited_selection` | `BalgramChatsConfig` | `false` / `false` | Stage 5 Wave 2A (`Int.MAX_VALUE` on normal chats, `100` on encrypted; coexists with legacy `KEY_UNLIMITED_SELECTION` = `pure_unlimited_selection`) |
+| `KEY_SWIPE_MESSAGE_SELECTION` | `swipe_message_selection` | `BalgramChatsConfig` | `false` / `false` | Stage 5 Wave 2A (`SwipeSelectionController` toggle) |
+| `KEY_EDGE_SCROLL_MAX_MULTIPLIER` | `edge_scroll_max_multiplier` | `BalgramChatsConfig` | `1.0f` / `1.0f` | Stage 5 Wave 2A (clamped `1.0f..8.0f`) |

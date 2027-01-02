@@ -1845,7 +1845,7 @@ public class ChatActivity extends BaseFragment implements
                         return;
                     }
                     if (messageObject.contentType == 0) {
-                        if (selected && selectedMessagesIds[0].size() + selectedMessagesIds[1].size() >= com.balgram.pure.utils.BalgramChatUtils.getMaxSelectedMessages()) {
+                        if (selected && selectedMessagesIds[0].size() + selectedMessagesIds[1].size() >= com.balgram.pure.chats.EdgeScrollSpeedHelper.getMaxSelectedMessages(currentEncryptedChat != null)) { // TODO(13.5.0, needs-device-verify)
                             limitReached = true;
                         } else {
                             limitReached = false;
@@ -1908,7 +1908,7 @@ public class ChatActivity extends BaseFragment implements
 
             @Override
             public void scrollBy(int dy) {
-                chatListView.scrollBy(0, dy);
+                chatListView.scrollBy(0, com.balgram.pure.chats.EdgeScrollSpeedHelper.scaleMultiselectScrollDelta(dy)); // TODO(13.5.0, needs-device-verify)
             }
         });
     }

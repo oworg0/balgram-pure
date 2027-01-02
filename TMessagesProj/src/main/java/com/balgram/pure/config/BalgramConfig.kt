@@ -446,6 +446,12 @@ object BalgramConfig {
     const val MESSAGE_MENU_TOP_LAYOUT_DEFAULT = BalgramChatsConfig.MESSAGE_MENU_TOP_LAYOUT_DEFAULT
     const val MESSAGE_MENU_TOP_LAYOUT_COMPACT = BalgramChatsConfig.MESSAGE_MENU_TOP_LAYOUT_COMPACT
     const val MESSAGE_MENU_TOP_LAYOUT_EXPANDED = BalgramChatsConfig.MESSAGE_MENU_TOP_LAYOUT_EXPANDED
+    const val KEY_CHAT_UNLIMITED_SELECTION = BalgramChatsConfig.KEY_CHAT_UNLIMITED_SELECTION
+    const val KEY_SWIPE_MESSAGE_SELECTION = BalgramChatsConfig.KEY_SWIPE_MESSAGE_SELECTION
+    const val KEY_EDGE_SCROLL_MAX_MULTIPLIER = BalgramChatsConfig.KEY_EDGE_SCROLL_MAX_MULTIPLIER
+    const val DEFAULT_EDGE_SCROLL_MAX_MULTIPLIER = BalgramChatsConfig.DEFAULT_EDGE_SCROLL_MAX_MULTIPLIER
+    const val MIN_EDGE_SCROLL_MAX_MULTIPLIER = BalgramChatsConfig.MIN_EDGE_SCROLL_MAX_MULTIPLIER
+    const val MAX_EDGE_SCROLL_MAX_MULTIPLIER = BalgramChatsConfig.MAX_EDGE_SCROLL_MAX_MULTIPLIER
     const val KEY_UNMUTE_WITH_VOLUME = BalgramMediaConfig.KEY_UNMUTE_WITH_VOLUME
     const val KEY_VIDEO_AUTO_PAUSE = BalgramMediaConfig.KEY_VIDEO_AUTO_PAUSE
     const val KEY_VIDEO_AUTO_PAUSE_CHAT = BalgramMediaConfig.KEY_VIDEO_AUTO_PAUSE_CHAT
@@ -2250,6 +2256,18 @@ object BalgramConfig {
     fun getMessageMenuTopLayout(): Int = BalgramChatsConfig.getMessageMenuTopLayout()
     @JvmStatic
     fun setMessageMenuTopLayout(layout: Int) = BalgramChatsConfig.setMessageMenuTopLayout(layout)
+    @JvmStatic
+    fun isChatUnlimitedSelectionEnabled(): Boolean = BalgramChatsConfig.isChatUnlimitedSelectionEnabled()
+    @JvmStatic
+    fun setChatUnlimitedSelectionEnabled(value: Boolean) = BalgramChatsConfig.setChatUnlimitedSelectionEnabled(value)
+    @JvmStatic
+    fun isSwipeMessageSelectionEnabled(): Boolean = BalgramChatsConfig.isSwipeMessageSelectionEnabled()
+    @JvmStatic
+    fun setSwipeMessageSelectionEnabled(value: Boolean) = BalgramChatsConfig.setSwipeMessageSelectionEnabled(value)
+    @JvmStatic
+    fun getEdgeScrollMaxMultiplier(): Float = BalgramChatsConfig.getEdgeScrollMaxMultiplier()
+    @JvmStatic
+    fun setEdgeScrollMaxMultiplier(value: Float) = BalgramChatsConfig.setEdgeScrollMaxMultiplier(value)
     @JvmStatic
     fun isUnmuteWithVolume(): Boolean = BalgramMediaConfig.isUnmuteWithVolume()
     @JvmStatic

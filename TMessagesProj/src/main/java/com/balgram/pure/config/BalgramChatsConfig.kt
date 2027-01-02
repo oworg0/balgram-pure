@@ -154,6 +154,20 @@ object BalgramChatsConfig {
 
     const val MESSAGE_MENU_TOP_LAYOUT_EXPANDED = 2
 
+    // Stage 5 Wave 2A: Advanced message selection & edge scroll
+    // Note: Distinct constant name avoids collision with legacy BalgramMediaConfig.KEY_UNLIMITED_SELECTION ("pure_unlimited_selection").
+    const val KEY_CHAT_UNLIMITED_SELECTION = "unlimited_selection"
+
+    const val KEY_SWIPE_MESSAGE_SELECTION = "swipe_message_selection"
+
+    const val KEY_EDGE_SCROLL_MAX_MULTIPLIER = "edge_scroll_max_multiplier"
+
+    const val DEFAULT_EDGE_SCROLL_MAX_MULTIPLIER = 1.0f
+
+    const val MIN_EDGE_SCROLL_MAX_MULTIPLIER = 1.0f
+
+    const val MAX_EDGE_SCROLL_MAX_MULTIPLIER = 8.0f
+
 
     // --- Stage 5.1: AI Services keys ---
     const val DEFAULT_GID_URL = "https://raw.githubusercontent.com/oworg0/balgram-pure/scambase/scambase.json"
@@ -580,6 +594,38 @@ object BalgramChatsConfig {
     @JvmStatic
     fun setMessageMenuTopLayout(layout: Int) =
         BalgramConfigStore.setInt(KEY_MESSAGE_MENU_TOP_LAYOUT, layout.coerceIn(MESSAGE_MENU_TOP_LAYOUT_DEFAULT, MESSAGE_MENU_TOP_LAYOUT_EXPANDED))
+
+    // --- Stage 5 Wave 2A: Advanced message selection & edge scroll ---
+    @JvmStatic
+    fun isChatUnlimitedSelectionEnabled(): Boolean =
+        if (BalgramConfigStore.isInitialized()) BalgramConfigStore.getBoolean(KEY_CHAT_UNLIMITED_SELECTION, false) else false
+
+    @JvmStatic
+    fun setChatUnlimitedSelectionEnabled(value: Boolean) =
+        BalgramConfigStore.setBoolean(KEY_CHAT_UNLIMITED_SELECTION, value)
+
+    @JvmStatic
+    fun isSwipeMessageSelectionEnabled(): Boolean =
+        if (BalgramConfigStore.isInitialized()) BalgramConfigStore.getBoolean(KEY_SWIPE_MESSAGE_SELECTION, false) else false
+
+    @JvmStatic
+    fun setSwipeMessageSelectionEnabled(value: Boolean) =
+        BalgramConfigStore.setBoolean(KEY_SWIPE_MESSAGE_SELECTION, value)
+
+    @JvmStatic
+    fun getEdgeScrollMaxMultiplier(): Float {
+        if (!BalgramConfigStore.isInitialized()) return DEFAULT_EDGE_SCROLL_MAX_MULTIPLIER
+        val raw = BalgramConfigStore.getFloat(KEY_EDGE_SCROLL_MAX_MULTIPLIER, DEFAULT_EDGE_SCROLL_MAX_MULTIPLIER)
+        return if (raw.isFinite()) raw.coerceIn(MIN_EDGE_SCROLL_MAX_MULTIPLIER, MAX_EDGE_SCROLL_MAX_MULTIPLIER)
+        else DEFAULT_EDGE_SCROLL_MAX_MULTIPLIER
+    }
+
+    @JvmStatic
+    fun setEdgeScrollMaxMultiplier(value: Float) {
+        val sanitized = if (value.isFinite()) value.coerceIn(MIN_EDGE_SCROLL_MAX_MULTIPLIER, MAX_EDGE_SCROLL_MAX_MULTIPLIER)
+        else DEFAULT_EDGE_SCROLL_MAX_MULTIPLIER
+        BalgramConfigStore.setFloat(KEY_EDGE_SCROLL_MAX_MULTIPLIER, sanitized)
+    }
 
 
     // --- Typed No Referral ---
