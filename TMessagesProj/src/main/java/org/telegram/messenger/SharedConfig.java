@@ -1624,6 +1624,7 @@ public class SharedConfig {
 
     @PerformanceClass
     public static int getDevicePerformanceClass() {
+        if (com.balgram.pure.tier.BalgramCapabilitiesProvider.get().getForceLowPerformanceClass()) { return PERFORMANCE_CLASS_LOW; } // TODO(13.5.0, needs-device-verify)
         int pureOverride = com.balgram.pure.ui.theme.PureGraphicsHelper.getPerfClassOverrideOrMinusOne();
         if (pureOverride != -1) {
             return pureOverride;

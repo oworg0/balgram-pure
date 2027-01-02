@@ -1,11 +1,14 @@
 package com.balgram.pure.tier
 
+import org.telegram.messenger.BuildConfig
+
 /**
  * Tier capability flags abstracting `full` vs `lite` build differences.
  *
- * Wave 1-3 features must read capabilities from [BalgramCapabilitiesProvider.current]
- * instead of checking `BuildConfig.IS_LITE` directly. Stage 6 will provide flavor-specific
- * `src/full/` and `src/lite/` overrides without changing feature call sites.
+ * Wave 1-3 features must read capabilities from [BalgramCapabilitiesProvider.get]
+ * instead of checking `BuildConfig.IS_LITE` directly. `BuildConfig.IS_LITE` is strictly
+ * isolated inside `com.balgram.pure.tier.*`. Stage 6B will provide flavor-specific
+ * `src/full/` and `src/lite/` feature module overrides without changing feature call sites.
  */
 interface BalgramCapabilities {
     /** Whether real-time blur effects (headers, glass bars, sheets, backdrops) are allowed. */
@@ -31,7 +34,7 @@ interface BalgramCapabilities {
 }
 
 /**
- * Default `full`-tier capability implementation used until Stage 6 wires `src/full/` and `src/lite/`.
+ * `full`-tier capability implementation.
  */
 object FullBalgramCapabilities : BalgramCapabilities {
     override val isBlurAllowed: Boolean = true
@@ -44,7 +47,7 @@ object FullBalgramCapabilities : BalgramCapabilities {
 }
 
 /**
- * Reference `lite`-tier capability preset ready for Stage 6 flavor wiring.
+ * `lite`-tier capability preset.
  */
 object LiteBalgramCapabilities : BalgramCapabilities {
     override val isBlurAllowed: Boolean = false
@@ -58,11 +61,24 @@ object LiteBalgramCapabilities : BalgramCapabilities {
 
 /**
  * Process-wide provider for [BalgramCapabilities].
- * Safe to call from both Kotlin and Java (no dependency on `BuildConfig.IS_LITE`).
+ *
+ * This is the single place allowed to bridge `org.telegram.messenger.BuildConfig.IS_LITE`
+ * to runtime tier capabilities. Pure JVM unit tests may override the active implementation
+ * via [setForTest] / [set] and restore the build default via [reset] / [resetToDefault].
  */
 object BalgramCapabilitiesProvider {
     @Volatile
-    private var active: BalgramCapabilities = FullBalgramCapabilities
+    private var active: BalgramCapabilities = resolveDefaultFromBuildConfig()
+
+    @JvmStatic
+    fun resolveForIsLite(isLite: Boolean): BalgramCapabilities =
+        if (isLite) LiteBalgramCapabilities else FullBalgramCapabilities
+
+    @JvmStatic
+    fun defaultCapabilities(): BalgramCapabilities = resolveDefaultFromBuildConfig()
+
+    internal fun resolveDefaultFromBuildConfig(): BalgramCapabilities =
+        resolveForIsLite(BuildConfig.IS_LITE)
 
     @JvmStatic
     fun get(): BalgramCapabilities = active
@@ -73,7 +89,17 @@ object BalgramCapabilitiesProvider {
     }
 
     @JvmStatic
+    fun setForTest(capabilities: BalgramCapabilities) {
+        active = capabilities
+    }
+
+    @JvmStatic
     fun resetToDefault() {
-        active = FullBalgramCapabilities
+        active = resolveDefaultFromBuildConfig()
+    }
+
+    @JvmStatic
+    fun reset() {
+        resetToDefault()
     }
 }
