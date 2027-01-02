@@ -128,6 +128,11 @@ object BalgramChatsConfig {
 
     const val KEY_PIP_ON_SWIPE = "pure_pip_on_swipe"
 
+    // Default startup folder (-1 = All Chats)
+    const val KEY_DEFAULT_FOLDER_ID = "default_folder_id"
+
+    const val DEFAULT_FOLDER_ID_ALL = -1
+
 
     // --- Stage 5.1: AI Services keys ---
     const val DEFAULT_GID_URL = "https://raw.githubusercontent.com/oworg0/balgram-pure/scambase/scambase.json"
@@ -508,6 +513,13 @@ object BalgramChatsConfig {
 
     @JvmStatic
     fun setPipOnSwipe(value: Boolean) = BalgramConfigStore.setBoolean(KEY_PIP_ON_SWIPE, value)
+
+    @JvmStatic
+    fun getDefaultFolderId(): Int =
+        if (BalgramConfigStore.isInitialized()) BalgramConfigStore.getInt(KEY_DEFAULT_FOLDER_ID, DEFAULT_FOLDER_ID_ALL) else DEFAULT_FOLDER_ID_ALL
+
+    @JvmStatic
+    fun setDefaultFolderId(folderId: Int) = BalgramConfigStore.setInt(KEY_DEFAULT_FOLDER_ID, if (folderId < 0) DEFAULT_FOLDER_ID_ALL else folderId)
 
 
     // --- Typed No Referral ---

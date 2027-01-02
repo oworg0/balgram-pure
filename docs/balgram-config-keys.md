@@ -12,13 +12,13 @@ for 100% backward compatibility.
 | --- | ---: | --- |
 | `BalgramProxyConfig` | 23 | TgWsProxy & autonomous WebSocket proxy |
 | `BalgramGhostConfig` | 50 | Ghost mode, Ayu history saving, DB encryption & retention TTL |
-| `BalgramChatsConfig` | 49 | Local pins, message filters, GiD ScamBase, No Referral & message menu |
+| `BalgramChatsConfig` | 50 | Local pins, message filters, GiD ScamBase, No Referral & message menu |
 | `BalgramThemeConfig` | 133 | Theme, appearance, fonts, UI tweaks, dock/drawer, icons & seasonal |
 | `BalgramPlayerConfig` | 6 | Advanced music player |
 | `BalgramAiSecurityConfig` | 42 | AI services, Speech (STT/TTS), analytics, crashlogs & extra privacy |
 | `BalgramMediaConfig` | 38 | Camera, media, downloads, stickers, noise suppression & round flash |
 | `BalgramGeneralConfig` | 53 | General settings, smart input/calc, ad hiding & legacy no-ops |
-| **Total** | **394** | **All `KEY_*` constants preserved 1:1** |
+| **Total** | **395** | **All `KEY_*` constants preserved 1:1** |
 
 ## Full Key Mapping
 
@@ -331,6 +331,7 @@ for 100% backward compatibility.
 | `KEY_DOUBLE_TAP_SEEK_SECONDS` | `pure_double_tap_seek_seconds` | `BalgramMediaConfig` | `DEFAULT_DOUBLE_TAP_SEEK_SECONDS` / `DEFAULT_DOUBLE_TAP_SEEK_SECONDS` |  |
 | `KEY_PREFER_ORIGINAL_QUALITY` | `pure_prefer_original_quality` | `BalgramMediaConfig` | `false` / `false` |  |
 | `KEY_PIP_ON_SWIPE` | `pure_pip_on_swipe` | `BalgramChatsConfig` | `false` / `false` |  |
+| `KEY_DEFAULT_FOLDER_ID` | `default_folder_id` | `BalgramChatsConfig` | `-1` / `-1` | Stage 5 Wave 1A startup folder (`-1` = All Chats) |
 | `KEY_UNMUTE_WITH_VOLUME` | `pure_unmute_with_volume` | `BalgramMediaConfig` | `true` / `true` |  |
 | `KEY_VIDEO_AUTO_PAUSE` | `pure_video_auto_pause` | `BalgramMediaConfig` | `—` / `—` |  |
 | `KEY_VIDEO_AUTO_PAUSE_CHAT` | `pure_video_auto_pause_chat` | `BalgramMediaConfig` | `getBoolean(KEY_VIDEO_AUTO_PAUSE, true` / `getBoolean(KEY_VIDEO_AUTO_PAUSE, true` |  |

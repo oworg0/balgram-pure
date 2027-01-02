@@ -249,10 +249,43 @@ class InterfaceTweaksActivity : BaseFragment() {
                 context = context,
                 title = BalgramLocale.tr("Счётчик уведомлений", "Unread counters"),
                 checked = BalgramConfig.isShowFolderCounters(),
-                showDivider = false
+                showDivider = true
             ) {
                 BalgramConfig.setShowFolderCounters(it)
                 notifyAndRebuild(context)
+            }
+        )
+        val startupFilters = org.telegram.messenger.MessagesController.getInstance(currentAccount).dialogFilters.filter { it != null && !it.isDefault }
+        val configuredFolderId = BalgramConfig.getDefaultFolderId()
+        val configuredFolderLabel = startupFilters.firstOrNull { it.id == configuredFolderId }?.name
+            ?: BalgramLocale.tr("Все чаты", "All Chats")
+        foldersCard.addView(
+            BalgramSettingsUi.createNavRow(
+                context = context,
+                title = BalgramLocale.tr("Папка при запуске", "Startup folder"),
+                subtitle = BalgramLocale.tr("Открывается при холодном старте", "Opened on cold start"),
+                value = configuredFolderLabel,
+                valueColor = accent,
+                showDivider = false
+            ) {
+                val ids = IntArray(startupFilters.size + 1)
+                val labels = Array(startupFilters.size + 1) { "" }
+                ids[0] = BalgramConfig.DEFAULT_FOLDER_ID_ALL
+                labels[0] = BalgramLocale.tr("Все чаты", "All Chats")
+                startupFilters.forEachIndexed { i, filter ->
+                    ids[i + 1] = filter.id
+                    labels[i + 1] = filter.name ?: ""
+                }
+                val selectedIdx = ids.indexOf(configuredFolderId).coerceAtLeast(0)
+                BalgramSettingsUi.showSingleChoiceDialog(
+                    context,
+                    BalgramLocale.tr("Папка при запуске", "Startup folder"),
+                    labels,
+                    selectedIdx
+                ) { which ->
+                    BalgramConfig.setDefaultFolderId(ids[which])
+                    rebuildUi(context)
+                }
             }
         )
         BalgramSettingsUi.addCardWithEdges(container, foldersCard)

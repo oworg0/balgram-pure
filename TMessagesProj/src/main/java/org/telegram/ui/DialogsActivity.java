@@ -7039,6 +7039,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     }
                     viewPages[a].listView.setScrollingTouchSlop(RecyclerView.TOUCH_SLOP_PAGING);
                 }
+                viewPages[0].selectedType = com.balgram.pure.chats.DefaultFolderHelper.applyInitialFolder(currentAccount, filterTabsView, filters, viewPages[0].selectedType, updateCurrentTab);
                 filterTabsView.finishAddingTabs(animatedUpdateItems);
                 if (updateCurrentTab) {
                     switchToCurrentSelectedMode(false);

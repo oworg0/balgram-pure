@@ -434,6 +434,8 @@ object BalgramConfig {
     const val KEY_DOUBLE_TAP_SEEK_SECONDS = BalgramMediaConfig.KEY_DOUBLE_TAP_SEEK_SECONDS
     const val KEY_PREFER_ORIGINAL_QUALITY = BalgramMediaConfig.KEY_PREFER_ORIGINAL_QUALITY
     const val KEY_PIP_ON_SWIPE = BalgramChatsConfig.KEY_PIP_ON_SWIPE
+    const val KEY_DEFAULT_FOLDER_ID = BalgramChatsConfig.KEY_DEFAULT_FOLDER_ID
+    const val DEFAULT_FOLDER_ID_ALL = BalgramChatsConfig.DEFAULT_FOLDER_ID_ALL
     const val KEY_UNMUTE_WITH_VOLUME = BalgramMediaConfig.KEY_UNMUTE_WITH_VOLUME
     const val KEY_VIDEO_AUTO_PAUSE = BalgramMediaConfig.KEY_VIDEO_AUTO_PAUSE
     const val KEY_VIDEO_AUTO_PAUSE_CHAT = BalgramMediaConfig.KEY_VIDEO_AUTO_PAUSE_CHAT
@@ -2204,6 +2206,10 @@ object BalgramConfig {
     fun isPipOnSwipe(): Boolean = BalgramChatsConfig.isPipOnSwipe()
     @JvmStatic
     fun setPipOnSwipe(value: Boolean) = BalgramChatsConfig.setPipOnSwipe(value)
+    @JvmStatic
+    fun getDefaultFolderId(): Int = BalgramChatsConfig.getDefaultFolderId()
+    @JvmStatic
+    fun setDefaultFolderId(folderId: Int) = BalgramChatsConfig.setDefaultFolderId(folderId)
     @JvmStatic
     fun isUnmuteWithVolume(): Boolean = BalgramMediaConfig.isUnmuteWithVolume()
     @JvmStatic
