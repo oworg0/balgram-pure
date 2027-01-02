@@ -20,6 +20,15 @@ object BalgramPlayerConfig {
 
     const val KEY_DYNAMIC_MUSIC_PLAYER = "pure_dynamic_music_player"
 
+    // --- Stage 5 Wave 2B: Music Player keys ---
+    const val KEY_MUSIC_FULLSCREEN_MODE = "music_fullscreen_mode"
+
+    const val KEY_MUSIC_HIDE_STATUS_BAR = "music_hide_status_bar"
+
+    const val KEY_MUSIC_WORD_BY_WORD_LYRICS = "music_word_by_word_lyrics"
+
+    const val KEY_MUSIC_HQ_COVERS = "music_hq_covers"
+
 
     // --- Typed Run B: Advanced Music Player ---
     @JvmStatic
@@ -64,5 +73,34 @@ object BalgramPlayerConfig {
 
     @JvmStatic
     fun setDynamicMusicPlayerEnabled(value: Boolean) = BalgramConfigStore.setBoolean(KEY_DYNAMIC_MUSIC_PLAYER, value)
+
+    // --- Typed Stage 5 Wave 2B: Music Player ---
+    @JvmStatic
+    fun isMusicFullscreenMode(): Boolean =
+        if (BalgramConfigStore.isInitialized()) BalgramConfigStore.getBoolean(KEY_MUSIC_FULLSCREEN_MODE, false) else false
+
+    @JvmStatic
+    fun setMusicFullscreenMode(value: Boolean) = BalgramConfigStore.setBoolean(KEY_MUSIC_FULLSCREEN_MODE, value)
+
+    @JvmStatic
+    fun isMusicHideStatusBar(): Boolean =
+        if (BalgramConfigStore.isInitialized()) BalgramConfigStore.getBoolean(KEY_MUSIC_HIDE_STATUS_BAR, false) else false
+
+    @JvmStatic
+    fun setMusicHideStatusBar(value: Boolean) = BalgramConfigStore.setBoolean(KEY_MUSIC_HIDE_STATUS_BAR, value)
+
+    @JvmStatic
+    fun isMusicWordByWordLyrics(): Boolean =
+        if (BalgramConfigStore.isInitialized()) BalgramConfigStore.getBoolean(KEY_MUSIC_WORD_BY_WORD_LYRICS, true) else true
+
+    @JvmStatic
+    fun setMusicWordByWordLyrics(value: Boolean) = BalgramConfigStore.setBoolean(KEY_MUSIC_WORD_BY_WORD_LYRICS, value)
+
+    @JvmStatic
+    fun isMusicHqCovers(): Boolean =
+        if (BalgramConfigStore.isInitialized()) BalgramConfigStore.getBoolean(KEY_MUSIC_HQ_COVERS, true) else true
+
+    @JvmStatic
+    fun setMusicHqCovers(value: Boolean) = BalgramConfigStore.setBoolean(KEY_MUSIC_HQ_COVERS, value)
 
 }

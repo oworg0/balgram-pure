@@ -608,6 +608,10 @@ object BalgramConfig {
     const val KEY_PLAYER_LONG_POS_THRESHOLD_MIN = BalgramPlayerConfig.KEY_PLAYER_LONG_POS_THRESHOLD_MIN
     const val KEY_PLAYER_RECAP_TRACKING = BalgramPlayerConfig.KEY_PLAYER_RECAP_TRACKING
     const val KEY_DYNAMIC_MUSIC_PLAYER = BalgramPlayerConfig.KEY_DYNAMIC_MUSIC_PLAYER
+    const val KEY_MUSIC_FULLSCREEN_MODE = BalgramPlayerConfig.KEY_MUSIC_FULLSCREEN_MODE
+    const val KEY_MUSIC_HIDE_STATUS_BAR = BalgramPlayerConfig.KEY_MUSIC_HIDE_STATUS_BAR
+    const val KEY_MUSIC_WORD_BY_WORD_LYRICS = BalgramPlayerConfig.KEY_MUSIC_WORD_BY_WORD_LYRICS
+    const val KEY_MUSIC_HQ_COVERS = BalgramPlayerConfig.KEY_MUSIC_HQ_COVERS
 
     // --- Run B: Wallet Card Customization keys ---
     const val KEY_WALLET_CARD_CUSTOM_JSON = BalgramThemeConfig.KEY_WALLET_CARD_CUSTOM_JSON
@@ -2688,6 +2692,22 @@ object BalgramConfig {
     fun isDynamicMusicPlayerEnabled(): Boolean = BalgramPlayerConfig.isDynamicMusicPlayerEnabled()
     @JvmStatic
     fun setDynamicMusicPlayerEnabled(value: Boolean) = BalgramPlayerConfig.setDynamicMusicPlayerEnabled(value)
+    @JvmStatic
+    fun isMusicFullscreenMode(): Boolean = BalgramPlayerConfig.isMusicFullscreenMode()
+    @JvmStatic
+    fun setMusicFullscreenMode(value: Boolean) = BalgramPlayerConfig.setMusicFullscreenMode(value)
+    @JvmStatic
+    fun isMusicHideStatusBar(): Boolean = BalgramPlayerConfig.isMusicHideStatusBar()
+    @JvmStatic
+    fun setMusicHideStatusBar(value: Boolean) = BalgramPlayerConfig.setMusicHideStatusBar(value)
+    @JvmStatic
+    fun isMusicWordByWordLyrics(): Boolean = BalgramPlayerConfig.isMusicWordByWordLyrics()
+    @JvmStatic
+    fun setMusicWordByWordLyrics(value: Boolean) = BalgramPlayerConfig.setMusicWordByWordLyrics(value)
+    @JvmStatic
+    fun isMusicHqCovers(): Boolean = BalgramPlayerConfig.isMusicHqCovers()
+    @JvmStatic
+    fun setMusicHqCovers(value: Boolean) = BalgramPlayerConfig.setMusicHqCovers(value)
 
     // --- Typed Run B: Wallet Card Customization ---
     @JvmStatic

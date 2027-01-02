@@ -14,11 +14,11 @@ for 100% backward compatibility.
 | `BalgramGhostConfig` | 50 | Ghost mode, Ayu history saving, DB encryption & retention TTL |
 | `BalgramChatsConfig` | 57 | Local pins, message filters, GiD ScamBase, No Referral & message menu |
 | `BalgramThemeConfig` | 138 | Theme, appearance, fonts, UI tweaks, dock/drawer, icons & seasonal |
-| `BalgramPlayerConfig` | 6 | Advanced music player |
+| `BalgramPlayerConfig` | 10 | Advanced music player |
 | `BalgramAiSecurityConfig` | 42 | AI services, Speech (STT/TTS), analytics, crashlogs & extra privacy |
 | `BalgramMediaConfig` | 45 | Camera, media, downloads, stickers, noise suppression & round flash |
 | `BalgramGeneralConfig` | 53 | General settings, smart input/calc, ad hiding & legacy no-ops |
-| **Total** | **414** | **All `KEY_*` constants preserved 1:1** |
+| **Total** | **418** | **All `KEY_*` constants preserved 1:1** |
 
 ## Full Key Mapping
 
@@ -396,6 +396,10 @@ for 100% backward compatibility.
 | `KEY_PLAYER_LONG_POS_THRESHOLD_MIN` | `pure_player_long_pos_threshold_min` | `BalgramPlayerConfig` | `10` / `10` |  |
 | `KEY_PLAYER_RECAP_TRACKING` | `pure_player_recap_tracking` | `BalgramPlayerConfig` | `true` / `true` |  |
 | `KEY_DYNAMIC_MUSIC_PLAYER` | `pure_dynamic_music_player` | `BalgramPlayerConfig` | `true` / `true` |  |
+| `KEY_MUSIC_FULLSCREEN_MODE` | `music_fullscreen_mode` | `BalgramPlayerConfig` | `false` / `false` | Stage 5 Wave 2B (`AudioPlayerAlert` UI deferred to PC) |
+| `KEY_MUSIC_HIDE_STATUS_BAR` | `music_hide_status_bar` | `BalgramPlayerConfig` | `false` / `false` | Stage 5 Wave 2B (`AudioPlayerAlert` UI deferred to PC) |
+| `KEY_MUSIC_WORD_BY_WORD_LYRICS` | `music_word_by_word_lyrics` | `BalgramPlayerConfig` | `true` / `true` | Stage 5 Wave 2B; parsed by `EnhancedLrcParser` |
+| `KEY_MUSIC_HQ_COVERS` | `music_hq_covers` | `BalgramPlayerConfig` | `true` / `true` | Stage 5 Wave 2B; effective resolution honors `BalgramCapabilitiesProvider.get().hqCoversDownsample` |
 | `KEY_WALLET_CARD_CUSTOM_JSON` | `pure_wallet_card_custom_json` | `BalgramThemeConfig` | `""` / `""` |  |
 | `KEY_LOCAL_BUSINESS_ENABLED` | `pure_local_business_enabled` | `BalgramGeneralConfig` | `—` / `—` | legacy no-op / backup import |
 | `KEY_LOCAL_BUSINESS_DATA_JSON` | `pure_local_business_data_json` | `BalgramGeneralConfig` | `—` / `—` | legacy no-op / backup import |
