@@ -172,6 +172,52 @@ jobs:
             echo "::warning::Hooked org.telegram.* file count changed ($ACTUAL != 133). Update docs/hooks-inventory-13.5.0.md."
           fi
 
+      - name: Verify BuildConfig.IS_LITE isolation
+        run: |
+          python - <<'PY'
+          import pathlib, re, subprocess, sys
+
+          token_re = re.compile(
+              r'("(?:\\.|[^"\\])*")'
+              r"|('(?:\\.|[^'\\])*')"
+              r"|(/\*[\s\S]*?\*/)"
+              r"|(//[^\n]*)"
+          )
+          is_lite_re = re.compile(r"\bBuildConfig\s*\.\s*IS_LITE\b")
+
+          def strip_comments_and_strings(src: str) -> str:
+              return token_re.sub(
+                  lambda m: "\n" * m.group(0).count("\n") if m.group(3) or m.group(4) else '""',
+                  src,
+              )
+
+          files = subprocess.check_output(
+              ["git", "ls-files", "--", "TMessagesProj/src/main/java/com/balgram/pure"],
+              text=True,
+          ).splitlines()
+
+          violations = []
+          for rel in files:
+              if rel.startswith("TMessagesProj/src/main/java/com/balgram/pure/tier/"):
+                  continue
+              p = pathlib.Path(rel)
+              if not p.is_file() or p.suffix not in {".kt", ".java"}:
+                  continue
+              cleaned = strip_comments_and_strings(p.read_text(encoding="utf-8", errors="replace"))
+              for lineno, line in enumerate(cleaned.splitlines(), 1):
+                  if is_lite_re.search(line):
+                      violations.append((rel, lineno))
+
+          if violations:
+              for rel, ln in violations:
+                  print(
+                      f"::error file={rel},line={ln}::BuildConfig.IS_LITE must only be referenced inside com/balgram/pure/tier/.",
+                      file=sys.stderr,
+                  )
+              sys.exit(1)
+          print("IS_LITE ISOLATION OK: 0 code references outside com/balgram/pure/tier/")
+          PY
+
       - name: Secrets & logging grep check
         run: |
           python - <<'PY'
@@ -256,7 +302,7 @@ jobs:
       - name: Placeholder guard
         run: |
           echo "::warning::Unit tests require initialized submodules/Android SDK verification (needs-device-verify)."
-          echo "Target task: ./gradlew :TMessagesProj:testDebugUnitTest --no-daemon"
+          echo "Target task: ./gradlew :TMessagesProj:testFullDebugUnitTest --no-daemon"
           exit 1
 
   android-lint-placeholder:
@@ -269,7 +315,7 @@ jobs:
       - name: Placeholder guard
         run: |
           echo "::warning::Android Lint is not yet verified in PR CI (needs-device-verify)."
-          echo "Target task: ./gradlew :TMessagesProj:lintDebug --no-daemon"
+          echo "Target task: ./gradlew :TMessagesProj:lintFullDebug --no-daemon"
           exit 1
 
   arm64-build-placeholder:
@@ -282,5 +328,18 @@ jobs:
       - name: Placeholder guard
         run: |
           echo "::warning::arm64 NDK build is deferred to .github/workflows/build.yml / local PC (needs-device-verify)."
-          echo "Target task: ./gradlew :TMessagesProj_App:assembleAfatDebug --no-daemon"
+          echo "Target task: ./gradlew :TMessagesProj_App:assembleFullAfatDebug --no-daemon"
+          exit 1
+
+  lite-build-placeholder:
+    name: Build Lite APK (placeholder — needs NDK & device verify)
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_gradle_placeholders == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Placeholder guard
+        run: |
+          echo "::warning::Lite NDK build is deferred until Stage 6B & device verify (needs-device-verify)."
+          echo "Target task: ./gradlew :TMessagesProj_App:assembleLiteAfatRelease -PenableAbiSplits=true --no-daemon"
           exit 1
