@@ -18,6 +18,7 @@ import com.balgram.pure.config.BalgramConfig.PureThemeMode
 import com.balgram.pure.config.BalgramConfig.SettingsIconStyle
 import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.icons.BalgramIconManager
+import com.balgram.pure.tier.BalgramFeatureRegistry
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.fonts.FontPreviewCardView
 import com.balgram.pure.ui.fonts.FontsSettingsActivity
@@ -299,21 +300,23 @@ class AppearanceSettingsActivity : BaseFragment() {
         // 6. Effects & Skins (Seasonal decorations moved here from Interface Elements!)
         container.addView(BalgramSettingsUi.createSectionHeader(context, BalgramLocale.tr("Эффекты и скины", "Effects & skins")))
         val effectsCard = BalgramSettingsUi.createCard(context)
-        effectsCard.addView(
-            BalgramSettingsUi.createSwitchRow(
-                context = context,
-                title = BalgramLocale.tr("Сезонные украшения", "Seasonal decorations"),
-                subtitle = BalgramLocale.tr(
-                    "Снег, лепестки, гирлянды и праздничные эффекты",
-                    "Snow, petals, garlands & holiday effects"
-                ),
-                checked = BalgramConfig.isSeasonalDecorationsEnabled(),
-                showDivider = true
-            ) { on ->
-                BalgramConfig.setSeasonalDecorationsEnabled(on)
-                com.balgram.pure.seasonal.SeasonalThemeManager.notifyUiStateChanged()
-            }
-        )
+        if (BalgramFeatureRegistry.seasonalParticles().isAvailable) {
+            effectsCard.addView(
+                BalgramSettingsUi.createSwitchRow(
+                    context = context,
+                    title = BalgramLocale.tr("Сезонные украшения", "Seasonal decorations"),
+                    subtitle = BalgramLocale.tr(
+                        "Снег, лепестки, гирлянды и праздничные эффекты",
+                        "Snow, petals, garlands & holiday effects"
+                    ),
+                    checked = BalgramConfig.isSeasonalDecorationsEnabled(),
+                    showDivider = true
+                ) { on ->
+                    BalgramConfig.setSeasonalDecorationsEnabled(on)
+                    com.balgram.pure.seasonal.SeasonalThemeManager.notifyUiStateChanged()
+                }
+            )
+        }
         effectsCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,

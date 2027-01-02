@@ -27,6 +27,7 @@ import com.balgram.pure.relay.BetaAccessHelper
 import com.balgram.pure.relay.CloudBackupManager
 import com.balgram.pure.relay.DonorAuthManager
 import com.balgram.pure.seasonal.SeasonalOverlayView
+import com.balgram.pure.tier.BalgramFeatureRegistry
 import com.balgram.pure.ui.about.BalgramSupportEmblemView
 import com.balgram.pure.ui.about.HallOfFameDrumSheet
 import com.balgram.pure.ui.common.BalgramSettingsUi
@@ -142,12 +143,14 @@ class AboutBalgramActivity : BaseFragment(),
         val rootFrame = FrameLayout(context).apply {
             addView(scroll, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT.toFloat()))
         }
-        val overlay = SeasonalOverlayView(context).apply {
-            // fragmentView already starts strictly below ActionBar; do not apply statusBar inset twice.
-            setTopInsetPx(0)
+        if (BalgramFeatureRegistry.seasonalParticles().isAvailable) {
+            val overlay = SeasonalOverlayView(context).apply {
+                // fragmentView already starts strictly below ActionBar; do not apply statusBar inset twice.
+                setTopInsetPx(0)
+            }
+            seasonalOverlayView = overlay
+            rootFrame.addView(overlay, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 240, Gravity.TOP))
         }
-        seasonalOverlayView = overlay
-        rootFrame.addView(overlay, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 240, Gravity.TOP))
         fragmentView = rootFrame
 
         rebuildUi(context)

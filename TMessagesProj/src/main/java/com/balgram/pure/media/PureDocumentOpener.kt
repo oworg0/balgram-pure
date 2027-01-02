@@ -8,6 +8,7 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import com.balgram.pure.i18n.BalgramLocale
+import com.balgram.pure.tier.BalgramFeatureRegistry
 import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.FileLoader
 import org.telegram.messenger.MessageObject
@@ -15,7 +16,6 @@ import org.telegram.messenger.browser.Browser
 import org.telegram.tgnet.TLRPC
 import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.ActionBar.BaseFragment
-import org.telegram.ui.LaunchActivity
 import java.io.File
 import java.util.Locale
 
@@ -35,22 +35,16 @@ object PureDocumentOpener {
         parentFragment: BaseFragment?
     ): Boolean {
         if (file == null || !file.exists() || activity == null) return false
-        val host = parentFragment ?: LaunchActivity.getLastFragment() ?: return false
         val name = (message?.documentName?.takeIf { it.isNotBlank() }
             ?: fileName?.takeIf { it.isNotBlank() }
             ?: file.name).trim()
         val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
         val mime = document?.mime_type?.lowercase(Locale.ROOT).orEmpty()
+        val viewers = BalgramFeatureRegistry.documentViewers()
 
         return when {
-            ext == "pdf" || mime == "application/pdf" -> {
-                host.presentFragment(PurePdfViewerActivity(file, name))
-                true
-            }
-            ext == "html" || ext == "htm" || mime == "text/html" -> {
-                host.presentFragment(PureHtmlViewerActivity(file, name))
-                true
-            }
+            ext == "pdf" || mime == "application/pdf" -> viewers.openPdf(activity, file, name)
+            ext == "html" || ext == "htm" || mime == "text/html" -> viewers.openHtml(activity, file, name)
             else -> false
         }
     }

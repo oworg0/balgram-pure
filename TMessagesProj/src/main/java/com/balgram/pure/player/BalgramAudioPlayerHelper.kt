@@ -18,6 +18,7 @@ import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.media.DynamicPlayerBackdropView
 import com.balgram.pure.media.LyricsRepository
+import com.balgram.pure.tier.BalgramFeatureRegistry
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.theme.PureDrawableFactory
 import com.balgram.pure.ui.theme.PureThemeManager
@@ -246,9 +247,11 @@ object BalgramAudioPlayerHelper {
             sleepChip = sleepPair.first
             sleepChipText = sleepPair.second
 
-            makeChip(R.drawable.msg_stats, BalgramLocale.tr("Рекап", "Recap")) {
-                onDismissSheet.run()
-                (context as? LaunchActivity)?.presentFragment(MusicRecapActivity(), false, false)
+            if (BalgramFeatureRegistry.musicRecap().isAvailable) {
+                makeChip(R.drawable.msg_stats, BalgramLocale.tr("Рекап", "Recap")) {
+                    onDismissSheet.run()
+                    (context as? LaunchActivity)?.presentFragment(MusicRecapActivity(), false, false)
+                }
             }
             val speedPair = makeChip(R.drawable.msg_speed, formatSpeed(MediaController.getInstance().getPlaybackSpeed(true))) {
                 showFineSpeedDialog(context) { refreshSpeedChip() }

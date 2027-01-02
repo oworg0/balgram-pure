@@ -30,6 +30,7 @@ import android.widget.Toast
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.balgram.pure.i18n.BalgramLocale
+import com.balgram.pure.tier.BalgramFeatureRegistry
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.theme.PureDrawableFactory
 import com.balgram.pure.ui.theme.PureThemePalette
@@ -904,16 +905,18 @@ class BalgramMusicTabActivity : BaseFragment(),
                 showDivider = true
             ) { LocalAudioLibraryManager.launchAudioPicker(this) }
         )
-        linksCard.addView(
-            BalgramSettingsUi.createNavRow(
-                context = context,
-                title = BalgramLocale.tr("Музыкальный Рекап", "Music Recap"),
-                subtitle = BalgramLocale.tr("Статистика прослушиваний и топ треков", "Listening stats and top tracks"),
-                iconRes = R.drawable.msg_stats,
-                iconTint = accent,
-                showDivider = true
-            ) { presentFragment(MusicRecapActivity()) }
-        )
+        if (BalgramFeatureRegistry.musicRecap().isAvailable) {
+            linksCard.addView(
+                BalgramSettingsUi.createNavRow(
+                    context = context,
+                    title = BalgramLocale.tr("Музыкальный Рекап", "Music Recap"),
+                    subtitle = BalgramLocale.tr("Статистика прослушиваний и топ треков", "Listening stats and top tracks"),
+                    iconRes = R.drawable.msg_stats,
+                    iconTint = accent,
+                    showDivider = true
+                ) { presentFragment(MusicRecapActivity()) }
+            )
+        }
         val sleepActive = BalgramSleepTimer.isActive()
         val sleepValue = if (sleepActive) {
             BalgramSleepTimer.formatRemaining(BalgramSleepTimer.getRemainingMs(), BalgramSleepTimer.isEndOfTrackMode())

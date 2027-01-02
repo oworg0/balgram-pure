@@ -18,6 +18,7 @@ import com.balgram.pure.analytics.BalgramAnalyticsManager
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.icons.BalgramIconManager
+import com.balgram.pure.tier.BalgramFeatureRegistry
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.search.BalgramSettingsSearchIndex
 import com.balgram.pure.ui.theme.PureDrawableFactory
@@ -348,21 +349,23 @@ class BalgramPureSettingsActivity : BaseFragment(),
                 }
             )
         }
-        mainCard.addView(
-            BalgramSettingsUi.createNavRow(
-                context = context,
-                title = "AI Chat",
-                subtitle = BalgramLocale.tr(
-                    "Сервисы, роли, редактор и сводки",
-                    "Services, roles, editor & summaries"
-                ),
-                iconRes = R.drawable.input_ai_star,
-                iconTint = accent,
-                showDivider = true
-            ) { presentFragment(AiSettingsActivity()) }.also {
-                com.balgram.pure.deeplink.BalgramDeeplinkCopyHelper.attachCopyLinkOnLongClick(it, "ai")
-            }
-        )
+        if (BalgramFeatureRegistry.ai().isAvailable) {
+            mainCard.addView(
+                BalgramSettingsUi.createNavRow(
+                    context = context,
+                    title = "AI Chat",
+                    subtitle = BalgramLocale.tr(
+                        "Сервисы, роли, редактор и сводки",
+                        "Services, roles, editor & summaries"
+                    ),
+                    iconRes = R.drawable.input_ai_star,
+                    iconTint = accent,
+                    showDivider = true
+                ) { presentFragment(AiSettingsActivity()) }.also {
+                    com.balgram.pure.deeplink.BalgramDeeplinkCopyHelper.attachCopyLinkOnLongClick(it, "ai")
+                }
+            )
+        }
         mainCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,

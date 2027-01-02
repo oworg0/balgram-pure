@@ -7,6 +7,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.i18n.BalgramLocale
+import com.balgram.pure.tier.BalgramFeatureRegistry
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import org.telegram.messenger.MediaController
 import org.telegram.messenger.R
@@ -54,7 +55,12 @@ class PlayerSettingsActivity : BaseFragment() {
         val accent = BalgramSettingsUi.accentColor()
         val playlistsCount = BalgramPlaylistManager.getPlaylists().size
         val artistCount = MusicArtistsRepository.getArtistCount()
-        val recapAll = BalgramMusicRecapManager.computeRecap(BalgramMusicRecapManager.Period.ALL)
+        val musicRecapAvailable = BalgramFeatureRegistry.musicRecap().isAvailable
+        val recapAll = if (musicRecapAvailable) {
+            BalgramMusicRecapManager.computeRecap(BalgramMusicRecapManager.Period.ALL)
+        } else {
+            null
+        }
         val currentSpeed = MediaController.getInstance().getPlaybackSpeed(true)
 
         // 1. Music Tools (no redundant hero header)
@@ -96,21 +102,23 @@ class PlayerSettingsActivity : BaseFragment() {
                 showDivider = true
             ) { presentFragment(MusicArtistsActivity()) }
         )
-        toolsCard.addView(
-            BalgramSettingsUi.createNavRow(
-                context = context,
-                title = BalgramLocale.tr("Музыкальный Рекап", "Music Recap"),
-                subtitle = BalgramLocale.tr(
-                    "Топ треков, исполнителей и карточка статистики",
-                    "Top tracks, artists, and shareable summary card"
-                ),
-                value = if (recapAll.playCount > 0) "${recapAll.playCount}" else "—",
-                valueColor = accent,
-                iconRes = R.drawable.msg_stats,
-                iconTint = accent,
-                showDivider = true
-            ) { presentFragment(MusicRecapActivity()) }
-        )
+        if (musicRecapAvailable) {
+            toolsCard.addView(
+                BalgramSettingsUi.createNavRow(
+                    context = context,
+                    title = BalgramLocale.tr("Музыкальный Рекап", "Music Recap"),
+                    subtitle = BalgramLocale.tr(
+                        "Топ треков, исполнителей и карточка статистики",
+                        "Top tracks, artists, and shareable summary card"
+                    ),
+                    value = if ((recapAll?.playCount ?: 0) > 0) "${recapAll?.playCount}" else "—",
+                    valueColor = accent,
+                    iconRes = R.drawable.msg_stats,
+                    iconTint = accent,
+                    showDivider = true
+                ) { presentFragment(MusicRecapActivity()) }
+            )
+        }
         toolsCard.addView(
             BalgramSettingsUi.createNavRow(
                 context = context,

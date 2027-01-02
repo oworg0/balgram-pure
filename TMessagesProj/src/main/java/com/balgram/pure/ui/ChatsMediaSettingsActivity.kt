@@ -7,6 +7,7 @@ import android.widget.ScrollView
 import com.balgram.pure.config.BalgramConfig
 import com.balgram.pure.i18n.BalgramLocale
 import com.balgram.pure.player.PlayerSettingsActivity
+import com.balgram.pure.tier.BalgramFeatureRegistry
 import com.balgram.pure.ui.common.BalgramSettingsUi
 import com.balgram.pure.ui.search.BalgramSettingsSearchIndex
 import com.balgram.pure.ui.theme.PureGraphicsHelper
@@ -146,19 +147,22 @@ class ChatsMediaSettingsActivity : BaseFragment() {
                 showDivider = true
             ) { presentFragment(TranslateSettingsActivity()) }
         )
-        msgCard.addView(
-            BalgramSettingsUi.createNavRow(
-                context = context,
-                title = BalgramLocale.tr("Речь (STT и TTS)", "Speech (STT & TTS)"),
-                subtitle = BalgramLocale.tr(
-                    "Расшифровка голосовых и озвучка текста",
-                    "Voice transcription & text-to-speech"
-                ),
-                iconRes = R.drawable.msg_voice_speaker,
-                iconTint = accent,
-                showDivider = true
-            ) { presentFragment(SpeechSettingsActivity()) }
-        )
+        val speechModule = BalgramFeatureRegistry.speech()
+        if (speechModule.isSttAvailable || speechModule.isTtsAvailable) {
+            msgCard.addView(
+                BalgramSettingsUi.createNavRow(
+                    context = context,
+                    title = BalgramLocale.tr("Речь (STT и TTS)", "Speech (STT & TTS)"),
+                    subtitle = BalgramLocale.tr(
+                        "Расшифровка голосовых и озвучка текста",
+                        "Voice transcription & text-to-speech"
+                    ),
+                    iconRes = R.drawable.msg_voice_speaker,
+                    iconTint = accent,
+                    showDivider = true
+                ) { presentFragment(SpeechSettingsActivity()) }
+            )
+        }
         msgCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
