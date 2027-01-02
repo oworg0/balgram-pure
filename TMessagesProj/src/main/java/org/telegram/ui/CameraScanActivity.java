@@ -1001,6 +1001,7 @@ public class CameraScanActivity extends BaseFragment {
     public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
         if (resultCode == Activity.RESULT_OK && requestCode == 11 && data != null && data.getData() != null) {
             try {
+                if (com.balgram.pure.camera.GalleryQrScanner.tryHandleGalleryResult(getParentActivity(), data.getData(), delegate)) { finishFragment(); return; } // TODO(13.5.0, needs-device-verify)
                 Point screenSize = AndroidUtilities.getRealScreenSize();
                 Bitmap bitmap = ImageLoader.loadBitmap(null, data.getData(), screenSize.x, screenSize.y, true);
                 QrResult res = tryReadQr(null, null, 0, 0, 0, bitmap);
