@@ -148,19 +148,40 @@ android {
         manifest.srcFile '../TMessagesProj/config/release/AndroidManifest.xml'
     }
 
-    flavorDimensions = ["minApi"]
+    // Stage 6A (needs-device-verify): preserve minApi alongside new tier dimension.
+    // Variant names follow <tier><MinApi><BuildType> (e.g., fullAfatRelease, liteAfatRelease).
+    flavorDimensions = ["tier", "minApi"]
+
+    // Enable per-ABI splits (armeabi-v7a, arm64-v8a) with -PenableAbiSplits=true.
+    // Guarded against ndk.abiFilters because AGP rejects configuring both simultaneously.
+    def enableAbiSplits = project.hasProperty("enableAbiSplits") && project.property("enableAbiSplits").toBoolean()
 
     productFlavors {
+        full {
+            dimension "tier"
+            buildConfigField "boolean", "IS_LITE", "false"
+        }
+        lite {
+            dimension "tier"
+            applicationIdSuffix ".lite"
+            buildConfigField "boolean", "IS_LITE", "true"
+        }
         bundleAfat {
-            ndk {
-                abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+            dimension "minApi"
+            if (!enableAbiSplits) {
+                ndk {
+                    abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+                }
             }
             buildConfigField "boolean", "BUNDLE", "true"
         }
         afat {
-            ndk {
-                // Fast local Windows builds: arm64-v8a only (no x86 / armeabi-v7a / x86_64)
-                abiFilters "arm64-v8a"
+            dimension "minApi"
+            if (!enableAbiSplits) {
+                ndk {
+                    // Fast local Windows builds: arm64-v8a only (no x86 / armeabi-v7a / x86_64)
+                    abiFilters "arm64-v8a"
+                }
             }
             sourceSets.debug {
                 manifest.srcFile '../TMessagesProj/config/debug/AndroidManifest_SDK23.xml'
@@ -172,6 +193,17 @@ android {
                 manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_standalone.xml'
             }
             buildConfigField "boolean", "BUNDLE", "false"
+        }
+    }
+
+    if (enableAbiSplits) {
+        splits {
+            abi {
+                enable true
+                reset()
+                include "armeabi-v7a", "arm64-v8a"
+                universalApk(project.hasProperty("includeUniversalApk") && project.property("includeUniversalApk").toBoolean())
+            }
         }
     }
 

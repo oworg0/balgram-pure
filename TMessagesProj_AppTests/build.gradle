@@ -147,6 +147,8 @@ android {
         }
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        // Stage 6A (needs-device-verify): scheme tests target :TMessagesProj's full flavor.
+        missingDimensionStrategy "tier", "full"
     }
 
 

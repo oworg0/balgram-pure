@@ -115,15 +115,41 @@ android {
         manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_standalone.xml'
     }
 
-    flavorDimensions = ["minApi"]
+    // Stage 6A (needs-device-verify): preserve minApi alongside new tier dimension.
+    flavorDimensions = ["tier", "minApi"]
+
+    def enableAbiSplits = project.hasProperty("enableAbiSplits") && project.property("enableAbiSplits").toBoolean()
 
     productFlavors {
+        full {
+            dimension "tier"
+            buildConfigField "boolean", "IS_LITE", "false"
+        }
+        lite {
+            dimension "tier"
+            applicationIdSuffix ".lite"
+            buildConfigField "boolean", "IS_LITE", "true"
+        }
         afat {
-            ndk {
-                abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+            dimension "minApi"
+            if (!enableAbiSplits) {
+                ndk {
+                    abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+                }
             }
             sourceSets.standalone {
                 manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_standalone.xml'
+            }
+        }
+    }
+
+    if (enableAbiSplits) {
+        splits {
+            abi {
+                enable true
+                reset()
+                include "armeabi-v7a", "arm64-v8a"
+                universalApk(project.hasProperty("includeUniversalApk") && project.property("includeUniversalApk").toBoolean())
             }
         }
     }

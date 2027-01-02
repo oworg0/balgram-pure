@@ -237,6 +237,21 @@ android {
         }
     }
 
+    // Stage 6A (needs-device-verify): tier flavor dimension for Full vs Lite builds.
+    // Library module MUST NOT declare applicationIdSuffix.
+    flavorDimensions += ["tier"]
+
+    productFlavors {
+        full {
+            dimension "tier"
+            buildConfigField "boolean", "IS_LITE", "false"
+        }
+        lite {
+            dimension "tier"
+            buildConfigField "boolean", "IS_LITE", "true"
+        }
+    }
+
     namespace 'org.telegram.messenger'
 }
 

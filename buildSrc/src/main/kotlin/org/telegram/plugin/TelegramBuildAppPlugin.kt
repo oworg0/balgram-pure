@@ -4,6 +4,7 @@ import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.api.variant.ApplicationVariant
+import com.android.build.api.variant.FilterConfiguration
 import com.android.build.gradle.internal.res.LinkApplicationAndroidResourcesTask
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -44,6 +45,7 @@ class TelegramBuildAppPlugin : Plugin<Project> {
 
         androidComponents.onVariants { variant ->
             val flavor = variant.productFlavors.single { it.first == "minApi" }.second
+            val tier = variant.productFlavors.firstOrNull { it.first == "tier" }?.second
             val abiVersionCode = ABI_VERSION_CODES[flavor]
                 ?: error("No version code digit for flavor '$flavor' in ${project.path}")
             val baseVersionCode = project.extensions.getByType(ApplicationExtension::class.java)
@@ -52,7 +54,20 @@ class TelegramBuildAppPlugin : Plugin<Project> {
             (variant as ApplicationVariant).outputs.forEach { output ->
                 output.versionCode.set(baseVersionCode * 10 + abiVersionCode)
                 if (telegramApp.apkName.isPresent) {
-                    output.outputFileName.set(telegramApp.apkName)
+                    val baseName = telegramApp.apkName.get()
+                    val abiFilter = output.filters.firstOrNull {
+                        it.filterType == FilterConfiguration.FilterType.ABI
+                    }?.identifier
+                    val suffixParts = buildList {
+                        if (tier == "lite") add("lite")
+                        if (!abiFilter.isNullOrEmpty()) add(abiFilter)
+                    }
+                    val fileName = if (suffixParts.isEmpty()) {
+                        baseName
+                    } else {
+                        "${baseName.removeSuffix(".apk")}-${suffixParts.joinToString("-")}.apk"
+                    }
+                    output.outputFileName.set(fileName)
                 }
             }
         }
