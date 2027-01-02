@@ -755,6 +755,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         if (searchItem.isSearchFieldVisible2()) {
             items.add(UItem.asSpace(ActionBar.getCurrentActionBarHeight()));
             search.fillItems(items);
+            com.balgram.pure.settings.BalgramSettingsSearchHelper.appendSearchResults(items, query);
             return;
         }
 

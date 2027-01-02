@@ -918,7 +918,7 @@ object BalgramSettingsSearchIndex {
         val key = rawKey.trim().lowercase(Locale.ROOT)
         val resolvedId = KEY_ALIASES[key] ?: key
         val item = entries.firstOrNull { it.id.equals(resolvedId, ignoreCase = true) } ?: return null
-        return if (item.isVisible()) item else null
+        return if (item.isVisible() && com.balgram.pure.settings.BalgramSettingsSearchTierFilter.isEntryAllowedByTier(item.id)) item else null
     }
 
     @JvmStatic
@@ -956,7 +956,7 @@ object BalgramSettingsSearchIndex {
         val q = normalize(query)
         if (q.isEmpty()) return emptyList()
         val tokens = q.split(Regex("\\s+")).filter { it.isNotEmpty() }
-        return entries.filter { it.isVisible() }.mapNotNull { item ->
+        return entries.filter { it.isVisible() && com.balgram.pure.settings.BalgramSettingsSearchTierFilter.isEntryAllowedByTier(it.id) }.mapNotNull { item ->
             val titleRuL = normalize(item.titleRu)
             val titleEnL = normalize(item.titleEn)
             val subRuL = normalize(item.subtitleRu)
