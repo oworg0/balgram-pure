@@ -87,6 +87,8 @@ object BalgramMediaConfig {
 
     const val KEY_ROUND_VIDEO_FLASH_CUSTOM_COLOR = "pure_round_video_flash_custom_color"
 
+    const val KEY_ROUND_VIDEO_REAR_DEFAULT = "round_video_rear_default"
+
     const val KEY_DISMISSED_NOTICE_IDS = "pure_dismissed_notice_ids"
 
 
@@ -249,6 +251,13 @@ object BalgramMediaConfig {
 
     @JvmStatic
     fun setVideoMsgCamera(camera: BalgramConfig.VideoMsgCamera) = BalgramConfigStore.setString(KEY_VIDEO_MSG_CAMERA, camera.key)
+
+    @JvmStatic
+    fun isRoundVideoRearDefault(): Boolean =
+        if (BalgramConfigStore.isInitialized()) BalgramConfigStore.getBoolean(KEY_ROUND_VIDEO_REAR_DEFAULT, false) else false
+
+    @JvmStatic
+    fun setRoundVideoRearDefault(value: Boolean) = BalgramConfigStore.setBoolean(KEY_ROUND_VIDEO_REAR_DEFAULT, value)
 
     @JvmStatic
     fun isRememberLastCamera(): Boolean =

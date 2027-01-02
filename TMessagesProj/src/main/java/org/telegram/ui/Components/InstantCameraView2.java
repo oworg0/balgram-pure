@@ -400,7 +400,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         activeOutputResolution = SharedSettings.roundVideoOutputResolution.get();
         session = new RoundVideoSession.Builder(getContext(), textureView)
                 .setOutputDirectory(new File(ApplicationLoader.getFilesDirFixed(), "cache"))
-                .setInitialFacing(com.balgram.pure.utils.BalgramTweaksHelper.shouldStartRoundVideoWithFrontCamera(SharedSettings.roundVideoLastCamera.get() == RoundVideoSession.CameraFacing.FRONT) ? RoundVideoSession.CameraFacing.FRONT : RoundVideoSession.CameraFacing.BACK)
+                .setInitialFacing(com.balgram.pure.utils.BalgramTweaksHelper.shouldStartRoundVideoWithFrontCamera(!com.balgram.pure.config.BalgramConfig.isRoundVideoRearDefault() && SharedSettings.roundVideoLastCamera.get() == RoundVideoSession.CameraFacing.FRONT) ? RoundVideoSession.CameraFacing.FRONT : RoundVideoSession.CameraFacing.BACK)
                 .setOutputResolution(activeOutputResolution)
                 .setVideoBitrate(SharedSettings.roundVideoVideoBitrate.get())
                 .setCameraResolution(SharedSettings.roundVideoCameraResolution.get())

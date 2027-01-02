@@ -16,9 +16,9 @@ for 100% backward compatibility.
 | `BalgramThemeConfig` | 133 | Theme, appearance, fonts, UI tweaks, dock/drawer, icons & seasonal |
 | `BalgramPlayerConfig` | 6 | Advanced music player |
 | `BalgramAiSecurityConfig` | 42 | AI services, Speech (STT/TTS), analytics, crashlogs & extra privacy |
-| `BalgramMediaConfig` | 38 | Camera, media, downloads, stickers, noise suppression & round flash |
+| `BalgramMediaConfig` | 39 | Camera, media, downloads, stickers, noise suppression & round flash |
 | `BalgramGeneralConfig` | 53 | General settings, smart input/calc, ad hiding & legacy no-ops |
-| **Total** | **395** | **All `KEY_*` constants preserved 1:1** |
+| **Total** | **396** | **All `KEY_*` constants preserved 1:1** |
 
 ## Full Key Mapping
 
@@ -378,6 +378,7 @@ for 100% backward compatibility.
 | `KEY_ROUND_VIDEO_FLASH_COLOR` | `pure_round_video_flash_color` | `BalgramMediaConfig` | `RoundVideoFlashColor.WHITE.key` / `RoundVideoFlashColor.WHITE.key` |  |
 | `KEY_ROUND_VIDEO_FLASH_USE_CUSTOM` | `pure_round_video_flash_use_custom` | `BalgramMediaConfig` | `false` / `false` |  |
 | `KEY_ROUND_VIDEO_FLASH_CUSTOM_COLOR` | `pure_round_video_flash_custom_color` | `BalgramMediaConfig` | `0xFFFF4D9E.toInt(` / `0xFFFF4D9E.toInt(` |  |
+| `KEY_ROUND_VIDEO_REAR_DEFAULT` | `round_video_rear_default` | `BalgramMediaConfig` | `false` / `false` | Stage 5 Wave 1A rear camera default for video notes |
 | `KEY_DISMISSED_NOTICE_IDS` | `pure_dismissed_notice_ids` | `BalgramMediaConfig` | `""` / `""` |  |
 | `KEY_PLAYER_ADAPTIVE_BG` | `pure_player_adaptive_bg` | `BalgramPlayerConfig` | `true` / `true` |  |
 | `KEY_PLAYER_QUICK_BAR` | `pure_player_quick_bar` | `BalgramPlayerConfig` | `true` / `true` |  |

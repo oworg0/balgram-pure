@@ -415,6 +415,18 @@ class MediaCameraSettingsActivity : BaseFragment() {
         cameraCard.addView(
             BalgramSettingsUi.createSwitchRow(
                 context = context,
+                title = BalgramLocale.tr("Основная камера для кружков", "Rear camera by default"),
+                subtitle = BalgramLocale.tr(
+                    "Открывать кружки сразу на заднюю камеру",
+                    "Start round videos on the rear camera"
+                ),
+                checked = BalgramConfig.isRoundVideoRearDefault(),
+                showDivider = true
+            ) { BalgramConfig.setRoundVideoRearDefault(it) }
+        )
+        cameraCard.addView(
+            BalgramSettingsUi.createSwitchRow(
+                context = context,
                 title = BalgramLocale.tr("Помнить камеру", "Remember last camera"),
                 checked = BalgramConfig.isRememberLastCamera(),
                 showDivider = true

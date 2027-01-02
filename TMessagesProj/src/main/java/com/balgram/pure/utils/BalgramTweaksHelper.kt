@@ -240,6 +240,7 @@ object BalgramTweaksHelper {
     @JvmStatic
     fun shouldStartRoundVideoWithFrontCamera(defaultFront: Boolean): Boolean {
         if (!BalgramConfig.isInitialized()) return defaultFront
+        if (BalgramConfig.isRoundVideoRearDefault()) return false
         return when (BalgramConfig.getVideoMsgCamera()) {
             BalgramConfig.VideoMsgCamera.FRONT -> true
             BalgramConfig.VideoMsgCamera.BACK -> false

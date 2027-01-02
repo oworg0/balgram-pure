@@ -494,6 +494,7 @@ object BalgramConfig {
     const val KEY_ROUND_VIDEO_FLASH_COLOR = BalgramMediaConfig.KEY_ROUND_VIDEO_FLASH_COLOR
     const val KEY_ROUND_VIDEO_FLASH_USE_CUSTOM = BalgramMediaConfig.KEY_ROUND_VIDEO_FLASH_USE_CUSTOM
     const val KEY_ROUND_VIDEO_FLASH_CUSTOM_COLOR = BalgramMediaConfig.KEY_ROUND_VIDEO_FLASH_CUSTOM_COLOR
+    const val KEY_ROUND_VIDEO_REAR_DEFAULT = BalgramMediaConfig.KEY_ROUND_VIDEO_REAR_DEFAULT
     const val KEY_DISMISSED_NOTICE_IDS = BalgramMediaConfig.KEY_DISMISSED_NOTICE_IDS
     enum class NoiseSuppressionLevel(
         val key: String,
@@ -2174,6 +2175,10 @@ object BalgramConfig {
     fun getVideoMsgCamera(): VideoMsgCamera = BalgramMediaConfig.getVideoMsgCamera()
     @JvmStatic
     fun setVideoMsgCamera(camera: VideoMsgCamera) = BalgramMediaConfig.setVideoMsgCamera(camera)
+    @JvmStatic
+    fun isRoundVideoRearDefault(): Boolean = BalgramMediaConfig.isRoundVideoRearDefault()
+    @JvmStatic
+    fun setRoundVideoRearDefault(value: Boolean) = BalgramMediaConfig.setRoundVideoRearDefault(value)
     @JvmStatic
     fun isRememberLastCamera(): Boolean = BalgramMediaConfig.isRememberLastCamera()
     @JvmStatic
