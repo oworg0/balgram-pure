@@ -1,5 +1,7 @@
 package com.balgram.pure.config
 
+import com.balgram.pure.tier.BalgramCapabilitiesProvider
+
 /**
  * Camera, Media, Downloads, Stickers/Emoji, Noise Suppression, and Round Video Flash settings.
  *
@@ -58,6 +60,8 @@ object BalgramMediaConfig {
     const val KEY_ALWAYS_SEND_HD = "pure_always_send_hd"
 
     const val KEY_HIDE_CAMERA_TILE = "pure_hide_camera_tile"
+
+    const val KEY_COMPACT_CAMERA_BUTTON = "compact_camera_button"
 
     const val KEY_DOUBLE_TAP_SEEK_SECONDS = "pure_double_tap_seek_seconds"
 
@@ -293,6 +297,15 @@ object BalgramMediaConfig {
 
     @JvmStatic
     fun setHideCameraTile(value: Boolean) = BalgramConfigStore.setBoolean(KEY_HIDE_CAMERA_TILE, value)
+
+    @JvmStatic
+    fun isCompactCameraButton(): Boolean {
+        val defaultVal = BalgramCapabilitiesProvider.get().compactCameraDefault
+        return if (BalgramConfigStore.isInitialized()) BalgramConfigStore.getBoolean(KEY_COMPACT_CAMERA_BUTTON, defaultVal) else defaultVal
+    }
+
+    @JvmStatic
+    fun setCompactCameraButton(value: Boolean) = BalgramConfigStore.setBoolean(KEY_COMPACT_CAMERA_BUTTON, value)
 
     @JvmStatic
     fun getDoubleTapSeekSeconds(): Int {

@@ -431,6 +431,7 @@ object BalgramConfig {
     const val KEY_STATIC_ZOOM = BalgramMediaConfig.KEY_STATIC_ZOOM
     const val KEY_ALWAYS_SEND_HD = BalgramMediaConfig.KEY_ALWAYS_SEND_HD
     const val KEY_HIDE_CAMERA_TILE = BalgramMediaConfig.KEY_HIDE_CAMERA_TILE
+    const val KEY_COMPACT_CAMERA_BUTTON = BalgramMediaConfig.KEY_COMPACT_CAMERA_BUTTON
     const val KEY_DOUBLE_TAP_SEEK_SECONDS = BalgramMediaConfig.KEY_DOUBLE_TAP_SEEK_SECONDS
     const val KEY_PREFER_ORIGINAL_QUALITY = BalgramMediaConfig.KEY_PREFER_ORIGINAL_QUALITY
     const val KEY_PIP_ON_SWIPE = BalgramChatsConfig.KEY_PIP_ON_SWIPE
@@ -2233,6 +2234,10 @@ object BalgramConfig {
     fun isHideCameraTile(): Boolean = BalgramMediaConfig.isHideCameraTile()
     @JvmStatic
     fun setHideCameraTile(value: Boolean) = BalgramMediaConfig.setHideCameraTile(value)
+    @JvmStatic
+    fun isCompactCameraButton(): Boolean = BalgramMediaConfig.isCompactCameraButton()
+    @JvmStatic
+    fun setCompactCameraButton(value: Boolean) = BalgramMediaConfig.setCompactCameraButton(value)
     @JvmStatic
     fun getDoubleTapSeekSeconds(): Int = BalgramMediaConfig.getDoubleTapSeekSeconds()
     @JvmStatic
