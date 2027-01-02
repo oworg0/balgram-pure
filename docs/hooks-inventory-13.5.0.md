@@ -1,6 +1,6 @@
 # Hooks Inventory (`org.telegram.*` → `com.balgram.pure.*`) — Target `13.5.0`
 
-> **Updates on `merge-13.5.0`:** See [`docs/merge-13.5.0-audit.md`](./merge-13.5.0-audit.md) (Stage 1 audit) and [`docs/balgram-config-keys.md`](./balgram-config-keys.md) (Stage 4 `BalgramConfig` split). After Stage 1 removed the unused `TLRPC` import in `BalgramTweaksHelper.kt`, `merge-13.5.0` dropped to **23** `TLRPC`-importing files; Stage 4 subsequently reduced multi-line `org.telegram.*` hooks to one-line delegations (`3c746fe`) and added `com.balgram.pure.ui.chat.ChatHeaderMenuHook` (which imports `TLRPC`), bringing the current live counts to **24** `TLRPC`-importing files in `com.balgram.pure/` and **130** hooked `org.telegram.*` files (adds `ProxyRotationController.java`).
+> **Updates on `merge-13.5.0`:** See [`docs/merge-13.5.0-audit.md`](./merge-13.5.0-audit.md) (Stage 1 audit) and [`docs/balgram-config-keys.md`](./balgram-config-keys.md) (Stage 4 `BalgramConfig` split + Stage 5 Wave 1A keys). After Stage 1 removed the unused `TLRPC` import in `BalgramTweaksHelper.kt`, `merge-13.5.0` dropped to **23** `TLRPC`-importing files; Stage 4 reduced multi-line `org.telegram.*` hooks to one-line delegations (`3c746fe`) and added `com.balgram.pure.ui.chat.ChatHeaderMenuHook` (which imports `TLRPC`), bringing the baseline to **24** `TLRPC` files and **130** hooked files (adds `ProxyRotationController.java`). **Stage 5 Wave 1A** adds `StickerSetSyncHelper.kt` (imports `TLRPC`) plus minimal one-line hooks in `StickersAlert.java` and `EditTextCaption.java` (and extends existing hooks in `MediaDataController.java`, `SettingsActivity.java`, `DialogsActivity.java`, and `InstantCameraView2.java`), bringing the live counts to **25** `TLRPC`-importing files in `com.balgram.pure/` and **132** hooked `org.telegram.*` files.
 >
 > **Baseline note:** The table below reflects the Stage 0 pre-rebase inventory snapshot (`13.4.6`, `APP_VERSION_CODE=7423`, `BalgramBuildInfo.VERSION_NAME=1.0.0-beta.1`) ahead of syncing upstream Telegram **`13.5.0`**.
 >
@@ -8,10 +8,10 @@
 
 ## Summary
 
-- **Hooked files (`TMessagesProj/src/main/java/org/telegram/**`):** `129`
+- **Hooked files (`TMessagesProj/src/main/java/org/telegram/**`):** `129` (Stage 0 snapshot; live `merge-13.5.0`: `132`)
 - **Total `com.balgram.pure` references:** `1105` across `1067` source lines
 - **Priority breakdown:** `P0-Core` = `8`, `P0-High` (>=15 refs) = `11`, `P1` (5–14 refs) = `28`, `P2` (1–4 refs) = `82`
-- **`com.balgram.pure` files importing `org.telegram.tgnet.TLRPC`:** `24` (tracked in PR CI step summary)
+- **`com.balgram.pure` files importing `org.telegram.tgnet.TLRPC`:** `25` (tracked in PR CI step summary)
 - **Counting rule:** Regex `com\.balgram\.pure[.\w]*` across `*.java` and `*.kt` files under `TMessagesProj/src/main/java/org/telegram/`.
 
 Reproduce counts:
@@ -167,11 +167,20 @@ git grep -l 'com\.balgram\.pure' TMessagesProj/src/main/java/org/telegram/ | wc 
 | 128 | `P2` | `TMessagesProj/src/main/java/org/telegram/ui/Stories/recorder/CaptionContainerView.java` | 1 | 1 | L1063–L1063 | `PureUiStyleHelper` | `dispatchDraw` | `needs-device-verify` |
 | 129 | `P2` | `TMessagesProj/src/main/java/org/telegram/ui/UserInfoActivity.java` | 1 | 1 | L360–L360 | `AyuMessageManager` | `fillItems` | `needs-device-verify` |
 
+### Additional Hooked Files Added on `merge-13.5.0` (130–132)
+
+| # | Priority | File | Stage Added | Key `com.balgram.pure` Symbols | Methods / Areas | Status |
+| ---: | :--- | :--- | :--- | :--- | :--- | :--- |
+| 130 | `P2` | `TMessagesProj/src/main/java/org/telegram/messenger/ProxyRotationController.java` | Stage 3/4 | `TgWsProxyManager` | proxy rotation guard | `needs-device-verify` |
+| 131 | `P2` | `TMessagesProj/src/main/java/org/telegram/ui/Components/StickersAlert.java` | Stage 5 Wave 1A | `StickerSetSyncHelper` | `optionsButton` Refresh item, `onSubItemClick` | `needs-device-verify` |
+| 132 | `P2` | `TMessagesProj/src/main/java/org/telegram/ui/Components/EditTextCaption.java` | Stage 5 Wave 1A | `MarkdownBypassHelper` | `overrideCallback` (`ActionMode.Callback`) | `needs-device-verify` |
+
 ## `com.balgram.pure` Files Importing `org.telegram.tgnet.TLRPC`
 
-These `24` custom files depend directly on upstream `TLRPC` types and should be checked whenever TL layers change during upstream sync:
+These `25` custom files depend directly on upstream `TLRPC` types and should be checked whenever TL layers change during upstream sync:
 
 - `TMessagesProj/src/main/java/com/balgram/pure/badges/BalgramBadgeManager.kt`
+- `TMessagesProj/src/main/java/com/balgram/pure/chats/StickerSetSyncHelper.kt`
 - `TMessagesProj/src/main/java/com/balgram/pure/data/ayu/AyuGhostManager.kt`
 - `TMessagesProj/src/main/java/com/balgram/pure/data/ayu/AyuMediaManager.kt`
 - `TMessagesProj/src/main/java/com/balgram/pure/data/ayu/AyuMessageManager.kt`
@@ -186,12 +195,12 @@ These `24` custom files depend directly on upstream `TLRPC` types and should be 
 - `TMessagesProj/src/main/java/com/balgram/pure/relay/BetaAccessHelper.kt`
 - `TMessagesProj/src/main/java/com/balgram/pure/relay/DonorAuthManager.kt`
 - `TMessagesProj/src/main/java/com/balgram/pure/ui/DevAdminActivity.kt`
+- `TMessagesProj/src/main/java/com/balgram/pure/ui/chat/ChatHeaderMenuHook.kt`
 - `TMessagesProj/src/main/java/com/balgram/pure/ui/chat/ChatSearchFilterBar.kt`
 - `TMessagesProj/src/main/java/com/balgram/pure/ui/community/BalgramCommunityHelper.kt`
 - `TMessagesProj/src/main/java/com/balgram/pure/ui/theme/PureGraphicsHelper.kt`
 - `TMessagesProj/src/main/java/com/balgram/pure/ui/theme/PureNicknameBadgeDrawable.kt`
 - `TMessagesProj/src/main/java/com/balgram/pure/utils/BalgramChatUtils.kt`
-- `TMessagesProj/src/main/java/com/balgram/pure/utils/BalgramTweaksHelper.kt`
 - `TMessagesProj/src/main/java/com/balgram/pure/utils/ProfileToolsHelper.kt`
 - `TMessagesProj/src/main/java/com/balgram/pure/utils/RichTranslateHelper.kt`
 - `TMessagesProj/src/main/java/com/balgram/pure/utils/StickerEmojiSaver.kt`

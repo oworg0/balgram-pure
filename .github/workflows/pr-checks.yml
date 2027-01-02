@@ -165,11 +165,11 @@ jobs:
           {
             echo "### Upstream hook surface"
             echo "- \`TMessagesProj/src/main/java/org/telegram/**\` files referencing \`com.balgram.pure\`: \`$ACTUAL\`"
-            echo "- Reference inventory: \`docs/hooks-inventory-13.5.0.md\` (Stage 0 baseline: \`129\`, \`merge-13.5.0\`: \`130\`)"
+            echo "- Reference inventory: \`docs/hooks-inventory-13.5.0.md\` (Stage 0 baseline: \`129\`, \`merge-13.5.0\` Stage 4: \`130\`, Stage 5 Wave 1A: \`132\`)"
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
-          if [ "$ACTUAL" != "130" ]; then
-            echo "::warning::Hooked org.telegram.* file count changed ($ACTUAL != 130). Update docs/hooks-inventory-13.5.0.md."
+          if [ "$ACTUAL" != "132" ]; then
+            echo "::warning::Hooked org.telegram.* file count changed ($ACTUAL != 132). Update docs/hooks-inventory-13.5.0.md."
           fi
 
       - name: Secrets & logging grep check
