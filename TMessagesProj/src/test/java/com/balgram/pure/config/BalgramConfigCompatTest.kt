@@ -97,6 +97,7 @@ class BalgramConfigCompatTest {
 
     @Test
     fun tierCapabilitiesAndNoOpFeatureRegistryContracts() {
+        BalgramCapabilitiesProvider.setForTest(FullBalgramCapabilities)
         val full = BalgramCapabilitiesProvider.get()
         assertSame(FullBalgramCapabilities, full)
         assertTrue(full.isBlurAllowed)
@@ -126,6 +127,28 @@ class BalgramConfigCompatTest {
         assertFalse(BalgramFeatureRegistry.musicRecap().isAvailable)
         assertSame(NoOpSeasonalParticlesFeatureModule, BalgramFeatureRegistry.seasonalParticles())
         assertFalse(BalgramFeatureRegistry.seasonalParticles().isAvailable)
+    }
+
+    @Test
+    fun capabilitiesProviderDefaultOverrideAndResetBehavior() {
+        assertSame(FullBalgramCapabilities, BalgramCapabilitiesProvider.resolveForIsLite(false))
+        assertFalse(BalgramCapabilitiesProvider.resolveForIsLite(false).forceLowPerformanceClass)
+        assertSame(LiteBalgramCapabilities, BalgramCapabilitiesProvider.resolveForIsLite(true))
+        assertTrue(BalgramCapabilitiesProvider.resolveForIsLite(true).forceLowPerformanceClass)
+
+        val buildDefault = BalgramCapabilitiesProvider.defaultCapabilities()
+        assertSame(buildDefault, BalgramCapabilitiesProvider.get())
+
+        BalgramCapabilitiesProvider.setForTest(LiteBalgramCapabilities)
+        assertSame(LiteBalgramCapabilities, BalgramCapabilitiesProvider.get())
+        assertTrue(BalgramCapabilitiesProvider.get().forceLowPerformanceClass)
+
+        BalgramCapabilitiesProvider.setForTest(FullBalgramCapabilities)
+        assertSame(FullBalgramCapabilities, BalgramCapabilitiesProvider.get())
+        assertFalse(BalgramCapabilitiesProvider.get().forceLowPerformanceClass)
+
+        BalgramCapabilitiesProvider.reset()
+        assertSame(buildDefault, BalgramCapabilitiesProvider.get())
     }
 
     @Test
