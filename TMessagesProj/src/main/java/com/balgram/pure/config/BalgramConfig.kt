@@ -476,6 +476,17 @@ object BalgramConfig {
     const val MIN_APP_UI_FONT_SCALE = BalgramThemeConfig.MIN_APP_UI_FONT_SCALE
     const val MAX_APP_UI_FONT_SCALE = BalgramThemeConfig.MAX_APP_UI_FONT_SCALE
 
+    // --- Stage 5 Wave 2A: Bubble stroke & size scale scaffolding ---
+    const val KEY_BUBBLE_STROKE_ENABLED = BalgramThemeConfig.KEY_BUBBLE_STROKE_ENABLED
+    const val KEY_BUBBLE_STROKE_WIDTH_DP = BalgramThemeConfig.KEY_BUBBLE_STROKE_WIDTH_DP
+    const val KEY_BUBBLE_SIZE_SCALE = BalgramThemeConfig.KEY_BUBBLE_SIZE_SCALE
+    const val DEFAULT_BUBBLE_STROKE_WIDTH_DP = BalgramThemeConfig.DEFAULT_BUBBLE_STROKE_WIDTH_DP
+    const val MIN_BUBBLE_STROKE_WIDTH_DP = BalgramThemeConfig.MIN_BUBBLE_STROKE_WIDTH_DP
+    const val MAX_BUBBLE_STROKE_WIDTH_DP = BalgramThemeConfig.MAX_BUBBLE_STROKE_WIDTH_DP
+    const val DEFAULT_BUBBLE_SIZE_SCALE = BalgramThemeConfig.DEFAULT_BUBBLE_SIZE_SCALE
+    const val MIN_BUBBLE_SIZE_SCALE = BalgramThemeConfig.MIN_BUBBLE_SIZE_SCALE
+    const val MAX_BUBBLE_SIZE_SCALE = BalgramThemeConfig.MAX_BUBBLE_SIZE_SCALE
+
     // --- Stage 4: Extra Privacy key ---
     const val KEY_HIDE_BOTS_IN_BLOCKED = BalgramAiSecurityConfig.KEY_HIDE_BOTS_IN_BLOCKED
 
@@ -2752,4 +2763,18 @@ object BalgramConfig {
     fun getAppUiFontScale(): Float = BalgramThemeConfig.getAppUiFontScale()
     @JvmStatic
     fun setAppUiFontScale(scale: Float) = BalgramThemeConfig.setAppUiFontScale(scale)
+
+    // --- Typed Stage 5 Wave 2A: Bubble stroke & size scale scaffolding ---
+    @JvmStatic
+    fun isBubbleStrokeEnabled(): Boolean = BalgramThemeConfig.isBubbleStrokeEnabled()
+    @JvmStatic
+    fun setBubbleStrokeEnabled(value: Boolean) = BalgramThemeConfig.setBubbleStrokeEnabled(value)
+    @JvmStatic
+    fun getBubbleStrokeWidthDp(): Float = BalgramThemeConfig.getBubbleStrokeWidthDp()
+    @JvmStatic
+    fun setBubbleStrokeWidthDp(widthDp: Float) = BalgramThemeConfig.setBubbleStrokeWidthDp(widthDp)
+    @JvmStatic
+    fun getBubbleSizeScale(): Float = BalgramThemeConfig.getBubbleSizeScale()
+    @JvmStatic
+    fun setBubbleSizeScale(scale: Float) = BalgramThemeConfig.setBubbleSizeScale(scale)
 }

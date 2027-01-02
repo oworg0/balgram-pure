@@ -354,6 +354,25 @@ object BalgramThemeConfig {
 
     const val MAX_APP_UI_FONT_SCALE = 1.35f
 
+    // --- Stage 5 Wave 2A: Bubble stroke & size scale scaffolding (canvas draw deferred to PC) ---
+    const val KEY_BUBBLE_STROKE_ENABLED = "bubble_stroke_enabled"
+
+    const val KEY_BUBBLE_STROKE_WIDTH_DP = "bubble_stroke_width_dp"
+
+    const val KEY_BUBBLE_SIZE_SCALE = "bubble_size_scale"
+
+    const val DEFAULT_BUBBLE_STROKE_WIDTH_DP = 1.0f
+
+    const val MIN_BUBBLE_STROKE_WIDTH_DP = 0.5f
+
+    const val MAX_BUBBLE_STROKE_WIDTH_DP = 3.0f
+
+    const val DEFAULT_BUBBLE_SIZE_SCALE = 1.0f
+
+    const val MIN_BUBBLE_SIZE_SCALE = 0.85f
+
+    const val MAX_BUBBLE_SIZE_SCALE = 1.15f
+
 
     // --- Typed Stage 3: Appearance & Fonts getters/setters ---
     @JvmStatic
@@ -1489,6 +1508,46 @@ object BalgramThemeConfig {
     fun setAppUiFontScale(scale: Float) {
         val sanitized = if (scale.isFinite()) scale.coerceIn(MIN_APP_UI_FONT_SCALE, MAX_APP_UI_FONT_SCALE) else DEFAULT_APP_UI_FONT_SCALE
         BalgramConfigStore.setFloat(KEY_APP_UI_FONT_SCALE, sanitized)
+    }
+
+
+    // --- Typed Stage 5 Wave 2A: Bubble stroke & size scale scaffolding ---
+    @JvmStatic
+    fun isBubbleStrokeEnabled(): Boolean =
+        if (BalgramConfigStore.isInitialized()) BalgramConfigStore.getBoolean(KEY_BUBBLE_STROKE_ENABLED, false) else false
+
+    @JvmStatic
+    fun setBubbleStrokeEnabled(value: Boolean) =
+        BalgramConfigStore.setBoolean(KEY_BUBBLE_STROKE_ENABLED, value)
+
+    @JvmStatic
+    fun getBubbleStrokeWidthDp(): Float {
+        if (!BalgramConfigStore.isInitialized()) return DEFAULT_BUBBLE_STROKE_WIDTH_DP
+        val raw = BalgramConfigStore.getFloat(KEY_BUBBLE_STROKE_WIDTH_DP, DEFAULT_BUBBLE_STROKE_WIDTH_DP)
+        return if (raw.isFinite()) raw.coerceIn(MIN_BUBBLE_STROKE_WIDTH_DP, MAX_BUBBLE_STROKE_WIDTH_DP)
+        else DEFAULT_BUBBLE_STROKE_WIDTH_DP
+    }
+
+    @JvmStatic
+    fun setBubbleStrokeWidthDp(widthDp: Float) {
+        val sanitized = if (widthDp.isFinite()) widthDp.coerceIn(MIN_BUBBLE_STROKE_WIDTH_DP, MAX_BUBBLE_STROKE_WIDTH_DP)
+        else DEFAULT_BUBBLE_STROKE_WIDTH_DP
+        BalgramConfigStore.setFloat(KEY_BUBBLE_STROKE_WIDTH_DP, sanitized)
+    }
+
+    @JvmStatic
+    fun getBubbleSizeScale(): Float {
+        if (!BalgramConfigStore.isInitialized()) return DEFAULT_BUBBLE_SIZE_SCALE
+        val raw = BalgramConfigStore.getFloat(KEY_BUBBLE_SIZE_SCALE, DEFAULT_BUBBLE_SIZE_SCALE)
+        return if (raw.isFinite()) raw.coerceIn(MIN_BUBBLE_SIZE_SCALE, MAX_BUBBLE_SIZE_SCALE)
+        else DEFAULT_BUBBLE_SIZE_SCALE
+    }
+
+    @JvmStatic
+    fun setBubbleSizeScale(scale: Float) {
+        val sanitized = if (scale.isFinite()) scale.coerceIn(MIN_BUBBLE_SIZE_SCALE, MAX_BUBBLE_SIZE_SCALE)
+        else DEFAULT_BUBBLE_SIZE_SCALE
+        BalgramConfigStore.setFloat(KEY_BUBBLE_SIZE_SCALE, sanitized)
     }
 
 }
