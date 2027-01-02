@@ -171,4 +171,57 @@ class BalgramConfigCompatTest {
         assertTrue(BalgramConfig.isMessageMenuBlurRaw())
         assertFalse(BalgramConfig.isMessageMenuBlur())
     }
+
+    @Test
+    fun wave2aKeysMatchOwningModulesDefaultsAndBounds() {
+        // Feature 1: Extended text size reduction (BalgramThemeConfig)
+        assertEquals("min_font_size_override", BalgramConfig.KEY_MIN_FONT_SIZE_OVERRIDE)
+        assertEquals(BalgramThemeConfig.KEY_MIN_FONT_SIZE_OVERRIDE, BalgramConfig.KEY_MIN_FONT_SIZE_OVERRIDE)
+        assertFalse(BalgramConfig.isMinFontSizeOverride())
+
+        assertEquals("app_ui_font_scale", BalgramConfig.KEY_APP_UI_FONT_SCALE)
+        assertEquals(BalgramThemeConfig.KEY_APP_UI_FONT_SCALE, BalgramConfig.KEY_APP_UI_FONT_SCALE)
+        assertEquals(1.0f, BalgramConfig.DEFAULT_APP_UI_FONT_SCALE, 0.0001f)
+        assertEquals(0.75f, BalgramConfig.MIN_APP_UI_FONT_SCALE, 0.0001f)
+        assertEquals(1.35f, BalgramConfig.MAX_APP_UI_FONT_SCALE, 0.0001f)
+        assertEquals(1.0f, BalgramConfig.getAppUiFontScale(), 0.0001f)
+
+        // Feature 2: Selection & edge scroll (BalgramChatsConfig; legacy media key preserved)
+        assertEquals("pure_unlimited_selection", BalgramConfig.KEY_UNLIMITED_SELECTION)
+        assertEquals(BalgramMediaConfig.KEY_UNLIMITED_SELECTION, BalgramConfig.KEY_UNLIMITED_SELECTION)
+
+        assertEquals("unlimited_selection", BalgramConfig.KEY_CHAT_UNLIMITED_SELECTION)
+        assertEquals(BalgramChatsConfig.KEY_CHAT_UNLIMITED_SELECTION, BalgramConfig.KEY_CHAT_UNLIMITED_SELECTION)
+        assertFalse(BalgramConfig.isChatUnlimitedSelectionEnabled())
+
+        assertEquals("swipe_message_selection", BalgramConfig.KEY_SWIPE_MESSAGE_SELECTION)
+        assertEquals(BalgramChatsConfig.KEY_SWIPE_MESSAGE_SELECTION, BalgramConfig.KEY_SWIPE_MESSAGE_SELECTION)
+        assertFalse(BalgramConfig.isSwipeMessageSelectionEnabled())
+
+        assertEquals("edge_scroll_max_multiplier", BalgramConfig.KEY_EDGE_SCROLL_MAX_MULTIPLIER)
+        assertEquals(BalgramChatsConfig.KEY_EDGE_SCROLL_MAX_MULTIPLIER, BalgramConfig.KEY_EDGE_SCROLL_MAX_MULTIPLIER)
+        assertEquals(1.0f, BalgramConfig.DEFAULT_EDGE_SCROLL_MAX_MULTIPLIER, 0.0001f)
+        assertEquals(1.0f, BalgramConfig.MIN_EDGE_SCROLL_MAX_MULTIPLIER, 0.0001f)
+        assertEquals(8.0f, BalgramConfig.MAX_EDGE_SCROLL_MAX_MULTIPLIER, 0.0001f)
+        assertEquals(1.0f, BalgramConfig.getEdgeScrollMaxMultiplier(), 0.0001f)
+
+        // Feature 4: Bubble stroke & size scale scaffolding (BalgramThemeConfig)
+        assertEquals("bubble_stroke_enabled", BalgramConfig.KEY_BUBBLE_STROKE_ENABLED)
+        assertEquals(BalgramThemeConfig.KEY_BUBBLE_STROKE_ENABLED, BalgramConfig.KEY_BUBBLE_STROKE_ENABLED)
+        assertFalse(BalgramConfig.isBubbleStrokeEnabled())
+
+        assertEquals("bubble_stroke_width_dp", BalgramConfig.KEY_BUBBLE_STROKE_WIDTH_DP)
+        assertEquals(BalgramThemeConfig.KEY_BUBBLE_STROKE_WIDTH_DP, BalgramConfig.KEY_BUBBLE_STROKE_WIDTH_DP)
+        assertEquals(1.0f, BalgramConfig.DEFAULT_BUBBLE_STROKE_WIDTH_DP, 0.0001f)
+        assertEquals(0.5f, BalgramConfig.MIN_BUBBLE_STROKE_WIDTH_DP, 0.0001f)
+        assertEquals(3.0f, BalgramConfig.MAX_BUBBLE_STROKE_WIDTH_DP, 0.0001f)
+        assertEquals(1.0f, BalgramConfig.getBubbleStrokeWidthDp(), 0.0001f)
+
+        assertEquals("bubble_size_scale", BalgramConfig.KEY_BUBBLE_SIZE_SCALE)
+        assertEquals(BalgramThemeConfig.KEY_BUBBLE_SIZE_SCALE, BalgramConfig.KEY_BUBBLE_SIZE_SCALE)
+        assertEquals(1.0f, BalgramConfig.DEFAULT_BUBBLE_SIZE_SCALE, 0.0001f)
+        assertEquals(0.85f, BalgramConfig.MIN_BUBBLE_SIZE_SCALE, 0.0001f)
+        assertEquals(1.15f, BalgramConfig.MAX_BUBBLE_SIZE_SCALE, 0.0001f)
+        assertEquals(1.0f, BalgramConfig.getBubbleSizeScale(), 0.0001f)
+    }
 }
