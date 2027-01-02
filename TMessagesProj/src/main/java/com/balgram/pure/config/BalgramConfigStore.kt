@@ -255,6 +255,16 @@ object BalgramConfigStore {
     }
 
     @JvmStatic
+    fun getFloat(key: String, defaultValue: Float = 0f): Float =
+        requirePrefs().getFloat(key, defaultValue)
+
+    @JvmStatic
+    fun setFloat(key: String, value: Float) {
+        requirePrefs().edit().putFloat(key, value).apply()
+        notifyChanged(key)
+    }
+
+    @JvmStatic
     fun getString(key: String, defaultValue: String = ""): String =
         requirePrefs().getString(key, defaultValue) ?: defaultValue
 

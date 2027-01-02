@@ -83,7 +83,7 @@ public class ApplicationLoader extends Application {
 
     @Override
     protected void attachBaseContext(Context base) {
-        super.attachBaseContext(base);
+        super.attachBaseContext(com.balgram.pure.ui.FontScaleHelper.wrapContext(base)); // TODO(13.5.0, needs-device-verify)
     }
 
     @Override
@@ -428,6 +428,7 @@ public class ApplicationLoader extends Application {
 
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
+        com.balgram.pure.ui.FontScaleHelper.applyToConfiguration(newConfig); // TODO(13.5.0, needs-device-verify)
         super.onConfigurationChanged(newConfig);
         // The widget engine's isolated process skips the client's start in onCreate, and so does every callback after it.
         if (org.telegram.utils.twidget.WidgetEngineService.isEngineProcess()) {

@@ -307,7 +307,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         private ThemePreviewMessagesCell messagesCell;
         private SeekBarView sizeBar;
         private TextCheckCell compactModeCell;
-        private int startFontSize = 12;
+        private int startFontSize = com.balgram.pure.ui.FontScaleHelper.getMinChatFontSize(); // TODO(13.5.0, needs-device-verify)
         private int endFontSize = 30;
 
         private TextPaint textPaint;
@@ -604,6 +604,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
     }
 
     private boolean setFontSize(int size) {
+        size = com.balgram.pure.ui.FontScaleHelper.clampChatFontSize(size); // TODO(13.5.0, needs-device-verify)
         if (size != SharedConfig.fontSize) {
             SharedConfig.fontSize = size;
             SharedConfig.fontSizeIsDefault = false;

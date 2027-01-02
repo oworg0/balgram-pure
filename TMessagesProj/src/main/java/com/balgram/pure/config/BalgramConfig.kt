@@ -463,6 +463,13 @@ object BalgramConfig {
     const val KEY_SYSTEM_EMOJI = BalgramThemeConfig.KEY_SYSTEM_EMOJI
     const val KEY_PER_CHAT_THEMES = BalgramThemeConfig.KEY_PER_CHAT_THEMES
 
+    // --- Stage 5 Wave 2A: Extended text size reduction ---
+    const val KEY_MIN_FONT_SIZE_OVERRIDE = BalgramThemeConfig.KEY_MIN_FONT_SIZE_OVERRIDE
+    const val KEY_APP_UI_FONT_SCALE = BalgramThemeConfig.KEY_APP_UI_FONT_SCALE
+    const val DEFAULT_APP_UI_FONT_SCALE = BalgramThemeConfig.DEFAULT_APP_UI_FONT_SCALE
+    const val MIN_APP_UI_FONT_SCALE = BalgramThemeConfig.MIN_APP_UI_FONT_SCALE
+    const val MAX_APP_UI_FONT_SCALE = BalgramThemeConfig.MAX_APP_UI_FONT_SCALE
+
     // --- Stage 4: Extra Privacy key ---
     const val KEY_HIDE_BOTS_IN_BLOCKED = BalgramAiSecurityConfig.KEY_HIDE_BOTS_IN_BLOCKED
 
@@ -2717,4 +2724,14 @@ object BalgramConfig {
     fun isSeasonalIconsSyncEnabled(): Boolean = BalgramThemeConfig.isSeasonalIconsSyncEnabled()
     @JvmStatic
     fun setSeasonalIconsSyncEnabled(enabled: Boolean) = BalgramThemeConfig.setSeasonalIconsSyncEnabled(enabled)
+
+    // --- Typed Stage 5 Wave 2A: Extended text size reduction ---
+    @JvmStatic
+    fun isMinFontSizeOverride(): Boolean = BalgramThemeConfig.isMinFontSizeOverride()
+    @JvmStatic
+    fun setMinFontSizeOverride(value: Boolean) = BalgramThemeConfig.setMinFontSizeOverride(value)
+    @JvmStatic
+    fun getAppUiFontScale(): Float = BalgramThemeConfig.getAppUiFontScale()
+    @JvmStatic
+    fun setAppUiFontScale(scale: Float) = BalgramThemeConfig.setAppUiFontScale(scale)
 }

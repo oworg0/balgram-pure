@@ -343,6 +343,17 @@ object BalgramThemeConfig {
 
     const val FOLDER_TITLES_ICON_ONLY = 2
 
+    // --- Stage 5 Wave 2A: Extended text size reduction ---
+    const val KEY_MIN_FONT_SIZE_OVERRIDE = "min_font_size_override"
+
+    const val KEY_APP_UI_FONT_SCALE = "app_ui_font_scale"
+
+    const val DEFAULT_APP_UI_FONT_SCALE = 1.0f
+
+    const val MIN_APP_UI_FONT_SCALE = 0.75f
+
+    const val MAX_APP_UI_FONT_SCALE = 1.35f
+
 
     // --- Typed Stage 3: Appearance & Fonts getters/setters ---
     @JvmStatic
@@ -1456,5 +1467,28 @@ object BalgramThemeConfig {
     @JvmStatic
     fun setSeasonalIconsSyncEnabled(enabled: Boolean) =
         BalgramConfigStore.setBooleanCommit(KEY_SEASONAL_ICONS_SYNC, enabled)
+
+
+    // --- Typed Stage 5 Wave 2A: Extended text size reduction ---
+    @JvmStatic
+    fun isMinFontSizeOverride(): Boolean =
+        if (BalgramConfigStore.isInitialized()) BalgramConfigStore.getBoolean(KEY_MIN_FONT_SIZE_OVERRIDE, false) else false
+
+    @JvmStatic
+    fun setMinFontSizeOverride(value: Boolean) =
+        BalgramConfigStore.setBoolean(KEY_MIN_FONT_SIZE_OVERRIDE, value)
+
+    @JvmStatic
+    fun getAppUiFontScale(): Float {
+        if (!BalgramConfigStore.isInitialized()) return DEFAULT_APP_UI_FONT_SCALE
+        val raw = BalgramConfigStore.getFloat(KEY_APP_UI_FONT_SCALE, DEFAULT_APP_UI_FONT_SCALE)
+        return if (raw.isFinite()) raw.coerceIn(MIN_APP_UI_FONT_SCALE, MAX_APP_UI_FONT_SCALE) else DEFAULT_APP_UI_FONT_SCALE
+    }
+
+    @JvmStatic
+    fun setAppUiFontScale(scale: Float) {
+        val sanitized = if (scale.isFinite()) scale.coerceIn(MIN_APP_UI_FONT_SCALE, MAX_APP_UI_FONT_SCALE) else DEFAULT_APP_UI_FONT_SCALE
+        BalgramConfigStore.setFloat(KEY_APP_UI_FONT_SCALE, sanitized)
+    }
 
 }
