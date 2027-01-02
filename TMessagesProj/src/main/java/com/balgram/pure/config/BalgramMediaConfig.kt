@@ -63,6 +63,8 @@ object BalgramMediaConfig {
 
     const val KEY_COMPACT_CAMERA_BUTTON = "compact_camera_button"
 
+    const val KEY_GIF_SEEKBAR_ENABLED = "gif_seekbar_enabled"
+
     const val KEY_DOUBLE_TAP_SEEK_SECONDS = "pure_double_tap_seek_seconds"
 
     const val KEY_PREFER_ORIGINAL_QUALITY = "pure_prefer_original_quality"
@@ -306,6 +308,13 @@ object BalgramMediaConfig {
 
     @JvmStatic
     fun setCompactCameraButton(value: Boolean) = BalgramConfigStore.setBoolean(KEY_COMPACT_CAMERA_BUTTON, value)
+
+    @JvmStatic
+    fun isGifSeekbarEnabled(): Boolean =
+        if (BalgramConfigStore.isInitialized()) BalgramConfigStore.getBoolean(KEY_GIF_SEEKBAR_ENABLED, true) else true
+
+    @JvmStatic
+    fun setGifSeekbarEnabled(value: Boolean) = BalgramConfigStore.setBoolean(KEY_GIF_SEEKBAR_ENABLED, value)
 
     @JvmStatic
     fun getDoubleTapSeekSeconds(): Int {

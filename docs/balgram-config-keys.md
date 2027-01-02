@@ -16,9 +16,9 @@ for 100% backward compatibility.
 | `BalgramThemeConfig` | 138 | Theme, appearance, fonts, UI tweaks, dock/drawer, icons & seasonal |
 | `BalgramPlayerConfig` | 6 | Advanced music player |
 | `BalgramAiSecurityConfig` | 42 | AI services, Speech (STT/TTS), analytics, crashlogs & extra privacy |
-| `BalgramMediaConfig` | 40 | Camera, media, downloads, stickers, noise suppression & round flash |
+| `BalgramMediaConfig` | 41 | Camera, media, downloads, stickers, noise suppression & round flash |
 | `BalgramGeneralConfig` | 53 | General settings, smart input/calc, ad hiding & legacy no-ops |
-| **Total** | **409** | **All `KEY_*` constants preserved 1:1** |
+| **Total** | **410** | **All `KEY_*` constants preserved 1:1** |
 
 ## Full Key Mapping
 
@@ -329,6 +329,7 @@ for 100% backward compatibility.
 | `KEY_ALWAYS_SEND_HD` | `pure_always_send_hd` | `BalgramMediaConfig` | `false` / `false` |  |
 | `KEY_HIDE_CAMERA_TILE` | `pure_hide_camera_tile` | `BalgramMediaConfig` | `false` / `false` |  |
 | `KEY_COMPACT_CAMERA_BUTTON` | `compact_camera_button` | `BalgramMediaConfig` | `false` / `true` | Stage 5 Wave 2B; effective default resolved via `BalgramCapabilitiesProvider.get().compactCameraDefault` |
+| `KEY_GIF_SEEKBAR_ENABLED` | `gif_seekbar_enabled` | `BalgramMediaConfig` | `true` / `true` | Stage 5 Wave 2B; pure math in `GifScrubbingHelper` (`PhotoViewer` wiring deferred to PC) |
 | `KEY_DOUBLE_TAP_SEEK_SECONDS` | `pure_double_tap_seek_seconds` | `BalgramMediaConfig` | `DEFAULT_DOUBLE_TAP_SEEK_SECONDS` / `DEFAULT_DOUBLE_TAP_SEEK_SECONDS` |  |
 | `KEY_PREFER_ORIGINAL_QUALITY` | `pure_prefer_original_quality` | `BalgramMediaConfig` | `false` / `false` |  |
 | `KEY_PIP_ON_SWIPE` | `pure_pip_on_swipe` | `BalgramChatsConfig` | `false` / `false` |  |
