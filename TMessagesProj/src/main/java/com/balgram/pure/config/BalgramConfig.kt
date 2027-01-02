@@ -436,6 +436,16 @@ object BalgramConfig {
     const val KEY_PIP_ON_SWIPE = BalgramChatsConfig.KEY_PIP_ON_SWIPE
     const val KEY_DEFAULT_FOLDER_ID = BalgramChatsConfig.KEY_DEFAULT_FOLDER_ID
     const val DEFAULT_FOLDER_ID_ALL = BalgramChatsConfig.DEFAULT_FOLDER_ID_ALL
+    const val KEY_MESSAGE_MENU_STYLE = BalgramChatsConfig.KEY_MESSAGE_MENU_STYLE
+    const val KEY_MESSAGE_MENU_FOCUS = BalgramChatsConfig.KEY_MESSAGE_MENU_FOCUS
+    const val KEY_MESSAGE_MENU_BLUR = BalgramChatsConfig.KEY_MESSAGE_MENU_BLUR
+    const val KEY_MESSAGE_MENU_TOP_LAYOUT = BalgramChatsConfig.KEY_MESSAGE_MENU_TOP_LAYOUT
+    const val MESSAGE_MENU_STYLE_LIST = BalgramChatsConfig.MESSAGE_MENU_STYLE_LIST
+    const val MESSAGE_MENU_STYLE_TILES = BalgramChatsConfig.MESSAGE_MENU_STYLE_TILES
+    const val MESSAGE_MENU_STYLE_CAPSULE = BalgramChatsConfig.MESSAGE_MENU_STYLE_CAPSULE
+    const val MESSAGE_MENU_TOP_LAYOUT_DEFAULT = BalgramChatsConfig.MESSAGE_MENU_TOP_LAYOUT_DEFAULT
+    const val MESSAGE_MENU_TOP_LAYOUT_COMPACT = BalgramChatsConfig.MESSAGE_MENU_TOP_LAYOUT_COMPACT
+    const val MESSAGE_MENU_TOP_LAYOUT_EXPANDED = BalgramChatsConfig.MESSAGE_MENU_TOP_LAYOUT_EXPANDED
     const val KEY_UNMUTE_WITH_VOLUME = BalgramMediaConfig.KEY_UNMUTE_WITH_VOLUME
     const val KEY_VIDEO_AUTO_PAUSE = BalgramMediaConfig.KEY_VIDEO_AUTO_PAUSE
     const val KEY_VIDEO_AUTO_PAUSE_CHAT = BalgramMediaConfig.KEY_VIDEO_AUTO_PAUSE_CHAT
@@ -2215,6 +2225,24 @@ object BalgramConfig {
     fun getDefaultFolderId(): Int = BalgramChatsConfig.getDefaultFolderId()
     @JvmStatic
     fun setDefaultFolderId(folderId: Int) = BalgramChatsConfig.setDefaultFolderId(folderId)
+    @JvmStatic
+    fun getMessageMenuStyleMode(): Int = BalgramChatsConfig.getMessageMenuStyleMode()
+    @JvmStatic
+    fun setMessageMenuStyleMode(style: Int) = BalgramChatsConfig.setMessageMenuStyleMode(style)
+    @JvmStatic
+    fun isMessageMenuFocus(): Boolean = BalgramChatsConfig.isMessageMenuFocus()
+    @JvmStatic
+    fun setMessageMenuFocus(value: Boolean) = BalgramChatsConfig.setMessageMenuFocus(value)
+    @JvmStatic
+    fun isMessageMenuBlurRaw(): Boolean = BalgramChatsConfig.isMessageMenuBlurRaw()
+    @JvmStatic
+    fun isMessageMenuBlur(): Boolean = BalgramChatsConfig.isMessageMenuBlur()
+    @JvmStatic
+    fun setMessageMenuBlur(value: Boolean) = BalgramChatsConfig.setMessageMenuBlur(value)
+    @JvmStatic
+    fun getMessageMenuTopLayout(): Int = BalgramChatsConfig.getMessageMenuTopLayout()
+    @JvmStatic
+    fun setMessageMenuTopLayout(layout: Int) = BalgramChatsConfig.setMessageMenuTopLayout(layout)
     @JvmStatic
     fun isUnmuteWithVolume(): Boolean = BalgramMediaConfig.isUnmuteWithVolume()
     @JvmStatic

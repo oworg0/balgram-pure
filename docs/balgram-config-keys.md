@@ -12,13 +12,13 @@ for 100% backward compatibility.
 | --- | ---: | --- |
 | `BalgramProxyConfig` | 23 | TgWsProxy & autonomous WebSocket proxy |
 | `BalgramGhostConfig` | 50 | Ghost mode, Ayu history saving, DB encryption & retention TTL |
-| `BalgramChatsConfig` | 50 | Local pins, message filters, GiD ScamBase, No Referral & message menu |
+| `BalgramChatsConfig` | 54 | Local pins, message filters, GiD ScamBase, No Referral & message menu |
 | `BalgramThemeConfig` | 133 | Theme, appearance, fonts, UI tweaks, dock/drawer, icons & seasonal |
 | `BalgramPlayerConfig` | 6 | Advanced music player |
 | `BalgramAiSecurityConfig` | 42 | AI services, Speech (STT/TTS), analytics, crashlogs & extra privacy |
 | `BalgramMediaConfig` | 39 | Camera, media, downloads, stickers, noise suppression & round flash |
 | `BalgramGeneralConfig` | 53 | General settings, smart input/calc, ad hiding & legacy no-ops |
-| **Total** | **396** | **All `KEY_*` constants preserved 1:1** |
+| **Total** | **400** | **All `KEY_*` constants preserved 1:1** |
 
 ## Full Key Mapping
 
@@ -332,6 +332,10 @@ for 100% backward compatibility.
 | `KEY_PREFER_ORIGINAL_QUALITY` | `pure_prefer_original_quality` | `BalgramMediaConfig` | `false` / `false` |  |
 | `KEY_PIP_ON_SWIPE` | `pure_pip_on_swipe` | `BalgramChatsConfig` | `false` / `false` |  |
 | `KEY_DEFAULT_FOLDER_ID` | `default_folder_id` | `BalgramChatsConfig` | `-1` / `-1` | Stage 5 Wave 1A startup folder (`-1` = All Chats) |
+| `KEY_MESSAGE_MENU_STYLE` | `message_menu_style` | `BalgramChatsConfig` | `0` (`LIST`) / `0` (`LIST`) | Stage 5 Wave 1A (`0`=List, `1`=Tiles, `2`=Capsule; UI deferred) |
+| `KEY_MESSAGE_MENU_FOCUS` | `message_menu_focus` | `BalgramChatsConfig` | `false` / `false` | Stage 5 Wave 1A scaffolding (UI deferred) |
+| `KEY_MESSAGE_MENU_BLUR` | `message_menu_blur` | `BalgramChatsConfig` | `true` / `false` (effective) | Effective getter gated by `BalgramCapabilitiesProvider.get().isBlurAllowed` |
+| `KEY_MESSAGE_MENU_TOP_LAYOUT` | `message_menu_top_layout` | `BalgramChatsConfig` | `0` / `0` | Stage 5 Wave 1A (`0`=Default, `1`=Compact, `2`=Expanded; UI deferred) |
 | `KEY_UNMUTE_WITH_VOLUME` | `pure_unmute_with_volume` | `BalgramMediaConfig` | `true` / `true` |  |
 | `KEY_VIDEO_AUTO_PAUSE` | `pure_video_auto_pause` | `BalgramMediaConfig` | `—` / `—` |  |
 | `KEY_VIDEO_AUTO_PAUSE_CHAT` | `pure_video_auto_pause_chat` | `BalgramMediaConfig` | `getBoolean(KEY_VIDEO_AUTO_PAUSE, true` / `getBoolean(KEY_VIDEO_AUTO_PAUSE, true` |  |

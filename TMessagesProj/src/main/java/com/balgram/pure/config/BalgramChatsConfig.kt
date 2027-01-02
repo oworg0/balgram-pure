@@ -133,6 +133,27 @@ object BalgramChatsConfig {
 
     const val DEFAULT_FOLDER_ID_ALL = -1
 
+    // Stage 5 Wave 1A: Message Menu layout scaffolding (UI deferred to PC/device verify)
+    const val KEY_MESSAGE_MENU_STYLE = "message_menu_style"
+
+    const val KEY_MESSAGE_MENU_FOCUS = "message_menu_focus"
+
+    const val KEY_MESSAGE_MENU_BLUR = "message_menu_blur"
+
+    const val KEY_MESSAGE_MENU_TOP_LAYOUT = "message_menu_top_layout"
+
+    const val MESSAGE_MENU_STYLE_LIST = 0
+
+    const val MESSAGE_MENU_STYLE_TILES = 1
+
+    const val MESSAGE_MENU_STYLE_CAPSULE = 2
+
+    const val MESSAGE_MENU_TOP_LAYOUT_DEFAULT = 0
+
+    const val MESSAGE_MENU_TOP_LAYOUT_COMPACT = 1
+
+    const val MESSAGE_MENU_TOP_LAYOUT_EXPANDED = 2
+
 
     // --- Stage 5.1: AI Services keys ---
     const val DEFAULT_GID_URL = "https://raw.githubusercontent.com/oworg0/balgram-pure/scambase/scambase.json"
@@ -520,6 +541,45 @@ object BalgramChatsConfig {
 
     @JvmStatic
     fun setDefaultFolderId(folderId: Int) = BalgramConfigStore.setInt(KEY_DEFAULT_FOLDER_ID, if (folderId < 0) DEFAULT_FOLDER_ID_ALL else folderId)
+
+    // --- Stage 5 Wave 1A: Message Menu scaffolding (effective blur gated by tier capabilities) ---
+    @JvmStatic
+    fun getMessageMenuStyleMode(): Int {
+        val raw = if (BalgramConfigStore.isInitialized()) BalgramConfigStore.getInt(KEY_MESSAGE_MENU_STYLE, MESSAGE_MENU_STYLE_LIST) else MESSAGE_MENU_STYLE_LIST
+        return raw.coerceIn(MESSAGE_MENU_STYLE_LIST, MESSAGE_MENU_STYLE_CAPSULE)
+    }
+
+    @JvmStatic
+    fun setMessageMenuStyleMode(style: Int) =
+        BalgramConfigStore.setInt(KEY_MESSAGE_MENU_STYLE, style.coerceIn(MESSAGE_MENU_STYLE_LIST, MESSAGE_MENU_STYLE_CAPSULE))
+
+    @JvmStatic
+    fun isMessageMenuFocus(): Boolean =
+        if (BalgramConfigStore.isInitialized()) BalgramConfigStore.getBoolean(KEY_MESSAGE_MENU_FOCUS, false) else false
+
+    @JvmStatic
+    fun setMessageMenuFocus(value: Boolean) = BalgramConfigStore.setBoolean(KEY_MESSAGE_MENU_FOCUS, value)
+
+    @JvmStatic
+    fun isMessageMenuBlurRaw(): Boolean =
+        if (BalgramConfigStore.isInitialized()) BalgramConfigStore.getBoolean(KEY_MESSAGE_MENU_BLUR, true) else true
+
+    @JvmStatic
+    fun isMessageMenuBlur(): Boolean =
+        com.balgram.pure.tier.BalgramCapabilitiesProvider.get().isBlurAllowed && isMessageMenuBlurRaw()
+
+    @JvmStatic
+    fun setMessageMenuBlur(value: Boolean) = BalgramConfigStore.setBoolean(KEY_MESSAGE_MENU_BLUR, value)
+
+    @JvmStatic
+    fun getMessageMenuTopLayout(): Int {
+        val raw = if (BalgramConfigStore.isInitialized()) BalgramConfigStore.getInt(KEY_MESSAGE_MENU_TOP_LAYOUT, MESSAGE_MENU_TOP_LAYOUT_DEFAULT) else MESSAGE_MENU_TOP_LAYOUT_DEFAULT
+        return raw.coerceIn(MESSAGE_MENU_TOP_LAYOUT_DEFAULT, MESSAGE_MENU_TOP_LAYOUT_EXPANDED)
+    }
+
+    @JvmStatic
+    fun setMessageMenuTopLayout(layout: Int) =
+        BalgramConfigStore.setInt(KEY_MESSAGE_MENU_TOP_LAYOUT, layout.coerceIn(MESSAGE_MENU_TOP_LAYOUT_DEFAULT, MESSAGE_MENU_TOP_LAYOUT_EXPANDED))
 
 
     // --- Typed No Referral ---
